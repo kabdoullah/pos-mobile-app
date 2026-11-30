@@ -18,6 +18,124 @@ void main() {
     registerFallbackValue(RequestOptions(path: ''));
   });
   group('RefreshInterceptor', () {
+    ({RefreshInterceptor interceptor, MockDio dio, List<int> refreshes})
+    build() {
+      final tokenStorage = MockTokenStorage();
+      when(tokenStorage.getRefreshToken).thenAnswer((_) async => 'r');
+      when(
+        () => tokenStorage.saveTokens(
+          accessToken: any(named: 'accessToken'),
+          refreshToken: any(named: 'refreshToken'),
+        ),
+      ).thenAnswer((_) async {});
+      final refreshes = <int>[];
+      final mockDio = MockDio();
+      final interceptor = RefreshInterceptor(
+        tokenStorage: tokenStorage,
+        refreshCall: (_) async {
+          refreshes.add(1);
+          return (accessToken: 'a', refreshToken: 'r2');
+        },
+        onAuthExpired: () {},
+        dio: mockDio,
+      );
+      return (interceptor: interceptor, dio: mockDio, refreshes: refreshes);
+    }
+
+    DioException unauthorized(RequestOptions options) => DioException(
+      requestOptions: options,
+      response: Response(statusCode: 401, requestOptions: options),
+      type: DioExceptionType.badResponse,
+    );
+
+    test(
+      'rejeu refusé par le serveur : erreur transmise, pas de blocage',
+      () async {
+        final (:interceptor, :dio, refreshes: _) = build();
+        final options = RequestOptions(path: '/api/v1/categories');
+        final refused = DioException(
+          requestOptions: options,
+          response: Response(statusCode: 422, requestOptions: options),
+          type: DioExceptionType.badResponse,
+        );
+        when(() => dio.fetch<dynamic>(any())).thenThrow(refused);
+        final handler = _TestErrorInterceptorHandler();
+
+        await interceptor.onError(unauthorized(options), handler);
+
+        expect(handler.erroredError, same(refused));
+        expect(handler.resolvedResponse, isNull);
+      },
+    );
+
+    test(
+      '401 sur une requête déjà rejouée : pas de nouveau rafraîchissement',
+      () async {
+        final (:interceptor, :dio, :refreshes) = build();
+        final options = RequestOptions(
+          path: '/api/v1/categories',
+          extra: {'refresh_replayed': true},
+        );
+        final handler = _TestErrorInterceptorHandler();
+
+        await interceptor.onError(unauthorized(options), handler);
+
+        expect(refreshes, isEmpty);
+        verifyNever(() => dio.fetch<dynamic>(any()));
+        expect(handler.erroredError?.response?.statusCode, 401);
+      },
+    );
+
+    test('401 sur un envoi de photo : rejoué avec un FormData neuf', () async {
+      final tokenStorage = MockTokenStorage();
+      when(tokenStorage.getRefreshToken).thenAnswer((_) async => 'r');
+      when(
+        () => tokenStorage.saveTokens(
+          accessToken: any(named: 'accessToken'),
+          refreshToken: any(named: 'refreshToken'),
+        ),
+      ).thenAnswer((_) async {});
+      final mockDio = MockDio();
+      when(() => mockDio.fetch<dynamic>(any())).thenAnswer(
+        (invocation) async => Response(
+          statusCode: 200,
+          requestOptions:
+              invocation.positionalArguments.first as RequestOptions,
+        ),
+      );
+      final interceptor = RefreshInterceptor(
+        tokenStorage: tokenStorage,
+        refreshCall: (_) async => (accessToken: 'a', refreshToken: 'r2'),
+        onAuthExpired: () {},
+        dio: mockDio,
+      );
+      final form = FormData.fromMap({'name': 'photo'});
+      // Premier envoi : Dio finalise le FormData, qui ne peut plus repartir.
+      await form.finalize().drain<void>();
+      final options = RequestOptions(
+        path: '/api/v1/products/p1/image',
+        method: 'PUT',
+        data: form,
+      );
+
+      await interceptor.onError(
+        DioException(
+          requestOptions: options,
+          response: Response(statusCode: 401, requestOptions: options),
+          type: DioExceptionType.badResponse,
+        ),
+        _TestErrorInterceptorHandler(),
+      );
+
+      final replayed =
+          verify(() => mockDio.fetch<dynamic>(captureAny())).captured.single
+              as RequestOptions;
+      final data = replayed.data as FormData;
+      expect(identical(data, form), isFalse);
+      expect(data.isFinalized, isFalse);
+      expect(data.fields.single.value, 'photo');
+    });
+
     test('single 401 → calls refreshCall once, new tokens saved', () async {
       final tokenStorage = MockTokenStorage();
       var refreshCallCount = 0;

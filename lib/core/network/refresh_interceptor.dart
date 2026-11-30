@@ -46,6 +46,9 @@ class RefreshInterceptor extends Interceptor {
   /// cours.
   Completer<bool>? _refreshCompleter;
 
+  /// Marque une requête rejouée après rafraîchissement (`RequestOptions.extra`).
+  static const _replayedKey = 'refresh_replayed';
+
   static const _publicPaths = {
     '/api/v1/auth/register',
     '/api/v1/auth/login',
@@ -64,8 +67,10 @@ class RefreshInterceptor extends Interceptor {
       return;
     }
 
-    // Ne pas rafraîchir les tokens pour les endpoints publics.
-    if (_isPublicPath(err.requestOptions.path)) {
+    // Endpoints publics, ou requête déjà rejouée après un rafraîchissement
+    // (un second 401 ne relance pas de rafraîchissement : pas de boucle).
+    if (_isPublicPath(err.requestOptions.path) ||
+        err.requestOptions.extra[_replayedKey] == true) {
       handler.next(err);
       return;
     }
@@ -74,7 +79,7 @@ class RefreshInterceptor extends Interceptor {
     if (_isRefreshing) {
       final success = await _refreshCompleter!.future;
       if (success) {
-        handler.resolve(await dio.fetch(err.requestOptions));
+        await _replay(err.requestOptions, handler);
       } else {
         handler.next(err);
       }
@@ -102,10 +107,6 @@ class RefreshInterceptor extends Interceptor {
       );
 
       _refreshCompleter!.complete(true);
-      // Rejoue la requête d'origine avec le nouveau token.
-      // La requête repasse par onRequest(), qui ajoute le nouveau token aux
-      // en-têtes.
-      handler.resolve(await dio.fetch(err.requestOptions));
     } catch (e) {
       _logger.e('Token refresh failed: $e');
       _refreshCompleter!.complete(false);
@@ -120,11 +121,46 @@ class RefreshInterceptor extends Interceptor {
           type: DioExceptionType.unknown,
         ),
       );
+      return;
     } finally {
       _isRefreshing = false;
       _refreshCompleter = null;
     }
+    // Rejoue la requête d'origine avec le nouveau token. La requête repasse
+    // par onRequest(), qui ajoute le nouveau token aux en-têtes. Hors du try :
+    // un échec du rejeu n'est pas un échec du rafraîchissement.
+    await _replay(err.requestOptions, handler);
   }
 
   bool _isPublicPath(String path) => _publicPaths.contains(path);
+
+  /// Rejoue [options] et rend toujours la main à [handler] : une erreur du
+  /// rejeu (refus du serveur, réseau) est transmise, sinon la requête
+  /// resterait suspendue sans fin.
+  ///
+  /// Un `FormData` (envoi de photo) ne peut être envoyé qu'une fois : Dio le
+  /// refuse au second envoi, il est donc cloné.
+  Future<void> _replay(
+    RequestOptions options,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final data = options.data;
+    final replay = options.copyWith(
+      data: data is FormData ? data.clone() : data,
+      extra: {...options.extra, _replayedKey: true},
+    );
+    try {
+      handler.resolve(await dio.fetch<dynamic>(replay));
+    } on DioException catch (e) {
+      handler.next(e);
+    } catch (e) {
+      handler.next(
+        DioException(
+          requestOptions: options,
+          error: e,
+          type: DioExceptionType.unknown,
+        ),
+      );
+    }
+  }
 }
