@@ -1,0 +1,70 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/network/api_exception.dart';
+import 'package:mobile/core/network/error_mapper.dart';
+
+DioException _dio(DioExceptionType type, {int? status, Object? data}) {
+  final options = RequestOptions(path: '/x');
+  return DioException(
+    requestOptions: options,
+    type: type,
+    response: status == null
+        ? null
+        : Response<Object?>(
+            requestOptions: options,
+            statusCode: status,
+            data: data,
+          ),
+  );
+}
+
+void main() {
+  test('une DioException de connexion donne le message hors ligne', () {
+    expect(
+      errorToFrench(_dio(DioExceptionType.connectionError)),
+      ConnectionException.offlineMessage,
+    );
+  });
+
+  test('un délai dépassé donne le message « serveur démarre »', () {
+    expect(
+      errorToFrench(_dio(DioExceptionType.receiveTimeout)),
+      ConnectionException.timeoutMessage,
+    );
+  });
+
+  test('un 502 en HTML donne le message serveur', () {
+    expect(
+      errorToFrench(
+        _dio(DioExceptionType.badResponse, status: 502, data: '<html>'),
+      ),
+      contains('serveur'),
+    );
+  });
+
+  test('un détail connu reste traduit', () {
+    expect(
+      errorToFrench(
+        _dio(
+          DioExceptionType.badResponse,
+          status: 404,
+          data: {'detail': 'Product not found.'},
+        ),
+      ),
+      'Produit introuvable',
+    );
+  });
+
+  test('un 404 au détail inconnu donne un message par statut', () {
+    expect(
+      errorToFrench(
+        ApiException(statusCode: 404, code: 'X', detail: 'Movement missing'),
+      ),
+      contains('introuvable'),
+    );
+  });
+
+  test('une exception non réseau garde le message générique', () {
+    expect(errorToFrench(StateError('x')), 'Une erreur est survenue.');
+  });
+}

@@ -49,7 +49,7 @@ void main() {
       expect(errorToFrench(e), "Ce numéro n'existe pas, vérifiez-le.");
     });
 
-    test('format liste FastAPI → message générique, sans planter', () {
+    test('format liste FastAPI → message de saisie invalide, sans planter', () {
       final e = parseException(
         _response422(<String, dynamic>{
           'detail': <Object>[
@@ -57,7 +57,7 @@ void main() {
           ],
         }),
       );
-      expect(errorToFrench(e), 'Une erreur est survenue.');
+      expect(errorToFrench(e), 'Les informations saisies sont invalides.');
     });
   });
 }
