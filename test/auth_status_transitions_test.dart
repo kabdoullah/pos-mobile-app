@@ -41,20 +41,22 @@ class _FakeSync extends SyncOrchestrator {
   Future<void> syncNow({bool forceFullPull = false}) async {}
 }
 
-/// Access token minimal : seul le claim `sub` est lu côté app.
-String _jwt(String userId) {
+/// Access token minimal : seuls les claims `sub` et `store_id` sont lus côté
+/// app. Sans [storeId], le compte n'a pas de boutique.
+String _jwt(String userId, {String? storeId = 'store-1'}) {
   final payload = base64Url
-      .encode(utf8.encode(jsonEncode({'sub': userId})))
+      .encode(utf8.encode(jsonEncode({'sub': userId, 'store_id': ?storeId})))
       .replaceAll('=', '');
   return 'header.$payload.signature';
 }
 
-TokenResponseDto _tokens(String userId) => TokenResponseDto(
-  accessToken: _jwt(userId),
-  refreshToken: 'refresh-$userId',
-  tokenType: 'bearer',
-  expiresIn: 900,
-);
+TokenResponseDto _tokens(String userId, {String? storeId = 'store-1'}) =>
+    TokenResponseDto(
+      accessToken: _jwt(userId, storeId: storeId),
+      refreshToken: 'refresh-$userId',
+      tokenType: 'bearer',
+      expiresIn: 900,
+    );
 
 /// Un « appareil » : le secure storage survit aux redémarrages de l'app,
 /// chaque [launch] recrée un conteneur Riverpod (= relance de l'app).
@@ -306,6 +308,20 @@ void main() {
 
     await relaunched.read(authProvider.notifier).verifyPin('2580');
     expect(_status(relaunched), isA<AuthAuthenticated>());
+  });
+
+  test('compte sans boutique → AccountWithoutStore, session effacée', () async {
+    final device = _Device();
+    when(
+      () => device.remote.login(any()),
+    ).thenAnswer((_) async => _tokens('u1', storeId: null));
+    final app = await device.launch();
+
+    await app.read(authProvider.notifier).login(phone, 'secret123');
+
+    expect(_error(app), isA<AccountWithoutStore>());
+    final relaunched = await device.launch();
+    expect(_status(relaunched), isA<AuthUnauthenticated>());
   });
 
   test('identifiants refusés → InvalidCredentials', () async {
