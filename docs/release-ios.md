@@ -38,7 +38,6 @@ Première soumission : version 1.7.0 (build 14), le 15 novembre 2026.
 4. Attendre le traitement (10 à 60 min) dans App Store Connect → **TestFlight**. Tester le build via l'app TestFlight.
 5. App Store Connect → Distribution → **+ Version** : la version doit porter le même numéro que le build (`1.7.0` ↔ `1.7.0 (14)`), sinon le build n'est pas proposé.
 6. Renseigner « What's New », sélectionner le build, **Add for Review** → **Submit for Review**.
-7. Avant la soumission, ouvrir l'app une fois pour réveiller le serveur Render (démarrage à froid d'environ 1 min).
 
 Flutter réécrit parfois `ios/Runner.xcodeproj/project.pbxproj` (`objectVersion`) et supprime les `Package.resolved` du projet iOS pendant un build : restaurer ces derniers avec `git checkout --` avant de commiter.
 

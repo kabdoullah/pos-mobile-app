@@ -350,7 +350,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 - **Orchestration** : Docker Compose (3 services : caddy, api, postgres)
 - **Backups** : pg_dump quotidien chiffré vers Backblaze B2
 
-Pas d'ADR dédié à l'hébergement. **Actuellement**, l'API de bêta tourne sur Render (offre gratuite, `https://pos-mobile-vkuh.onrender.com`, démarrage à froid ~50 s absorbé par le timeout HTTP de 60 s de l'app) ; le VPS Hetzner ci-dessus reste la cible de production.
+**Actuellement**, l'API tourne sur un VPS Contabo (`https://macaisse-api.duckdns.org`, Caddy + API + PostgreSQL 17), voir l'ADR-0018 du dépôt backend `pos-mobile`. Les caractéristiques Hetzner ci-dessus sont l'ancienne cible.
 
 ### Procédure de déploiement
 

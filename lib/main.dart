@@ -24,7 +24,7 @@ void main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   AppConfig.setup(
     flavor: AppFlavor.dev,
-    apiUrl: 'https://pos-mobile-vkuh.onrender.com',
+    apiUrl: 'https://macaisse-api.duckdns.org',
   );
   await initializeDateFormatting('fr_FR');
   // Nettoyage en tâche de fond, non bloquant : un échec sera retenté au
