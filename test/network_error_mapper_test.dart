@@ -64,6 +64,14 @@ void main() {
     );
   });
 
+  test('erreur interne de Dio (sans réseau en cause) : pas « hors ligne »', () {
+    final e = DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      error: StateError('The FormData has already been finalized'),
+    );
+    expect(errorToFrench(e), 'Une erreur est survenue.');
+  });
+
   test('une exception non réseau garde le message générique', () {
     expect(errorToFrench(StateError('x')), 'Une erreur est survenue.');
   });

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 import 'api_exception.dart';
@@ -48,6 +50,14 @@ String errorToFrench(Object e) {
   // en gardant l'exception du projet si un intercepteur l'a déjà produite.
   if (e is DioException) {
     final wrapped = e.error;
+    // Erreur inattendue côté app (requête invalide, fichier illisible…), sans
+    // échange réseau : ce n'est pas une coupure, ne pas l'annoncer comme telle.
+    if (e.type == DioExceptionType.unknown &&
+        wrapped is! SocketException &&
+        wrapped is! HttpException &&
+        wrapped is! NetworkException) {
+      return 'Une erreur est survenue.';
+    }
     return errorToFrench(
       wrapped is NetworkException ? wrapped : parseException(e),
     );
