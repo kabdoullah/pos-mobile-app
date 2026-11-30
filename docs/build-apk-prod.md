@@ -50,7 +50,7 @@ Ces valeurs sont lues dynamiquement par Gradle via `flutter.versionName` et `flu
 `mobile/lib/main_prod.dart` configure :
 
 - **Flavor** : `AppFlavor.prod`
-- **API URL** : `https://pos-mobile-vkuh.onrender.com`
+- **API URL** : `https://macaisse-api.duckdns.org`
 - **Token storage** : `flutter_secure_storage` (JWT)
 - **Mode debug** : désactivé (`AppConfig.isDev` retourne `false`)
 
@@ -280,7 +280,7 @@ adb install mobile/build/app/outputs/flutter-apk/app-prod-release.apk
 Points à vérifier :
 - Bannière "DEBUG" absente
 - Écran de connexion s'ouvre
-- Réseau atteint `https://pos-mobile-vkuh.onrender.com` (premier appel ~50s — cold start Render free tier attendu, timeout de réception configuré à 90 s, serveur réveillé dès le lancement par l'appel `/health` de la vérification de mise à jour)
+- Réseau atteint `https://macaisse-api.duckdns.org` 
 - Login + PIN fonctionnels
 
 ---

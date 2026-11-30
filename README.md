@@ -2,7 +2,7 @@
 
 Application de caisse (POS) Flutter pour les PME en Côte d'Ivoire : ventes hors ligne, catalogue, stock, retours clients et reçus (imprimés en Bluetooth ou envoyés par WhatsApp). Android et iOS.
 
-Backend : dépôt `pos-mobile` (FastAPI + PostgreSQL), déployé sur `https://pos-mobile-vkuh.onrender.com`.
+Backend : dépôt `pos-mobile` (FastAPI + PostgreSQL), déployé sur `https://macaisse-api.duckdns.org` (VPS Contabo, ADR-0018 du backend).
 
 ## Fonctionnalités
 
@@ -63,10 +63,10 @@ L'URL de l'API est passée à `AppConfig.setup()` dans chaque point d'entrée :
 
 | Flavor | Entrée | ID d'application | API |
 |---|---|---|---|
-| dev | `lib/main.dart` | `ci.pos.macaisse.dev` (Android) | `https://pos-mobile-vkuh.onrender.com` |
-| prod | `lib/main_prod.dart` | `ci.pos.macaisse` | `https://pos-mobile-vkuh.onrender.com` |
+| dev | `lib/main.dart` | `ci.pos.macaisse.dev` (Android) | `https://macaisse-api.duckdns.org` |
+| prod | `lib/main_prod.dart` | `ci.pos.macaisse` | `https://macaisse-api.duckdns.org` |
 
-`docs/flavors.md` mentionne `https://api.pos-mobile-ci.com` pour la prod : vérifier l'URL avant une release. Le timeout HTTP de 60 s absorbe le démarrage à froid de Render (environ 50 s).
+Les deux flavors pointent vers la même API (VPS Contabo, sans démarrage à froid).
 
 Pages publiques (GitHub Pages du dépôt backend) :
 
@@ -113,7 +113,7 @@ flutter build ipa --release -t lib/main_prod.dart
 - iOS 15.0 minimum, iPhone uniquement. Dépendances iOS via Swift Package Manager (`Package.resolved` versionné, pas de Podfile).
 - `Info.plist` déclare la caméra, la photothèque et le Bluetooth (`NSBluetoothAlwaysUsageDescription`), et `ITSAppUsesNonExemptEncryption = false` (HTTPS standard uniquement).
 - **Impression** : sur iOS, `print_bluetooth_thermal` ne parle qu'en Bluetooth basse consommation (BLE). Une imprimante en Bluetooth classique uniquement n'apparaîtra pas : tester l'imprimante réelle sur iPhone.
-- **Examen Apple** : fournir un compte de démo (téléphone, mot de passe, PIN) et réveiller le backend Render avant l'examen.
+- **Examen Apple** : fournir un compte de démo (téléphone, mot de passe, PIN) avant l'examen.
 
 ## Icônes
 
