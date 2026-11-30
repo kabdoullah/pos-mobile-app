@@ -295,7 +295,10 @@ class _ClosedContent extends ConsumerWidget {
     final guided = watchFirstStepsVisible(ref);
     // Marge droite et basse : le bandeau laisse sa place aux liens.
     return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm, bottom: AppSpacing.sm),
+      padding: const EdgeInsets.only(
+        right: AppSpacing.sm,
+        bottom: AppSpacing.sm,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
