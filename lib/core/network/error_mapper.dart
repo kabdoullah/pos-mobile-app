@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import 'api_exception.dart';
 
 const _detailMap = <String, String>{
@@ -42,6 +44,14 @@ const _detailMap = <String, String>{
 
 /// Convertit n'importe quelle exception en message utilisateur en français.
 String errorToFrench(Object e) {
+  // Erreur Dio brute (non convertie par le repository) : on la convertit ici,
+  // en gardant l'exception du projet si un intercepteur l'a déjà produite.
+  if (e is DioException) {
+    final wrapped = e.error;
+    return errorToFrench(
+      wrapped is NetworkException ? wrapped : parseException(e),
+    );
+  }
   if (e is ApiException) {
     final known = _detailMap[e.message];
     if (known != null) return known;
@@ -50,10 +60,22 @@ String errorToFrench(Object e) {
     if (e.code == 'VALIDATION_ERROR' && e.field == 'email') {
       return 'Adresse email invalide.';
     }
-    return 'Une erreur est survenue.';
+    return _statusMessage(e.statusCode);
   }
   if (e is ConnectionException) {
-    return e.message; // already French
+    return e.message; // déjà en français
   }
   return 'Une erreur est survenue.';
 }
+
+/// Message selon le code HTTP quand le détail renvoyé n'est pas connu.
+String _statusMessage(int statusCode) => switch (statusCode) {
+  401 => 'Session expirée, veuillez vous reconnecter',
+  403 => "Vous n'avez pas accès à cette action.",
+  404 => 'Élément introuvable. Synchronisez puis réessayez.',
+  409 => 'Conflit avec une modification récente. Actualisez puis réessayez.',
+  422 || 400 => 'Les informations saisies sont invalides.',
+  429 => 'Trop de tentatives. Réessayez dans quelques minutes.',
+  >= 500 => 'Le serveur a rencontré un problème. Réessayez dans un instant.',
+  _ => 'Une erreur est survenue.',
+};

@@ -127,7 +127,11 @@ NetworkException parseException(DioException e) {
     supportContact: supportContact,
     supportWhatsApp: supportWhatsApp,
   ) = _parseBody(
-    e.response!.data as Map<String, dynamic>?,
+    // Un proxy (Render en veille, 502) peut renvoyer du HTML : corps ignoré.
+    switch (e.response!.data) {
+      final Map<String, dynamic> body => body,
+      _ => null,
+    },
   );
 
   // Codes de statut spécifiques.

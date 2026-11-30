@@ -46,7 +46,7 @@ build-apk-dev: ## Build l'APK dev (debug)
 	flutter build apk --flavor dev -t lib/main.dart
 
 build-aab: ## Build le AAB release prod (Play Store)
-	flutter build appbundle --release --flavor prod -t lib/main_prod.dart
+	flutter build appbundle --release --flavor prod -t lib/main_prod.dart $(OBFUSCATE)
 
 symbolize: ## Rend lisible une trace obfusquée : make symbolize TRACE=trace.txt [V=<version>] [ARCH=arm]
 	@test -n "$(TRACE)" || { echo "Usage : make symbolize TRACE=trace.txt [V=<version>] [ARCH=arm64|arm]"; exit 1; }
