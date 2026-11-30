@@ -32,7 +32,7 @@ Two entry points, two flavors:
 - `lib/main.dart` — `AppFlavor.dev`, application ID suffix `.dev`
 - `lib/main_prod.dart` — `AppFlavor.prod`
 
-Both currently point at `https://pos-mobile-vkuh.onrender.com` (`docs/flavors.md` lists `https://api.pos-mobile-ci.com` for prod — check before a release).
+Both currently point at `https://macaisse-api.duckdns.org` (backend on a Contabo VPS, see ADR-0018 in `pos-mobile`).
 
 iOS has no flavors: build with `-t lib/main_prod.dart`. Published on the App Store (bundle `ci.pos.macaisse`, team `3NRR8L4663`) — release steps in `docs/release-ios.md`.
 

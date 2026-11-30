@@ -52,7 +52,7 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data
                     android:scheme="https"
-                    android:host="pos-mobile-vkuh.onrender.com"
+                    android:host="macaisse-api.duckdns.org"
                     android:pathPrefix="/auth/reset-password"/>
             </intent-filter>
             <!-- Laisse go_router recevoir les liens entrants. -->

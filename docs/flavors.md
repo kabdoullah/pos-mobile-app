@@ -6,7 +6,7 @@ Deux flavors : **dev** et **prod**. Même codebase, deux APK distincts avec ID, 
 
 | Flavor | App name | Application ID | API |
 |--------|----------|----------------|-----|
-| `dev` | POS Dev | `com.example.mobile.dev` | `https://pos-mobile-vkuh.onrender.com` |
+| `dev` | POS Dev | `com.example.mobile.dev` | `https://macaisse-api.duckdns.org` |
 | `prod` | POS | `com.example.mobile` | `https://api.pos-mobile-ci.com` |
 
 Les deux flavors peuvent coexister sur le même appareil (IDs distincts).
@@ -48,7 +48,7 @@ Chaque entry point appelle `AppConfig.setup(...)` **avant** `runApp` :
 // main.dart (dev)
 AppConfig.setup(
   flavor: AppFlavor.dev,
-  apiUrl: 'https://pos-mobile-vkuh.onrender.com',
+  apiUrl: 'https://macaisse-api.duckdns.org',
 );
 
 // main_prod.dart (prod)
@@ -131,6 +131,6 @@ L'app compare son numéro de build (versionCode, `+N` dans `pubspec.yaml`) au ch
 Pour forcer le passage au build N :
 
 1. Publier le build N sur le Play Store et attendre qu'il soit disponible pour tous.
-2. Seulement ensuite, mettre `MIN_APP_BUILD=N` sur Render. Le faire avant bloquerait les utilisateurs sans mise à jour à installer.
+2. Seulement ensuite, mettre `MIN_APP_BUILD=N` dans le `.env` du serveur (puis `docker compose up -d api`). Le faire avant bloquerait les utilisateurs sans mise à jour à installer.
 
 Pour lever un blocage posé par erreur : remettre une valeur plus basse ; l'app se débloque au prochain retour au premier plan (en ligne).
