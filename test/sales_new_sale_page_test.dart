@@ -20,6 +20,7 @@ import 'package:mobile/features/cash_register/domain/repositories/cash_register_
 import 'package:mobile/features/cash_register/providers/cash_register_di_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/category.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_cart_bar.dart';
 import 'package:mobile/features/catalog/domain/entities/product_page.dart';
 import 'package:mobile/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:mobile/features/catalog/providers/catalog_di_providers.dart';
@@ -90,6 +91,7 @@ Future<ProviderContainer> pumpPage(
   WidgetTester tester, {
   bool registerOpen = true,
   bool sessionAtSubmit = false,
+  List<Product>? products,
 }) async {
   tester.view.physicalSize = const Size(360, 800);
   tester.view.devicePixelRatio = 1;
@@ -109,7 +111,7 @@ Future<ProviderContainer> pumpPage(
   addTearDown(() => messenger.setMockMethodCallHandler(permissions, null));
 
   final repo = _MockCatalog();
-  when(repo.watchProducts).thenAnswer((_) => Stream.value(catalog));
+  when(repo.watchProducts).thenAnswer((_) => Stream.value(products ?? catalog));
   when(repo.watchCategories).thenAnswer(
     (_) => Stream.value(const [Category(id: 'boissons', name: 'Boissons')]),
   );
@@ -377,6 +379,20 @@ void main() {
       },
     );
   });
+
+  testWidgets(
+    'catalogue vide, caisse fermée : ni « Ouvrir la caisse » ni barre',
+    (tester) async {
+      await pumpPage(tester, registerOpen: false, products: const []);
+      expect(find.byType(SaleCartBar), findsNothing);
+      expect(find.text('Ouvrir la caisse'), findsNothing);
+      expect(
+        find.textContaining('Ouvrez-la pour pouvoir encaisser'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   group('Encaisser', () {
     testWidgets('lignes, total, monnaie à rendre ou ce qui manque', (

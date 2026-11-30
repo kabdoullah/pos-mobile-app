@@ -115,6 +115,19 @@ class InvalidCredentials implements Exception {
   String toString() => 'Vérifiez le numéro et le mot de passe, puis réessayez.';
 }
 
+/// Connexion acceptée mais le compte n'a aucune boutique (le token ne porte
+/// pas de `store_id`) : toutes les routes boutique seraient refusées. La
+/// session locale est effacée plutôt que d'ouvrir une app inutilisable.
+class AccountWithoutStore implements Exception {
+  /// Constructeur.
+  const AccountWithoutStore();
+
+  @override
+  String toString() =>
+      'Aucune boutique n’est rattachée à ce compte. '
+      'Contactez le support pour la rétablir.';
+}
+
 /// Champ du formulaire d'inscription auquel le serveur rattache un refus.
 enum RegisterField {
   /// Numéro de téléphone.
@@ -295,8 +308,16 @@ class Auth extends _$Auth {
     state = await AsyncValue.guard(() async {
       try {
         final repo = ref.read(authRepositoryProvider);
-        await repo.login(phoneNumber: phoneNumber, password: password);
+        final user = await repo.login(
+          phoneNumber: phoneNumber,
+          password: password,
+        );
         _logger.i('[Auth.login] Backend login succeeded');
+        if (user.storeId == null) {
+          _logger.e('[Auth.login] Refused: no store in token');
+          await repo.logout();
+          throw const AccountWithoutStore();
+        }
         // Connexion acceptée : la boutique n'est pas (ou plus) suspendue.
         await ref.read(storeSuspensionStorageProvider).clear();
         await _resetStoreCache();
@@ -311,9 +332,11 @@ class Auth extends _$Auth {
       } on UnauthorizedException {
         _logger.e('[Auth.login] Failed: invalid credentials');
         throw const InvalidCredentials();
-      } catch (e) {
+      } on AccountWithoutStore {
+        rethrow;
+      } catch (e, stack) {
         final msg = errorToFrench(e);
-        _logger.e('[Auth.login] Failed: $msg');
+        _logger.e('[Auth.login] Failed: $msg', error: e, stackTrace: stack);
         throw msg;
       }
     });

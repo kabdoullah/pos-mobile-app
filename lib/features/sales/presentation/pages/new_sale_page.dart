@@ -248,6 +248,10 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
         : null;
     final isSearching = _query.isNotEmpty;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final products = ref.watch(stockProductsProvider);
+    // Catalogue vide : rien à vendre, l'écran ne propose que « Ajouter un
+    // produit » (ni barre d'encaissement, ni « Ouvrir la caisse »).
+    final catalogEmpty = products.value?.isEmpty ?? false;
     final cartQuantities = {
       for (final item in cart.items) item.productId: item.quantity,
     };
@@ -307,7 +311,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
               selected: categoryId,
               onSelected: (id) => setState(() => _categoryId = id),
             ),
-          if (isRegisterClosed) const _RegisterClosedNote(),
+          if (isRegisterClosed && !catalogEmpty) const _RegisterClosedNote(),
           Expanded(
             child: Stack(
               children: [
@@ -326,7 +330,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
                               ScrollViewKeyboardDismissBehavior.onDrag,
                           slivers: [
                             ProductBrowser(
-                              products: ref.watch(stockProductsProvider),
+                              products: products,
                               categoryId: categoryId,
                               cartQuantities: cartQuantities,
                               layout: layout,
@@ -351,7 +355,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
             ),
           ),
           // Pendant une saisie au clavier, les résultats prennent la place.
-          if (!keyboardOpen)
+          if (!keyboardOpen && !catalogEmpty)
             SaleCartBar(
               units: cart.unitCount,
               total: cart.total,
