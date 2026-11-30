@@ -280,7 +280,7 @@ adb install mobile/build/app/outputs/flutter-apk/app-prod-release.apk
 Points à vérifier :
 - Bannière "DEBUG" absente
 - Écran de connexion s'ouvre
-- Réseau atteint `https://macaisse-api.duckdns.org` 
+- Réseau atteint `https://macaisse-api.duckdns.org`
 - Login + PIN fonctionnels
 
 ---
