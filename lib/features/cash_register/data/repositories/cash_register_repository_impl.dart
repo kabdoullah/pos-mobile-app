@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
@@ -57,7 +58,7 @@ class CashRegisterRepositoryImpl implements CashRegisterRepository {
 
   /// Maintenant, en UTC tronqué à la seconde.
   static DateTime _now() {
-    final now = DateTime.now().toUtc();
+    final now = clock.now().toUtc();
     return now.subtract(
       Duration(milliseconds: now.millisecond, microseconds: now.microsecond),
     );
@@ -333,7 +334,10 @@ class CashRegisterRepositoryImpl implements CashRegisterRepository {
       if (countedAmount != expected && (note == null || note.trim().isEmpty)) {
         throw const CashRegisterException(CashRegisterException.noteRequired);
       }
-      final closedAt = _now();
+      // Jamais avant l'ouverture, même si l'horloge de l'appareil a reculé :
+      // le serveur refuserait définitivement closed_at < opened_at.
+      final now = _now();
+      final closedAt = now.isBefore(session.openedAt) ? session.openedAt : now;
 
       await (db.update(
         db.cashSessions,

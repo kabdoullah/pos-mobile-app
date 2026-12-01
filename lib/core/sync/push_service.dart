@@ -89,6 +89,18 @@ class PushService {
         final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
         sales.add(SaleCreateDto.fromJson(payload));
       }
+      final detached = await _rejectedOpenSessionIds(
+        sales.map((s) => s.cashSessionId),
+      );
+      for (var i = 0; i < sales.length; i++) {
+        if (detached.contains(sales[i].cashSessionId)) {
+          _logger?.w(
+            'Sale ${sales[i].id} sent without its cash session '
+            '${sales[i].cashSessionId} (open rejected)',
+          );
+          sales[i] = sales[i].copyWith(cashSessionId: null);
+        }
+      }
 
       // Appel au backend
       final response = await _remoteDataSource.pushSales(
@@ -167,9 +179,16 @@ class PushService {
   Future<void> _pushReturn(SyncQueueData entry) async {
     await _queueRepository.markSyncing(entry.id);
     try {
-      final payload = SaleReturnCreateDto.fromJson(
+      var payload = SaleReturnCreateDto.fromJson(
         jsonDecode(entry.payload) as Map<String, dynamic>,
       );
+      if ((await _rejectedOpenSessionIds([payload.cashSessionId])).isNotEmpty) {
+        _logger?.w(
+          'Return ${payload.id} sent without its cash session '
+          '${payload.cashSessionId} (open rejected)',
+        );
+        payload = payload.copyWith(cashSessionId: null);
+      }
       final response = await _remoteDataSource.pushReturns(
         ReturnsSyncBatchRequestDto(returns: [payload]),
       );
@@ -390,7 +409,7 @@ class PushService {
           _logger?.d('Cash session ${entry.entityId} close waits');
           continue;
         }
-        await _pushCashSessionClose(entry);
+        await _pushCashSessionClose(await _repairCloseBeforeOpen(entry));
       }
     } catch (e, st) {
       _logger?.e('Push pending cash closes failed', error: e, stackTrace: st);
@@ -474,6 +493,29 @@ class PushService {
     return rows.isNotEmpty;
   }
 
+  /// Parmi [sessionIds], les sessions dont le serveur a refusé l'ouverture.
+  ///
+  /// Une vente ou un retour d'une telle session est envoyé sans
+  /// `cash_session_id` (le serveur accepte les opérations hors caisse) : sinon
+  /// il échouerait indéfiniment (« cash session not found »), et le chiffre
+  /// d'affaires ne serait jamais enregistré. Seul le corps envoyé change : le
+  /// payload en file, l'id (clé d'idempotence) et le `cash_session_id` local
+  /// (trace de la caisse d'origine) restent intacts. Une ouverture en échec
+  /// réseau ou serveur n'est pas `rejected` : ses opérations attendent.
+  Future<Set<String>> _rejectedOpenSessionIds(
+    Iterable<String?> sessionIds,
+  ) async {
+    final ids = sessionIds.nonNulls.toSet();
+    if (ids.isEmpty) return const {};
+    final rows =
+        await (_db.select(_db.syncQueue)
+              ..where((q) => q.entityType.equals('cash_session_open'))
+              ..where((q) => q.entityId.isIn(ids))
+              ..where((q) => q.status.equals('rejected')))
+            .get();
+    return {for (final row in rows) row.entityId};
+  }
+
   /// Vrai si le serveur a refusé l'ouverture de la session : elle n'existe
   /// pas côté serveur.
   Future<bool> _isCashOpenRejected(String sessionId) async {
@@ -484,6 +526,79 @@ class PushService {
               ..where((q) => q.status.equals('rejected')))
             .get();
     return rows.isNotEmpty;
+  }
+
+  /// `closed_at` en file et `opened_at` local de la session de [entry] ; null
+  /// si la session ou l'horodatage manque.
+  Future<({DateTime closedAt, DateTime openedAt})?> _closeTimes(
+    SyncQueueData entry,
+  ) async {
+    final session = await (_db.select(
+      _db.cashSessions,
+    )..where((s) => s.id.equals(entry.entityId))).getSingleOrNull();
+    final raw =
+        (jsonDecode(entry.payload) as Map<String, dynamic>)['closed_at'];
+    final closedAt = raw is String ? DateTime.tryParse(raw) : null;
+    if (session == null || closedAt == null) return null;
+    return (closedAt: closedAt, openedAt: session.openedAt);
+  }
+
+  /// Le serveur répond la même erreur (VALIDATION_ERROR sur `closed_at`) à
+  /// une horloge en avance, réessayable, et à une clôture antérieure à
+  /// l'ouverture, jamais valide. Vrai si `closed_at` en file précède
+  /// l'`opened_at` enregistré par le serveur. Lecture impossible : faux, la
+  /// clôture reste réessayée.
+  Future<bool> _closedBeforeServerOpen(SyncQueueData entry) async {
+    try {
+      final times = await _closeTimes(entry);
+      final detail = await _cashRemote.getSession(entry.entityId);
+      final serverOpenedAt = DateTime.parse(detail.session.openedAt);
+      return times != null && times.closedAt.isBefore(serverOpenedAt);
+    } catch (e) {
+      _logger?.i('Cash session ${entry.entityId}: open time unreadable: $e');
+      return false;
+    }
+  }
+
+  /// Clôture mise en file par une version de l'app qui ne bornait pas
+  /// `closed_at` : si l'horloge avait reculé, `closed_at` est antérieur à
+  /// `opened_at` et le serveur la refuserait à chaque envoi. On la ramène à
+  /// `opened_at`, dans le payload et la session locale, en une transaction.
+  ///
+  /// Sans risque pour l'idempotence : la clé reste l'id de la session (dans
+  /// l'URL) et le serveur, qui refuse closed_at < opened_at avant toute
+  /// écriture, n'a jamais enregistré cette clôture. Seule une entrée encore
+  /// en attente ou en échec est modifiée, jamais une clôture acceptée
+  /// (`synced`) ou refusée. Retourne l'entrée à envoyer.
+  Future<SyncQueueData> _repairCloseBeforeOpen(SyncQueueData entry) async {
+    final times = await _closeTimes(entry);
+    if (times == null || !times.closedAt.isBefore(times.openedAt)) {
+      return entry;
+    }
+    return _db.transaction(() async {
+      final current = await (_db.select(
+        _db.syncQueue,
+      )..where((q) => q.id.equals(entry.id))).getSingle();
+      if (!const {'pending', 'failed'}.contains(current.status)) {
+        return current;
+      }
+      final payload = Map<String, dynamic>.from(
+        jsonDecode(current.payload) as Map<String, dynamic>,
+      )..['closed_at'] = times.openedAt.toUtc().toIso8601String();
+      await (_db.update(_db.syncQueue)..where((q) => q.id.equals(entry.id)))
+          .write(SyncQueueCompanion(payload: drift.Value(jsonEncode(payload))));
+      await _writeCashSession(
+        entry.entityId,
+        CashSessionsCompanion(closedAt: drift.Value(times.openedAt)),
+      );
+      _logger?.w(
+        'Cash session ${entry.entityId} close: closed_at before opened_at, '
+        'repaired to opened_at',
+      );
+      return (_db.select(
+        _db.syncQueue,
+      )..where((q) => q.id.equals(entry.id))).getSingle();
+    });
   }
 
   Future<void> _pushCashSessionClose(SyncQueueData entry) async {
@@ -510,6 +625,16 @@ class PushService {
           error.statusCode == 409 &&
           error.code == 'CASH_SESSION_CLOSED') {
         await _alignOnServerClosure(entry, error.code);
+        return;
+      }
+      if (error != null &&
+          error.code == 'VALIDATION_ERROR' &&
+          error.field == 'closed_at' &&
+          await _closedBeforeServerOpen(entry)) {
+        await _rejectCashSession(entry, cashClosedBeforeOpenedCode);
+        _logger?.w(
+          'Cash session $sessionId close rejected: closed_at before opened_at',
+        );
         return;
       }
       final code = await _definitiveCashError(e, [entry]);

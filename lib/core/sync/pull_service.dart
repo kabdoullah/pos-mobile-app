@@ -133,6 +133,10 @@ class PullService {
         // Upsert des ventes (idempotent, append-only) — une seule transaction
         // par lot.
         if (response.sales.isNotEmpty) {
+          final saleOrigins = await _localSaleSessionIds([
+            for (final s in response.sales)
+              if (s.cashSessionId == null) s.id,
+          ]);
           await _db.batch((batch) {
             for (final saleDto in response.sales) {
               batch.insert(
@@ -149,7 +153,9 @@ class PullService {
                   discountAmount: drift.Value(saleDto.discountAmount),
                   cashAmount: drift.Value(saleDto.cashAmount),
                   mobileMoneyAmount: drift.Value(saleDto.mobileMoneyAmount),
-                  cashSessionId: drift.Value(saleDto.cashSessionId),
+                  cashSessionId: drift.Value(
+                    saleDto.cashSessionId ?? saleOrigins[saleDto.id],
+                  ),
                 ),
                 mode: drift.InsertMode.insertOrReplace,
               );
@@ -188,6 +194,10 @@ class PullService {
         // Retours (ADR-0010) : la version serveur fait foi, un retour local
         // accepté par le serveur passe en « synced » avec son numéro.
         if (response.returns.isNotEmpty) {
+          final returnOrigins = await _localReturnSessionIds([
+            for (final r in response.returns)
+              if (r.cashSessionId == null) r.id,
+          ]);
           await _db.batch((batch) {
             for (final dto in response.returns) {
               batch.insert(
@@ -203,7 +213,9 @@ class PullService {
                   createdAt: DateTime.parse(dto.createdAt),
                   syncStatus: const drift.Value('synced'),
                   rejectionCode: const drift.Value(null),
-                  cashSessionId: drift.Value(dto.cashSessionId),
+                  cashSessionId: drift.Value(
+                    dto.cashSessionId ?? returnOrigins[dto.id],
+                  ),
                 ),
                 mode: drift.InsertMode.insertOrReplace,
               );
@@ -312,6 +324,27 @@ class PullService {
         _logger?.i('Category ${local.id} merged into ${target.id}');
       }
     }
+  }
+
+  /// Caisse d'origine locale des ventes [ids] que le serveur renvoie sans
+  /// session. Le serveur ne réattribue jamais une opération : c'est une vente
+  /// envoyée sans `cash_session_id` parce que l'ouverture de sa caisse a été
+  /// refusée. Le rattachement d'origine reste visible localement (audit).
+  Future<Map<String, String>> _localSaleSessionIds(List<String> ids) async {
+    if (ids.isEmpty) return const {};
+    final rows = await (_db.select(
+      _db.sales,
+    )..where((t) => t.id.isIn(ids) & t.cashSessionId.isNotNull())).get();
+    return {for (final r in rows) r.id: r.cashSessionId!};
+  }
+
+  /// Comme [_localSaleSessionIds], pour les retours.
+  Future<Map<String, String>> _localReturnSessionIds(List<String> ids) async {
+    if (ids.isEmpty) return const {};
+    final rows = await (_db.select(
+      _db.saleReturns,
+    )..where((t) => t.id.isIn(ids) & t.cashSessionId.isNotNull())).get();
+    return {for (final r in rows) r.id: r.cashSessionId!};
   }
 }
 
