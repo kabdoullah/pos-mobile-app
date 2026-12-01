@@ -13,6 +13,11 @@ const cashClosingNoteRequiredCode = 'closing_note_required';
 /// ouverture refusée par le serveur : rien n'est envoyé.
 const cashSessionOpenRejectedCode = 'session_open_rejected';
 
+/// Code de refus d'une clôture dont `closed_at` est antérieur à `opened_at` :
+/// le serveur la refuserait à chaque envoi. Filet de sécurité, la clôture
+/// étant bornée à l'ouverture puis réparée avant l'envoi.
+const cashClosedBeforeOpenedCode = 'closed_before_opened';
+
 /// Reporte sur la session locale [sessionId] le résultat de la clôture
 /// serveur : solde théorique figé [expected], écart [discrepancy] (laissé tel
 /// quel s'il est null) et [serverRecalculated]. Le montant compté, le
