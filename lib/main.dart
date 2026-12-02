@@ -52,7 +52,8 @@ void main() {
         await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
         AppConfig.setup(
           flavor: AppFlavor.dev,
-          apiUrl: 'https://macaisse-api.duckdns.org',
+          // Staging (VPS, projet pos-staging) : jamais les données de production.
+          apiUrl: 'https://macaisse-staging.duckdns.org',
         );
         await initializeDateFormatting('fr_FR');
         // Nettoyage en tâche de fond, non bloquant : un échec sera retenté au
