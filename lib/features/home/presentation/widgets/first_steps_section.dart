@@ -12,6 +12,8 @@ import '../../../cash_register/presentation/providers/cash_register_providers.da
 import '../../../cash_register/presentation/pages/open_cash_session_page.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../providers/home_providers.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Avancement des « Premiers pas » : produit créé, caisse déjà ouverte,
 /// vente faite. `null` tant qu'une des données n'est pas connue.
@@ -57,7 +59,11 @@ class FirstStepsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Masquée par l'utilisateur, ou pas encore lue (pas d'apparition fugace).
     final steps = watchFirstSteps(ref);
-    if (steps == null || !watchFirstStepsVisible(ref)) {
+    // Mise en route de la boutique : celui qui gère le catalogue.
+    final canSetUp = ref
+        .watch(permissionsProvider)
+        .can(AppPermission.catalogEdit);
+    if (steps == null || !canSetUp || !watchFirstStepsVisible(ref)) {
       return const SizedBox.shrink();
     }
     final colors = AppColors.of(context);

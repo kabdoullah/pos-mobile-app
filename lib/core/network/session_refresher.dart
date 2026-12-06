@@ -11,6 +11,16 @@ typedef DeviceSession = ({
 /// Session historique (avant l'enregistrement de l'appareil).
 typedef LegacySession = ({String accessToken, String refreshToken});
 
+/// Réponse de `POST /auth/device/refresh` : la session de l'appareil et, si
+/// un jeton d'opérateur a été présenté, son renouvellement ([operatorToken])
+/// ou la raison de la fin de session ([operatorSessionEndReason] : `expired`,
+/// `credential_changed`, `member_disabled`, `invalid`).
+typedef DeviceRefresh = ({
+  DeviceSession device,
+  String? operatorToken,
+  String? operatorSessionEndReason,
+});
+
 /// Seul propriétaire du renouvellement de la session : l'intercepteur (sur
 /// 401), le dépôt d'auth (après la création de la boutique, à la levée d'une
 /// suspension) et la transition des sessions historiques passent tous par
@@ -24,16 +34,23 @@ class SessionRefresher {
   /// Crée le service. Les appels HTTP sont injectés (voir `dio_client.dart`).
   SessionRefresher({
     required TokenStorage tokenStorage,
-    required Future<DeviceSession> Function(String deviceRefresh) refreshDevice,
+    required Future<DeviceRefresh> Function(
+      String deviceRefresh,
+      String? operatorToken,
+    )
+    refreshDevice,
     required Future<LegacySession> Function(String refreshToken) refreshLegacy,
     required Future<DeviceSession> Function(String refreshToken) enrollLegacy,
+    void Function()? onOperatorSessionEnded,
   }) : _tokens = tokenStorage,
        _refreshDevice = refreshDevice,
        _refreshLegacy = refreshLegacy,
-       _enrollLegacy = enrollLegacy;
+       _enrollLegacy = enrollLegacy,
+       _onOperatorSessionEnded = onOperatorSessionEnded;
 
   final TokenStorage _tokens;
-  final Future<DeviceSession> Function(String) _refreshDevice;
+  final Future<DeviceRefresh> Function(String, String?) _refreshDevice;
+  final void Function()? _onOperatorSessionEnded;
   final Future<LegacySession> Function(String) _refreshLegacy;
   final Future<DeviceSession> Function(String) _enrollLegacy;
 
@@ -43,6 +60,12 @@ class SessionRefresher {
   /// Renouvelle l'access token. Les appels concurrents attendent le même
   /// renouvellement, ou la transition en cours (qui fournit aussi un jeton
   /// neuf).
+  ///
+  /// Pendant une session d'opérateur, son jeton (même expiré) est présenté
+  /// et renouvelé avec la session de l'appareil. Si le serveur y met fin
+  /// (12 h, PIN changé, membre désactivé), le jeton d'opérateur est oublié,
+  /// la session de l'appareil enregistrée comme d'habitude, et
+  /// `onOperatorSessionEnded` prévenu (PIN redemandé).
   ///
   /// Lève [DeviceRevokedException] si l'appareil est révoqué,
   /// [UnauthorizedException] si la session n'est plus valable,
@@ -67,22 +90,39 @@ class SessionRefresher {
     return _busy = _exclusive(_upgrade);
   }
 
+  /// Fin de la session d'opérateur annoncée par le serveur
+  /// (`401 OPERATOR_SESSION_EXPIRED`) : jeton d'opérateur oublié,
+  /// `onOperatorSessionEnded` prévenu. La session de l'appareil reste.
+  Future<void> endOperatorSession() async {
+    if (await _tokens.getOperatorToken() == null) return;
+    await _tokens.clearOperatorToken();
+    _onOperatorSessionEnded?.call();
+  }
+
   Future<void> _exclusive(Future<void> Function() operation) =>
       operation().whenComplete(() => _busy = null);
 
   Future<void> _refresh() async {
     final secret = await _tokens.getDeviceRefresh();
     if (secret != null) {
-      final DeviceSession session;
+      final operator = await _tokens.getOperatorToken();
+      DeviceRefresh result;
       try {
-        session = await _refreshDevice(secret);
+        result = await _refreshDevice(secret, operator);
       } on ConnectionException {
         // Réponse perdue : le serveur accepte le même secret pendant 2
         // minutes et refait une rotation. Réessai immédiat, une fois.
-        await _saveDevice(await _refreshDevice(secret));
-        return;
+        result = await _refreshDevice(secret, operator);
       }
-      await _saveDevice(session);
+      await _saveDevice(result.device);
+      if (operator == null) return;
+      final renewed = result.operatorToken;
+      if (renewed != null) {
+        await _tokens.saveOperatorToken(renewed);
+      } else {
+        await _tokens.clearOperatorToken();
+        _onOperatorSessionEnded?.call();
+      }
       return;
     }
     final refreshToken = await _tokens.getRefreshToken();

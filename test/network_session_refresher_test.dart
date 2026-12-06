@@ -12,16 +12,29 @@ void main() {
 
   SessionRefresher build({
     Future<DeviceSession> Function(String)? refreshDevice,
+    Future<DeviceRefresh> Function(String, String?)? refreshWithOperator,
     Future<DeviceSession> Function(String)? enrollLegacy,
     Future<LegacySession> Function(String)? refreshLegacy,
+    void Function()? onOperatorSessionEnded,
   }) => SessionRefresher(
     tokenStorage: tokens,
+    onOperatorSessionEnded: onOperatorSessionEnded,
     refreshDevice:
-        refreshDevice ??
-        (secret) async {
-          calls.add('device:$secret');
-          return (accessToken: 'a2', deviceId: 'd1', deviceRefresh: 's2');
-        },
+        refreshWithOperator ??
+        (secret, _) async => (
+          device:
+              await (refreshDevice ??
+                  (secret) async {
+                    calls.add('device:$secret');
+                    return (
+                      accessToken: 'a2',
+                      deviceId: 'd1',
+                      deviceRefresh: 's2',
+                    );
+                  })(secret),
+          operatorToken: null,
+          operatorSessionEndReason: null,
+        ),
     refreshLegacy:
         refreshLegacy ??
         (token) async {
@@ -37,6 +50,95 @@ void main() {
   );
 
   setUp(() => calls = []);
+
+  group('session d’opérateur', () {
+    const device = (accessToken: 'a2', deviceId: 'd1', deviceRefresh: 's2');
+
+    test('aucun opérateur : rien n’est présenté ni touché', () async {
+      tokens = FakeTokenStorage(accessToken: 'a1', deviceRefresh: 's1');
+      String? presented = 'unset';
+
+      await build(
+        refreshWithOperator: (secret, operator) async {
+          presented = operator;
+          return (
+            device: device,
+            operatorToken: null,
+            operatorSessionEndReason: null,
+          );
+        },
+      ).refresh();
+
+      expect(presented, isNull);
+      expect(tokens.writes, ['device']);
+    });
+
+    test('jeton d’opérateur présenté et renouvelé', () async {
+      tokens = FakeTokenStorage(
+        accessToken: 'a1',
+        deviceRefresh: 's1',
+        operatorToken: 'op1',
+      );
+      String? presented;
+
+      await build(
+        refreshWithOperator: (secret, operator) async {
+          presented = operator;
+          return (
+            device: device,
+            operatorToken: 'op2',
+            operatorSessionEndReason: null,
+          );
+        },
+      ).refresh();
+
+      expect(presented, 'op1');
+      expect(tokens.operatorToken, 'op2');
+      expect(tokens.deviceRefresh, 's2');
+      expect(tokens.writes, ['device', 'operator']);
+    });
+
+    test('fin de session : opérateur oublié, secret quand même enregistré, '
+        'fin signalée', () async {
+      tokens = FakeTokenStorage(
+        accessToken: 'a1',
+        deviceRefresh: 's1',
+        operatorToken: 'op1',
+      );
+      var ended = 0;
+
+      await build(
+        refreshWithOperator: (_, _) async => (
+          device: device,
+          operatorToken: null,
+          operatorSessionEndReason: 'credential_changed',
+        ),
+        onOperatorSessionEnded: () => ended++,
+      ).refresh();
+
+      expect(tokens.operatorToken, isNull);
+      expect(tokens.deviceRefresh, 's2');
+      expect(tokens.accessToken, 'a2');
+      expect(tokens.writes, ['device', 'clear_operator']);
+      expect(ended, 1);
+    });
+
+    test(
+      'endOperatorSession : jeton oublié et fin signalée une fois',
+      () async {
+        tokens = FakeTokenStorage(accessToken: 'a1', operatorToken: 'op1');
+        var ended = 0;
+        final refresher = build(onOperatorSessionEnded: () => ended++);
+
+        await refresher.endOperatorSession();
+        await refresher.endOperatorSession();
+
+        expect(tokens.operatorToken, isNull);
+        expect(tokens.accessToken, 'a1');
+        expect(ended, 1);
+      },
+    );
+  });
 
   group('refresh', () {
     test('appareil enregistré : rotation du secret, enregistrée', () async {

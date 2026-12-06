@@ -20,6 +20,10 @@ const _detailMap = <String, String>{
   'Invalid email or password.': 'Email ou mot de passe incorrect.',
   'Account is disabled.': 'Le compte est désactivé.',
   'Invalid password.': 'Mot de passe incorrect.',
+  'You do not have permission to do this.':
+      "Vous n'avez pas accès à cette action.",
+  'Sign in with your PIN to do this.':
+      'Saisissez votre PIN pour faire cette action.',
   'Invalid or expired refresh token.':
       'Session expirée, veuillez vous reconnecter',
   'User not found or disabled.': 'Utilisateur introuvable ou désactivé',

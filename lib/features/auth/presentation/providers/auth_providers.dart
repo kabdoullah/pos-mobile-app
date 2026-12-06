@@ -8,6 +8,7 @@ import '../../../../core/network/error_mapper.dart';
 import '../../../../core/network/network_providers.dart';
 import '../../../../core/network/refresh_interceptor.dart';
 import '../../../../core/sync/sync_providers.dart';
+import '../../domain/entities/member.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -64,8 +65,10 @@ class AuthStoreSetupRequired extends AuthStatus {
   final bool isRevisit;
 }
 
-/// Token valide + utilisateur authentifié, mais PIN pas encore créé sur cet
-/// appareil (première connexion uniquement).
+/// Token valide + utilisateur authentifié, mais aucun PIN utilisable : ni PIN
+/// serveur (à 6 chiffres), ni ancien PIN local à 4 chiffres. Aussi après
+/// « Code PIN oublié ». Le nouveau PIN demande le step-up (mot de passe) et
+/// une connexion.
 /// Après la création du PIN → `Authenticated`.
 class AuthPinSetupRequired extends AuthStatus {
   /// Constructeur.
@@ -76,22 +79,40 @@ class AuthPinSetupRequired extends AuthStatus {
   final bool canReturnToStoreSetup;
 }
 
-/// Token valide + utilisateur authentifié, PIN présent localement mais pas
-/// encore vérifié dans cette session.
+/// Token valide + utilisateur authentifié, PIN à saisir (lancement,
+/// verrouillage, fin de la session d'opérateur).
 /// L'utilisateur doit déverrouiller par vérification du PIN → `Authenticated`.
 class AuthPinRequired extends AuthStatus {
   /// Constructeur.
-  const AuthPinRequired();
+  const AuthPinRequired({this.member});
+
+  /// Membre dont le PIN est demandé, s'il a un PIN serveur ; sinon null.
+  final Member? member;
+
+  /// True pour l'ancien PIN local à 4 chiffres (propriétaire sans PIN
+  /// serveur) ; false pour le PIN à 6 chiffres du membre.
+  bool get legacyPin => member?.pinSet != true;
 }
 
 /// Token valide + utilisateur authentifié + PIN vérifié dans cette session.
 /// L'utilisateur a accès à toute l'app.
 class AuthAuthenticated extends AuthStatus {
   /// Crée un statut authentifié.
-  const AuthAuthenticated(this.user);
+  const AuthAuthenticated(
+    this.user, {
+    this.member,
+    this.pinMigrationDue = false,
+  });
 
   /// L'utilisateur authentifié (extrait des claims JWT).
   final User user;
+
+  /// Membre de la session, s'il est connu.
+  final Member? member;
+
+  /// Déverrouillé avec l'ancien PIN à 4 chiffres et en ligne : l'écran de
+  /// choix du PIN à 6 chiffres est proposé (« Plus tard » possible).
+  final bool pinMigrationDue;
 }
 
 /// La plateforme a suspendu la boutique : l'app est bloquée sur l'écran de
@@ -221,6 +242,13 @@ class Auth extends _$Auth {
         if (state.value is AuthUnauthenticated) return;
         _logger.w('[Auth] Session expired, resetting to Unauthenticated');
         state = const AsyncData(AuthUnauthenticated(sessionExpired: true));
+      // Le jeton d'opérateur est déjà oublié ; l'appareil reste connecté.
+      case SessionEndReason.operatorEnded:
+        _logger.i('[Auth] Operator session ended, PIN required');
+        lock();
+      case SessionEndReason.permissionsChanged:
+        _logger.i('[Auth] Permission denied, reloading member profile');
+        await refreshMember();
     }
   }
 
@@ -338,12 +366,44 @@ class Auth extends _$Auth {
   }
 
   /// Étape suivante d'un compte connecté : boutique à configurer (inscription
-  /// inachevée sur cet appareil), sinon création ou saisie du PIN.
-  Future<AuthStatus> _nextStepAfterSignIn(AuthRepository repo) async {
+  /// inachevée sur cet appareil), sinon saisie ou création du PIN.
+  ///
+  /// [member] : le membre de l'appareil s'il vient d'être lu sur le serveur,
+  /// sinon celui en cache. PIN serveur → PIN à 6 chiffres ; sinon l'ancien
+  /// PIN à 4 chiffres s'il existe (jamais bloqué faute de réseau) ; sinon
+  /// création du PIN.
+  Future<AuthStatus> _nextStepAfterSignIn(
+    AuthRepository repo, {
+    Member? member,
+  }) async {
     if (await repo.isStoreSetupPending()) return const AuthStoreSetupRequired();
+    final known = member ?? await repo.cachedMember();
+    if (known != null && known.pinSet) return AuthPinRequired(member: known);
     return await repo.hasPinSetup()
         ? const AuthPinRequired()
         : const AuthPinSetupRequired();
+  }
+
+  /// Le membre de l'appareil lu sur le serveur, ou null sans réponse (le
+  /// cache décide alors).
+  Future<Member?> _freshMember(AuthRepository repo) async {
+    try {
+      return await repo.fetchMember();
+    } catch (e) {
+      _logger.w('[Auth] Member profile unavailable: ${e.runtimeType}');
+      return null;
+    }
+  }
+
+  /// Le mot de passe qui vient d'être tapé donne le step-up qui autorisera
+  /// le premier PIN (5 minutes). Sans réponse, la feuille de mot de passe le
+  /// redemandera.
+  Future<void> _prepareStepUp(String password) async {
+    try {
+      await ref.read(stepUpSessionProvider.notifier).confirm(password);
+    } catch (e) {
+      _logger.w('[Auth] Step-up postponed: ${e.runtimeType}');
+    }
   }
 
   /// Authentifie l'utilisateur par numéro de téléphone + mot de passe.
@@ -375,7 +435,11 @@ class Auth extends _$Auth {
         await ref.read(storeSuspensionStorageProvider).clear();
         await _resetStoreCache();
 
-        final status = await _nextStepAfterSignIn(repo);
+        final status = await _nextStepAfterSignIn(
+          repo,
+          member: await _freshMember(repo),
+        );
+        if (status is AuthPinSetupRequired) await _prepareStepUp(password);
         _logger.i('[Auth.login] Transitioning to $status');
         return status;
       } on StoreSuspendedException catch (e) {
@@ -420,6 +484,7 @@ class Auth extends _$Auth {
         );
         _logger.i('[Auth.register] Backend registration succeeded');
         await _resetStoreCache();
+        await _prepareStepUp(password);
         return const AuthStoreSetupRequired();
       } catch (e) {
         final msg = errorToFrench(e);
@@ -437,38 +502,45 @@ class Auth extends _$Auth {
     });
   }
 
-  /// Vérifie le PIN à 4 chiffres de l'utilisateur pour déverrouiller la session
-  /// du jour.
+  /// Vérifie le PIN pour déverrouiller : le PIN à 6 chiffres du membre si
+  /// l'état en porte un (session d'opérateur, voir
+  /// [AuthRepository.openOperatorSession]), sinon l'ancien PIN local à 4
+  /// chiffres.
   ///
-  /// Compare le PIN au hash PBKDF2-HMAC-SHA256 du secure storage local.
-  /// En cas de succès : récupère l'utilisateur courant depuis le token →
-  /// `Authenticated`.
-  /// En cas d'échec : `AsyncError` avec un [PinFailure] — [WrongPin] (avec les
-  /// tentatives restantes) tant que moins de `AppConfig.maxPinAttempts` échecs
-  /// consécutifs, puis [PinLocked] : l'échec qui atteint ce nombre bloque le
-  /// PIN pendant `AppConfig.pinLockoutMinutes` minutes.
+  /// Succès → `Authenticated`. Avec l'ancien PIN, le membre est relu en
+  /// arrière-plan : sans PIN serveur, le choix du PIN à 6 chiffres est
+  /// proposé. Échec : `AsyncError` avec un [PinFailure] ([WrongPin],
+  /// [PinLocked], [PinBlocked], [PinNeedsNetwork]) ou un message.
   Future<void> verifyPin(String pin) async {
+    final current = state.value;
+    final member = current is AuthPinRequired ? current.member : null;
     _logger.i('[Auth.verifyPin] Attempt with PIN length=${pin.length}');
     state = const AsyncLoading<AuthStatus>();
 
+    var legacyUnlock = false;
     state = await AsyncValue.guard(() async {
       try {
         final repo = ref.read(authRepositoryProvider);
-        await repo.verifyPin(pin);
-
-        _logger.i('[Auth.verifyPin] PIN verified, fetching user');
-        final user = await repo.getCurrentUser();
-        if (user != null) {
-          _logger.i(
-            '[Auth.verifyPin] User found, transitioning to Authenticated',
-          );
-          return AuthAuthenticated(user);
+        var unlocked = member;
+        if (member != null && member.pinSet) {
+          try {
+            unlocked = await repo.openOperatorSession(member, pin);
+          } on PinNotSetException {
+            // PIN effacé côté serveur : en choisir un nouveau.
+            return const AuthPinSetupRequired();
+          }
         } else {
-          _logger.w(
-            '[Auth.verifyPin] User not found despite valid PIN, returning Unauthenticated',
-          );
+          await repo.verifyPin(pin);
+          legacyUnlock = true;
+        }
+
+        final user = await repo.getCurrentUser();
+        if (user == null) {
+          _logger.w('[Auth.verifyPin] No user despite valid PIN');
           return const AuthUnauthenticated();
         }
+        _logger.i('[Auth.verifyPin] Unlocked');
+        return AuthAuthenticated(user, member: unlocked);
       } on PinFailure catch (e) {
         _logger.w('[Auth.verifyPin] Rejected: $e');
         rethrow;
@@ -478,17 +550,82 @@ class Auth extends _$Auth {
         throw msg;
       }
     });
+    if (legacyUnlock && state.value is AuthAuthenticated) {
+      unawaited(_checkPinMigration());
+    }
     // La synchro part d'elle-même au passage en Authenticated (écouteur de
     // SyncOrchestrator) : la lire ici créerait une dépendance circulaire.
+  }
+
+  /// Déverrouillé avec l'ancien PIN : en ligne, relit le membre. Sans PIN
+  /// serveur, le choix du PIN à 6 chiffres est proposé ; avec (choisi sur un
+  /// autre appareil), l'ancien PIN vient d'être effacé et le prochain
+  /// déverrouillage demandera le nouveau. Hors ligne : rien, reproposé au
+  /// prochain déverrouillage.
+  Future<void> _checkPinMigration() async {
+    final member = await _freshMember(ref.read(authRepositoryProvider));
+    if (!ref.mounted) return;
+    final current = state.value;
+    if (member == null || current is! AuthAuthenticated) return;
+    state = AsyncData(
+      AuthAuthenticated(
+        current.user,
+        member: member,
+        pinMigrationDue: !member.pinSet,
+      ),
+    );
+  }
+
+  /// Relit le profil du membre (`403 PERMISSION_DENIED` : son rôle a pu
+  /// changer) et met ses permissions à jour. Hors ligne, la dernière liste
+  /// connue reste appliquée.
+  Future<void> refreshMember() async {
+    final member = await _freshMember(ref.read(authRepositoryProvider));
+    if (!ref.mounted) return;
+    final current = state.value;
+    if (member == null || current is! AuthAuthenticated) return;
+    state = AsyncData(
+      AuthAuthenticated(
+        current.user,
+        member: member,
+        pinMigrationDue: current.pinMigrationDue,
+      ),
+    );
+  }
+
+  /// « Plus tard » sur l'écran de choix du PIN à 6 chiffres : l'ancien PIN
+  /// reste valable, l'écran reviendra au prochain déverrouillage en ligne.
+  void postponePinMigration() {
+    final current = state.value;
+    if (current is AuthAuthenticated && current.pinMigrationDue) {
+      state = AsyncData(
+        AuthAuthenticated(current.user, member: current.member),
+      );
+    }
   }
 
   /// Verrouille la session : redemande le PIN sans déconnecter (inactivité,
   /// voir `SessionLock`). Sans effet hors de `Authenticated`.
   void lock() {
-    if (state.value is AuthAuthenticated) {
+    final current = state.value;
+    if (current is AuthAuthenticated) {
       _logger.i('[Auth.lock] Session locked, PIN required');
-      state = const AsyncData(AuthPinRequired());
+      final member = current.member;
+      state = AsyncData(
+        AuthPinRequired(
+          member: member != null && member.pinSet ? member : null,
+        ),
+      );
     }
+  }
+
+  /// Fin de la session d'opérateur après 12 h (voir `SessionLock`) : le
+  /// jeton d'opérateur est oublié et le PIN redemandé.
+  Future<void> endOperatorSession() async {
+    if (state.value is! AuthAuthenticated) return;
+    _logger.i('[Auth] Operator session over (12 h), PIN required');
+    await ref.read(authRepositoryProvider).endOperatorSession();
+    lock();
   }
 
   /// Fin du blocage du PIN en cours, ou null — pour afficher le compte à
@@ -523,72 +660,77 @@ class Auth extends _$Auth {
     }
   }
 
-  /// Crée un nouveau PIN à 4 chiffres (après la première connexion).
+  /// Choisit le PIN à 6 chiffres du propriétaire : premier PIN (connexion,
+  /// inscription, migration de l'ancien PIN) ou remplacement après « Code
+  /// PIN oublié ». Autorisé par le step-up en mémoire ([StepUpSession]).
   ///
-  /// Enregistre le hash et le sel du PIN dans le secure storage local.
-  /// Remet à zéro le compteur de tentatives de PIN.
-  /// Puis passe à `Authenticated`.
+  /// L'état ne passe ni par le chargement ni par l'erreur (l'écran gère les
+  /// siens) : succès → `Authenticated`. PIN déjà choisi ailleurs → saisie de
+  /// ce PIN. Lève [StepUpRequiredException] sans step-up valable (l'écran
+  /// redemande le mot de passe), [PinTooWeak], ou le message d'une autre
+  /// erreur (réseau…).
   Future<void> setupPin(String pin) async {
-    _logger.i('[Auth.setupPin] Setting PIN with length=${pin.length}');
-    state = const AsyncLoading<AuthStatus>();
-
-    state = await AsyncValue.guard(() async {
-      try {
-        final repo = ref.read(authRepositoryProvider);
-        // Remet aussi à zéro les tentatives et le blocage.
-        await repo.setupPin(pin);
-        _logger.i('[Auth.setupPin] PIN saved, fetching user');
-
-        final user = await repo.getCurrentUser();
-        if (user != null) {
-          _logger.i(
-            '[Auth.setupPin] User found, transitioning to Authenticated',
-          );
-          return AuthAuthenticated(user);
-        } else {
-          _logger.w(
-            '[Auth.setupPin] User not found despite valid token, returning Unauthenticated',
-          );
-          return const AuthUnauthenticated();
-        }
-      } catch (e) {
-        final msg = errorToFrench(e);
-        _logger.e('[Auth.setupPin] Failed: $msg');
-        throw msg;
-      }
-    });
-    // La synchro part d'elle-même au passage en Authenticated (écouteur de
-    // SyncOrchestrator) : la lire ici créerait une dépendance circulaire.
+    final stepUp = ref.read(stepUpSessionProvider.notifier);
+    final token = stepUp.validToken;
+    if (token == null) {
+      throw StepUpRequiredException(detail: 'Step-up authentication required.');
+    }
+    final repo = ref.read(authRepositoryProvider);
+    final Member member;
+    try {
+      member = await repo.setNewPin(pin, stepUpToken: token);
+    } on StepUpRequiredException {
+      stepUp.forget();
+      rethrow;
+    } on PinTooWeak {
+      rethrow;
+    } on ConflictException catch (e) {
+      if (e.code != 'PIN_ALREADY_SET') throw errorToFrench(e);
+      _logger.i('[Auth.setupPin] PIN already set elsewhere, PIN required');
+      final fresh = await _freshMember(repo);
+      state = AsyncData(
+        fresh != null && fresh.pinSet
+            ? AuthPinRequired(member: fresh)
+            : const AuthPinRequired(),
+      );
+      return;
+    } catch (e) {
+      throw errorToFrench(e);
+    }
+    _logger.i('[Auth.setupPin] PIN set, operator session open');
+    final user = await repo.getCurrentUser();
+    state = AsyncData(
+      user == null
+          ? const AuthUnauthenticated()
+          : AuthAuthenticated(user, member: member),
+    );
   }
 
-  /// « Code PIN oublié » : le mot de passe du compte, revérifié par le
-  /// serveur (connexion requise), remplace le PIN. Le PIN de l'appareil est
-  /// oublié et l'app passe à la création d'un nouveau PIN.
+  /// « Code PIN oublié » (ou bloqué) : le mot de passe du compte, revérifié
+  /// par le serveur (step-up, connexion requise), autorise un nouveau PIN.
+  /// L'app passe à la création du PIN ; l'ancien PIN reste valable tant que
+  /// le nouveau n'est pas enregistré.
   ///
-  /// Même compte : boutique, panier et données locales sont conservés. Le PIN
-  /// n'est jamais envoyé au serveur. Lève [InvalidCredentials] si le mot de
-  /// passe est faux, sinon le message de l'erreur (réseau…) : rien ne change
-  /// alors et l'écran PIN reste affiché.
+  /// Même compte : boutique, panier et données locales sont conservés. Lève
+  /// [InvalidCredentials] si le mot de passe est faux, sinon le message de
+  /// l'erreur (réseau…) : rien ne change alors et l'écran PIN reste affiché.
   Future<void> recoverPin(String password) async {
-    final repo = ref.read(authRepositoryProvider);
-    final phone = (await repo.getCurrentUser())?.phoneNumber ?? '';
-    if (phone.isEmpty) {
-      throw 'Compte introuvable sur ce téléphone. Utilisez « Changer de '
-          'compte ».';
-    }
     try {
-      await repo.login(phoneNumber: phone, password: password);
+      await ref.read(stepUpSessionProvider.notifier).confirm(password);
     } on StoreSuspendedException catch (e) {
       _logger.w('[Auth.recoverPin] Refused: store suspended');
       await _rememberSuspension(e);
       state = AsyncData(AuthStoreSuspended.from(e));
       return;
-    } on UnauthorizedException {
-      throw const InvalidCredentials();
+    } on ApiException catch (e) {
+      // Mot de passe faux : 403 FORBIDDEN.
+      if (e.statusCode == 403 && e.code == 'FORBIDDEN') {
+        throw const InvalidCredentials();
+      }
+      throw errorToFrench(e);
     } catch (e) {
       throw errorToFrench(e);
     }
-    await repo.forgetPin();
     _logger.i('[Auth.recoverPin] Password verified, new PIN required');
     state = const AsyncData(AuthPinSetupRequired());
   }

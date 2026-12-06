@@ -127,7 +127,7 @@ void main() {
         refresher: SessionRefresher(
           tokenStorage: FakeTokenStorage(refreshToken: 'refresh'),
           refreshLegacy: (_) async => throw parseException(suspendedError()),
-          refreshDevice: (_) async => throw StateError('unused'),
+          refreshDevice: (_, _) async => throw StateError('unused'),
           enrollLegacy: (_) async => throw StateError('unused'),
         ),
         onSessionEnded: (_) => expired = true,

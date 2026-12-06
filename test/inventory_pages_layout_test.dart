@@ -1,11 +1,13 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
+import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/category.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
@@ -18,6 +20,7 @@ import 'package:mobile/features/inventory/domain/repositories/inventory_reposito
 import 'package:mobile/features/inventory/presentation/pages/product_detail_page.dart';
 import 'package:mobile/features/inventory/presentation/pages/stock_overview_page.dart';
 import 'package:mobile/features/inventory/providers/inventory_di_providers.dart';
+import 'permission_fixtures.dart';
 
 /// Évite l'initialisation de la vraie authentification (via la synchro).
 class _NoAuth extends Auth {
@@ -55,6 +58,7 @@ Future<void> pump(
   required ThemeData theme,
   List<Product>? catalog,
   bool movementsOffline = false,
+  Override? permissions,
 }) async {
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
@@ -104,6 +108,7 @@ Future<void> pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        permissions ?? allPermissionsOverride,
         authProvider.overrideWith(_NoAuth.new),
         catalogRepositoryProvider.overrideWithValue(catalogRepo),
         inventoryRepositoryProvider.overrideWithValue(inventoryRepo),
@@ -201,4 +206,57 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('caissier (catalog.view seul)', () {
+    final cashier = onlyPermissionsOverride(const {
+      AppPermission.catalogView,
+      AppPermission.salesCreate,
+    });
+
+    testWidgets('onglet Stock : ni création ni catégories ni import', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const StockOverviewPage(),
+        theme: AppTheme.light(),
+        permissions: cashier,
+      );
+      expect(find.text('Nouveau produit'), findsNothing);
+
+      await tester.tap(find.byTooltip("Plus d'options"));
+      await tester.pumpAndSettle();
+      expect(find.text('Mouvements de stock'), findsOneWidget);
+      expect(find.text('Catégories'), findsNothing);
+      expect(find.text('Importer des produits'), findsNothing);
+    });
+
+    testWidgets('catalogue vide : aucune invitation à créer', (tester) async {
+      await pump(
+        tester,
+        const StockOverviewPage(),
+        theme: AppTheme.light(),
+        catalog: const [],
+        permissions: cashier,
+      );
+      expect(find.text('Ajouter un produit'), findsNothing);
+      expect(
+        find.text('Le catalogue de la boutique est vide.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('détail produit : ni « Modifier » ni « Ajuster le stock »', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const ProductDetailPage(productId: '2'),
+        theme: AppTheme.light(),
+        permissions: cashier,
+      );
+      expect(find.text('Modifier'), findsNothing);
+      expect(find.textContaining('Ajuster le stock'), findsNothing);
+    });
+  });
 }

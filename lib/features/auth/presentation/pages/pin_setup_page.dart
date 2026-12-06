@@ -6,22 +6,29 @@ import 'package:logger/logger.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../devices/presentation/providers/devices_providers.dart';
+import '../../../devices/presentation/widgets/step_up_sheet.dart';
+import '../../domain/entities/pin_failure.dart';
+import '../../domain/usecases/pin_policy.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/pin_numpad.dart';
 import '../widgets/registration_stepper.dart';
 
-/// Écran de création du PIN — saisie puis confirmation, pavé numérique
-/// personnalisé.
+/// Écran de choix du code PIN à 6 chiffres — saisie puis confirmation, pavé
+/// numérique personnalisé.
 ///
-/// Étape 0 : l'utilisateur saisit un nouveau PIN (les PIN trop simples sont
-/// refusés). Étape 1 : il le confirme ; s'ils correspondent, [Auth.setupPin]
-/// est appelé et le routeur ouvre l'accueil.
+/// Étape 0 : l'utilisateur saisit un nouveau PIN (les PIN prévisibles sont
+/// refusés avant l'envoi, mêmes règles que le serveur). Étape 1 : il le
+/// confirme ; s'ils correspondent, [Auth.setupPin] l'enregistre sur le
+/// serveur (mot de passe redemandé si le step-up a expiré) et le routeur
+/// ouvre l'accueil.
 ///
-/// Dans le parcours d'inscription, le retour (flèche ou bouton système) ramène
-/// à l'étape boutique ; ailleurs (connexion sur un nouvel appareil), pas
-/// d'indicateur d'étapes ni de retour.
+/// Trois cas : inscription (indicateur d'étapes, retour vers la boutique),
+/// connexion ou « Code PIN oublié », et migration de l'ancien PIN à 4
+/// chiffres (`AuthAuthenticated.pinMigrationDue`, « Plus tard » possible).
 class PinSetupPage extends ConsumerStatefulWidget {
   /// Crée une page de création du PIN.
   const PinSetupPage({super.key});
@@ -39,36 +46,14 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
   String? _errorTitle;
   String? _errorDetail;
 
-  /// Échec de [Auth.setupPin] affiché jusqu'à la saisie suivante (l'erreur
-  /// reste dans authProvider : l'effacer renverrait à la connexion).
-  bool _showSetupError = false;
+  /// Enregistrement en cours sur le serveur.
+  bool _saving = false;
 
-  /// Parcours d'inscription. Mémorisé : une erreur de [Auth.setupPin] ne doit
-  /// pas faire disparaître l'indicateur d'étapes ni le retour.
+  /// Parcours d'inscription. Mémorisé : l'indicateur d'étapes et le retour
+  /// ne doivent pas disparaître pendant l'enregistrement.
   bool _inRegistration = false;
 
   static final _logger = Logger();
-
-  static const _trivialPins = {
-    '0123',
-    '1234',
-    '2345',
-    '3456',
-    '4567',
-    '5678',
-    '6789',
-    '9876',
-    '8765',
-    '7654',
-    '6543',
-    '5432',
-    '4321',
-  };
-
-  bool _isTrivialPin(String pin) {
-    if (pin.isNotEmpty && pin.split('').every((c) => c == pin[0])) return true;
-    return _trivialPins.contains(pin);
-  }
 
   void _setError(String? title, [String? detail]) {
     _errorTitle = title;
@@ -76,13 +61,12 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
   }
 
   void _onDigit(String digit) {
-    if (_pin.length >= 4) return;
+    if (_pin.length >= memberPinLength) return;
     setState(() {
       _pin += digit;
       _setError(null);
-      _showSetupError = false;
     });
-    if (_pin.length == 4) unawaited(_onPinComplete());
+    if (_pin.length == memberPinLength) unawaited(_onPinComplete());
   }
 
   void _onBackspace() {
@@ -90,42 +74,71 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
   }
 
+  /// Recommence depuis la saisie (l'erreur peut venir du premier PIN).
+  void _restart(String title, [String? detail]) {
+    setState(() {
+      _setError(title, detail);
+      _pin = '';
+      _firstPin = '';
+      _step = 0;
+    });
+  }
+
   Future<void> _onPinComplete() async {
     if (_step == 0) {
+      final weakness = pinWeakness(_pin, DateTime.now());
+      if (weakness != null) {
+        _restart(PinTooWeak(weakness).toString());
+        return;
+      }
       setState(() {
-        if (_isTrivialPin(_pin)) {
-          _setError(
-            'Code trop simple (1234, 0000…).',
-            'Choisissez-en un autre.',
-          );
-        } else {
-          _firstPin = _pin;
-          _step = 1;
-        }
+        _firstPin = _pin;
+        _step = 1;
         _pin = '';
       });
       return;
     }
 
     if (_pin != _firstPin) {
-      // On recommence depuis le début : l'erreur peut venir du premier PIN.
-      setState(() {
-        _setError('Les deux codes sont différents.', 'Recommencez.');
-        _pin = '';
-        _firstPin = '';
-        _step = 0;
-      });
+      _restart('Les deux codes sont différents.', 'Recommencez.');
       return;
     }
 
-    _logger.i('PIN validation passed, calling setupPin()');
-    await ref.read(authProvider.notifier).setupPin(_firstPin);
-    // Succès : le routeur ouvre l'accueil. Échec : message via authProvider.
-    if (mounted && ref.read(authProvider).hasError) {
-      setState(() {
-        _pin = '';
-        _showSetupError = true;
-      });
+    _logger.i('PIN confirmed, saving');
+    setState(() => _saving = true);
+    try {
+      await _save(_firstPin);
+      // Succès : le routeur ouvre l'accueil (ou la saisie du PIN déjà choisi
+      // sur un autre appareil).
+    } on PinTooWeak catch (e) {
+      if (mounted) _restart(e.toString());
+    } on Object catch (e) {
+      if (mounted) {
+        _restart('Le code n’a pas pu être enregistré.', e.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// [Auth.setupPin] avec le step-up en mémoire ; s'il manque ou a expiré,
+  /// le mot de passe est demandé, puis l'enregistrement repris une fois.
+  Future<void> _save(String pin) async {
+    final auth = ref.read(authProvider.notifier);
+    if (ref.read(stepUpSessionProvider.notifier).validToken == null) {
+      await _askPassword();
+    }
+    try {
+      await auth.setupPin(pin);
+    } on StepUpRequiredException {
+      await _askPassword();
+      await auth.setupPin(pin);
+    }
+  }
+
+  Future<void> _askPassword() async {
+    if (!mounted || !await showStepUpSheet(context)) {
+      throw 'Votre mot de passe est nécessaire pour enregistrer le code.';
     }
   }
 
@@ -146,27 +159,22 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
 
   @override
   Widget build(BuildContext context) {
-    final authValue = ref.watch(authProvider);
-    if (authValue.value case AuthPinSetupRequired(
-      canReturnToStoreSetup: true,
-    )) {
+    final status = ref.watch(authProvider).value;
+    if (status case AuthPinSetupRequired(canReturnToStoreSetup: true)) {
       _inRegistration = true;
     }
-    final isLoading = authValue.isLoading;
-    final systemError = _showSetupError ? authValue.error?.toString() : null;
+    final isMigration = status is AuthAuthenticated && status.pinMigrationDue;
     final cs = Theme.of(context).colorScheme;
     final canGoBack = _step == 1 || _inRegistration;
 
-    final (title, detail) = switch ((isLoading, systemError)) {
-      (true, _) => ('Enregistrement du PIN…', null),
-      (_, final String e) => ('Le PIN n\'a pas pu être enregistré.', e),
-      _ => (_errorTitle, _errorDetail),
-    };
+    final (title, detail) = _saving
+        ? ('Enregistrement du code…', null)
+        : (_errorTitle, _errorDetail);
 
     return PopScope(
       canPop: !canGoBack,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !isLoading) _goBack();
+        if (!didPop && !_saving) _goBack();
       },
       child: AuthScaffold(
         scrollable: false,
@@ -181,7 +189,7 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
                   children: [
                     if (canGoBack)
                       IconButton(
-                        onPressed: isLoading ? null : _goBack,
+                        onPressed: _saving ? null : _goBack,
                         tooltip: _step == 1
                             ? 'Modifier le PIN'
                             : 'Retour à la boutique',
@@ -199,57 +207,72 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
                 duration: const Duration(milliseconds: 200),
                 child: AuthHeader(
                   key: ValueKey(_step),
-                  title: _step == 0
-                      ? 'Créez un code PIN'
-                      : 'Confirmez votre code PIN',
-                  subtitle: _step == 0
-                      ? '4 chiffres pour déverrouiller la caisse rapidement.'
-                      : 'Saisissez le même code une seconde fois.',
+                  title: _step == 1
+                      ? 'Confirmez votre code PIN'
+                      : isMigration
+                      ? 'Nouveau code à 6 chiffres'
+                      : 'Créez un code PIN',
+                  subtitle: _step == 1
+                      ? 'Saisissez le même code une seconde fois.'
+                      : isMigration
+                      ? 'Votre code passe à 6 chiffres pour mieux protéger '
+                            'la caisse. L’ancien reste valable en attendant.'
+                      : '6 chiffres pour déverrouiller la caisse. Évitez '
+                            'votre date de naissance.',
                   centered: true,
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
-                _step == 0 ? 'Créez un PIN à 4 chiffres' : 'Confirmez le PIN',
+                _step == 0 ? 'Choisissez 6 chiffres' : 'Confirmez le code',
                 style: AppTypography.meta.copyWith(color: cs.onSurface),
               ),
               const SizedBox(height: AppSpacing.md),
               PinDots(
                 filledCount: _pin.length,
-                isError: !isLoading && title != null,
+                length: memberPinLength,
+                isError: !_saving && title != null,
               ),
               const SizedBox(height: AppSpacing.sm),
-              PinMessage(title: title, detail: detail, isError: !isLoading),
+              PinMessage(title: title, detail: detail, isError: !_saving),
               const Spacer(),
               PinNumpad(
                 onDigit: _onDigit,
                 onBackspace: _onBackspace,
-                enabled: !isLoading,
+                enabled: !_saving,
               ),
               const SizedBox(height: AppSpacing.sm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ExcludeSemantics(
-                    child: Icon(
-                      Icons.lock_outline,
-                      size: 14,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(
-                    child: Text(
-                      'Le PIN est enregistré de manière sécurisée sur cet '
-                      'appareil.',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.caption.copyWith(
+              if (isMigration)
+                TextButton(
+                  onPressed: _saving
+                      ? null
+                      : ref.read(authProvider.notifier).postponePinMigration,
+                  child: const Text('Plus tard'),
+                )
+              else
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 14,
                         color: cs.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        'Le même code ouvre la caisse sur tous vos '
+                        'appareils.',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.caption.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               const SizedBox(height: AppSpacing.md),
             ],
           ),

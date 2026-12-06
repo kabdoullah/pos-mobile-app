@@ -16,6 +16,11 @@ part of 'session_lock_provider.dart';
 /// `PosMobileApp`). Le temps passé en arrière-plan compte : au retour, l'écart
 /// à la dernière activité est comparé à l'horloge, les timers n'étant pas
 /// fiables quand l'app est suspendue.
+///
+/// Met aussi fin à la session d'opérateur 12 h après le déverrouillage
+/// ([Auth.endOperatorSession]), mesuré avec l'horloge monotone (veille
+/// comprise, insensible à l'heure du téléphone) : vérifié au retour au
+/// premier plan et par une minuterie.
 
 @ProviderFor(SessionLock)
 final sessionLockProvider = SessionLockProvider._();
@@ -28,6 +33,11 @@ final sessionLockProvider = SessionLockProvider._();
 /// `PosMobileApp`). Le temps passé en arrière-plan compte : au retour, l'écart
 /// à la dernière activité est comparé à l'horloge, les timers n'étant pas
 /// fiables quand l'app est suspendue.
+///
+/// Met aussi fin à la session d'opérateur 12 h après le déverrouillage
+/// ([Auth.endOperatorSession]), mesuré avec l'horloge monotone (veille
+/// comprise, insensible à l'heure du téléphone) : vérifié au retour au
+/// premier plan et par une minuterie.
 final class SessionLockProvider extends $NotifierProvider<SessionLock, void> {
   /// Verrouille la session après `AppConfig.sessionLockMinutes` minutes sans
   /// interaction : repasse en `AuthPinRequired` via [Auth.lock], le routeur
@@ -37,6 +47,11 @@ final class SessionLockProvider extends $NotifierProvider<SessionLock, void> {
   /// `PosMobileApp`). Le temps passé en arrière-plan compte : au retour, l'écart
   /// à la dernière activité est comparé à l'horloge, les timers n'étant pas
   /// fiables quand l'app est suspendue.
+  ///
+  /// Met aussi fin à la session d'opérateur 12 h après le déverrouillage
+  /// ([Auth.endOperatorSession]), mesuré avec l'horloge monotone (veille
+  /// comprise, insensible à l'heure du téléphone) : vérifié au retour au
+  /// premier plan et par une minuterie.
   SessionLockProvider._()
     : super(
         from: null,
@@ -64,7 +79,7 @@ final class SessionLockProvider extends $NotifierProvider<SessionLock, void> {
   }
 }
 
-String _$sessionLockHash() => r'b7b0ed886c4ccaf5513fb473e0604310cff90352';
+String _$sessionLockHash() => r'bdbb4df0eb62691e3e173451b65a83d8361b934b';
 
 /// Verrouille la session après `AppConfig.sessionLockMinutes` minutes sans
 /// interaction : repasse en `AuthPinRequired` via [Auth.lock], le routeur
@@ -74,6 +89,11 @@ String _$sessionLockHash() => r'b7b0ed886c4ccaf5513fb473e0604310cff90352';
 /// `PosMobileApp`). Le temps passé en arrière-plan compte : au retour, l'écart
 /// à la dernière activité est comparé à l'horloge, les timers n'étant pas
 /// fiables quand l'app est suspendue.
+///
+/// Met aussi fin à la session d'opérateur 12 h après le déverrouillage
+/// ([Auth.endOperatorSession]), mesuré avec l'horloge monotone (veille
+/// comprise, insensible à l'heure du téléphone) : vérifié au retour au
+/// premier plan et par une minuterie.
 
 abstract class _$SessionLock extends $Notifier<void> {
   void build();

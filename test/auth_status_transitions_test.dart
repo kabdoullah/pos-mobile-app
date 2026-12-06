@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:mobile/features/auth/data/datasources/member_pin_verifier_storage.dart';
+import 'package:mobile/core/time/monotonic_clock.dart';
 import 'package:mobile/core/config.dart';
 import 'package:mobile/core/device/device_descriptor.dart';
 import 'package:mobile/core/network/api_exception.dart';
@@ -26,6 +28,11 @@ import 'package:mobile/features/auth/domain/repositories/store_repository.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/auth/providers/auth_di_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
+import 'package:mobile/features/devices/domain/entities/device.dart';
+import 'package:mobile/features/devices/domain/repositories/device_repository.dart';
+import 'package:mobile/features/devices/providers/devices_di_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
+import 'package:mobile/features/auth/domain/usecases/pin_policy.dart';
 import 'package:mobile/features/sales/presentation/providers/cart_provider.dart';
 import 'package:mobile/features/subscription/domain/entities/subscription.dart';
 import 'package:mobile/features/subscription/domain/repositories/subscription_repository.dart';
@@ -34,6 +41,8 @@ import 'package:mobile/features/subscription/providers/subscription_di_providers
 
 import 'pin_storage_test.dart' show InMemorySecureStorage;
 import 'sync_store_suspended_test.dart' show suspendedError;
+import 'package:mobile/features/auth/domain/entities/permission.dart';
+import 'package:mobile/features/auth/presentation/providers/permissions_provider.dart';
 
 class _MockRemote extends Mock implements AuthRemoteDataSource {}
 
@@ -42,6 +51,43 @@ class _MockStoreRepo extends Mock implements StoreRepository {}
 class _MockProfileRepo extends Mock implements ProfileRepository {}
 
 class _MockSubscriptionRepo extends Mock implements SubscriptionRepository {}
+
+/// Step-up du serveur : le bon mot de passe donne un jeton de 5 minutes.
+class _FakeDevices extends Fake implements DeviceRepository {
+  _FakeDevices(this._device);
+
+  final _Device _device;
+
+  @override
+  Future<StepUpToken> stepUp(String password) async {
+    if (_device.offline) throw ConnectionException();
+    if (password != 'secret123') {
+      throw ApiException(
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        detail: 'Invalid password.',
+      );
+    }
+    return StepUpToken(
+      value: 'step-up',
+      expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+    );
+  }
+}
+
+/// Réponse d'erreur du serveur.
+DioException _apiError(
+  int status,
+  String code, {
+  Map<String, String>? details,
+}) => DioException(
+  requestOptions: RequestOptions(path: '/api/v1'),
+  response: Response(
+    requestOptions: RequestOptions(path: '/api/v1'),
+    statusCode: status,
+    data: {'detail': code, 'code': code, 'details': ?details},
+  ),
+);
 
 class _FakeSync extends SyncOrchestrator {
   @override
@@ -96,7 +142,103 @@ class _Device {
     });
     when(storeRepo.clearLocal).thenAnswer((_) async {});
     when(profileRepo.clearLocal).thenAnswer((_) async {});
+
+    // Serveur des membres (phase 4) : le propriétaire, son PIN et son
+    // barème (simplifié : attente annoncée dès le 5e échec, blocage au 10e).
+    when(remote.getMyMember).thenAnswer((_) async {
+      _requireNetwork();
+      return member;
+    });
+    when(() => remote.openOperatorSession(any())).thenAnswer((inv) async {
+      _requireNetwork();
+      final dto = inv.positionalArguments.first as OperatorLoginRequestDto;
+      if (!memberPinSet) throw _apiError(403, 'PIN_NOT_SET');
+      if (pinFailures >= 10) throw _apiError(403, 'PIN_BLOCKED');
+      if (dto.pin != serverPin) {
+        pinFailures++;
+        if (pinFailures >= 10) throw _apiError(403, 'PIN_BLOCKED');
+        throw _apiError(
+          403,
+          'PIN_INVALID',
+          details: pinFailures >= 5 ? {'retry_after_seconds': '30'} : null,
+        );
+      }
+      pinFailures = 0;
+      return operatorToken;
+    });
+    when(() => remote.initializePin(any(), any())).thenAnswer((inv) async {
+      _requireNetwork();
+      if (inv.positionalArguments[1] != 'step-up') {
+        throw _apiError(403, 'STEP_UP_REQUIRED');
+      }
+      if (memberPinSet) throw _apiError(409, 'PIN_ALREADY_SET');
+      _setServerPin(
+        (inv.positionalArguments.first as PinInitializeRequestDto).pin,
+      );
+      return operatorToken;
+    });
+    when(() => remote.changePin(any(), any())).thenAnswer((inv) async {
+      _requireNetwork();
+      if (inv.positionalArguments[1] != 'step-up') {
+        throw _apiError(403, 'STEP_UP_REQUIRED');
+      }
+      _setServerPin(
+        (inv.positionalArguments.first as PinChangeRequestDto).newPin,
+      );
+      return operatorToken;
+    });
   }
+
+  /// Réseau coupé : toute requête échoue sans réponse.
+  bool offline = false;
+
+  /// Le propriétaire a un PIN serveur.
+  bool memberPinSet = false;
+
+  /// PIN serveur du propriétaire.
+  String? serverPin;
+
+  /// Version du PIN serveur.
+  int credentialVersion = 1;
+
+  /// Échecs consécutifs comptés par le serveur.
+  int pinFailures = 0;
+
+  /// Rôle du membre et ses permissions, changés côté serveur.
+  String role = 'owner';
+  List<String> permissions = const [];
+
+  MemberDto get member => MemberDto(
+    id: 'm1',
+    displayName: 'Awa',
+    role: role,
+    credentialVersion: credentialVersion,
+    pinSet: memberPinSet,
+    permissions: permissions,
+  );
+
+  OperatorTokenDto get operatorToken =>
+      OperatorTokenDto(accessToken: 'op-$credentialVersion', member: member);
+
+  void _setServerPin(String pin) {
+    serverPin = pin;
+    memberPinSet = true;
+    credentialVersion++;
+    pinFailures = 0;
+  }
+
+  void _requireNetwork() {
+    if (offline) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/api/v1'),
+        type: DioExceptionType.connectionError,
+      );
+    }
+  }
+
+  /// Ancien PIN local à 4 chiffres (app d'avant la phase 4).
+  Future<void> seedLegacyPin(String pin) =>
+      PinStorage(secureStorage: storage).savePinHash(pin);
 
   static const _userIds = {'+2250700000001': 'u1', '+2250700000002': 'u2'};
 
@@ -125,6 +267,7 @@ class _Device {
     final container = ProviderContainer(
       overrides: [
         ...extra,
+        deviceRepositoryProvider.overrideWithValue(_FakeDevices(this)),
         authRepositoryProvider.overrideWithValue(
           AuthRepositoryImpl(
             dataSource: remote,
@@ -134,8 +277,14 @@ class _Device {
               tokenStorage: tokenStorage,
               refreshLegacy: (t) => refreshLegacy(t),
               enrollLegacy: (t) => enrollLegacy(t),
-              refreshDevice: (t) => refreshDevice(t),
+              refreshDevice: (t, _) async => (
+                device: await refreshDevice(t),
+                operatorToken: null,
+                operatorSessionEndReason: null,
+              ),
             ),
+            verifiers: MemberPinVerifierStorage(secureStorage: storage),
+            monotonicClock: monotonic,
             deviceDescriptor: () async => const DeviceDescriptor(
               installationId: 'install-1',
               name: 'Samsung SM-A125F',
@@ -171,6 +320,9 @@ void main() {
     registerFallbackValue(
       const RegisterRequestDto(phoneNumber: '', password: '', email: ''),
     );
+    registerFallbackValue(const OperatorLoginRequestDto(memberId: '', pin: ''));
+    registerFallbackValue(const PinInitializeRequestDto(pin: ''));
+    registerFallbackValue(const PinChangeRequestDto(newPin: ''));
   });
 
   const phone = '+2250700000001';
@@ -192,7 +344,7 @@ void main() {
     expect(pinSetup, isA<AuthPinSetupRequired>());
     expect((pinSetup! as AuthPinSetupRequired).canReturnToStoreSetup, isTrue);
 
-    await auth.setupPin('2580');
+    await auth.setupPin('482915');
     expect(_status(app), isA<AuthAuthenticated>());
   });
 
@@ -243,7 +395,7 @@ void main() {
       final auth = app.read(authProvider.notifier);
       await auth.register(phone, 'secret123', email: 'awa@example.com');
       await auth.proceedToPinSetup();
-      await auth.setupPin('2580');
+      await auth.setupPin('482915');
 
       final repo = app.read(authRepositoryProvider);
       expect(await repo.isWelcomePending(), isTrue);
@@ -329,7 +481,7 @@ void main() {
     await auth.login(phone, 'secret123');
     expect(_status(app), isA<AuthPinSetupRequired>());
 
-    await auth.setupPin('2580');
+    await auth.setupPin('482915');
     expect(_status(app), isA<AuthAuthenticated>());
   });
 
@@ -337,14 +489,17 @@ void main() {
     final device = _Device();
     final first = await device.launch();
     await first.read(authProvider.notifier).login(phone, 'secret123');
-    await first.read(authProvider.notifier).setupPin('2580');
+    await first.read(authProvider.notifier).setupPin('482915');
     first.dispose();
 
     final relaunched = await device.launch();
-    expect(_status(relaunched), isA<AuthPinRequired>());
+    final status = _status(relaunched);
+    expect(status, isA<AuthPinRequired>());
+    expect((status! as AuthPinRequired).legacyPin, isFalse);
 
-    await relaunched.read(authProvider.notifier).verifyPin('2580');
+    await relaunched.read(authProvider.notifier).verifyPin('482915');
     expect(_status(relaunched), isA<AuthAuthenticated>());
+    expect(await device.tokenStorage.getOperatorToken(), 'op-2');
   });
 
   test('compte sans boutique → AccountWithoutStore, session effacée', () async {
@@ -367,12 +522,14 @@ void main() {
     expect(_error(app), isA<InvalidCredentials>());
   });
 
-  test('PIN erroné → tentatives restantes, puis blocage au '
-      '${AppConfig.maxPinAttempts}e échec', () async {
-    final app = await _Device().launch();
+  test('ancien PIN à 4 chiffres erroné → tentatives restantes, puis blocage '
+      'au ${AppConfig.maxPinAttempts}e échec', () async {
+    final device = _Device();
+    await device.seedLegacyPin('2580');
+    final app = await device.launch();
     final auth = app.read(authProvider.notifier);
     await auth.login(phone, 'secret123');
-    await auth.setupPin('2580');
+    expect((_status(app)! as AuthPinRequired).legacyPin, isTrue);
 
     for (var i = 1; i < AppConfig.maxPinAttempts; i++) {
       await auth.verifyPin('1111');
@@ -400,7 +557,7 @@ void main() {
       final app = await device.launch();
       final auth = app.read(authProvider.notifier);
       await auth.login(phone, 'secret123');
-      await auth.setupPin('2580');
+      await auth.setupPin('482915');
 
       app.read(authExpiredControllerProvider).add(SessionEndReason.expired);
       await Future<void>.delayed(Duration.zero);
@@ -451,7 +608,7 @@ void main() {
       final app = await device.launch();
       final auth = app.read(authProvider.notifier);
       await auth.login(phone, 'secret123');
-      await auth.setupPin('2580');
+      await auth.setupPin('482915');
 
       app
           .read(authExpiredControllerProvider)
@@ -473,7 +630,7 @@ void main() {
       final device = _Device();
       final app = await device.launch();
       await app.read(authProvider.notifier).login(phone, 'secret123');
-      await app.read(authProvider.notifier).setupPin('2580');
+      await app.read(authProvider.notifier).setupPin('482915');
       app.dispose();
       device.enrollLegacy = (_) async =>
           (accessToken: _jwt('u1'), deviceId: 'd1', deviceRefresh: 's1');
@@ -492,7 +649,7 @@ void main() {
         final device = _Device();
         final app = await device.launch();
         await app.read(authProvider.notifier).login(phone, 'secret123');
-        await app.read(authProvider.notifier).setupPin('2580');
+        await app.read(authProvider.notifier).setupPin('482915');
         app.dispose();
         device.enrollLegacy = (_) async => throw UnauthorizedException(
           code: 'LEGACY_REFRESH_EXPIRED',
@@ -514,16 +671,20 @@ void main() {
     final app = await device.launch();
     final auth = app.read(authProvider.notifier);
     await auth.login(phone, 'secret123');
-    await auth.setupPin('2580');
+    await auth.setupPin('482915');
 
     await auth.logout();
     final status = _status(app);
     expect(status, isA<AuthUnauthenticated>());
     expect((status! as AuthUnauthenticated).sessionExpired, isFalse);
     verify(device.storeRepo.clearLocal).called(greaterThan(0));
-
+    // Vérificateur local effacé : hors ligne, le PIN ne peut plus être
+    // vérifié.
     await auth.login(phone, 'secret123');
-    expect(_status(app), isA<AuthPinSetupRequired>());
+    expect(_status(app), isA<AuthPinRequired>());
+    device.offline = true;
+    await auth.verifyPin('482915');
+    expect(_error(app), isA<PinNeedsNetwork>());
   });
 
   test('abonnement chargé : déconnexion puis reconnexion sans erreur, '
@@ -546,7 +707,7 @@ void main() {
     );
     final auth = app.read(authProvider.notifier);
     await auth.login(phone, 'secret123');
-    await auth.setupPin('2580');
+    await auth.setupPin('482915');
     // Le provider (keepAlive) écoute authProvider, comme dans l'app.
     await app.read(currentSubscriptionProvider.future);
     await pumpEventQueue();
@@ -557,7 +718,7 @@ void main() {
 
     await auth.login(phone, 'secret123');
     expect(_error(app), isNull);
-    expect(_status(app), isA<AuthPinSetupRequired>());
+    expect(_status(app), isA<AuthPinRequired>());
   });
 
   test('verrouillage → PIN redemandé, panier conservé jusqu\'à la '
@@ -565,7 +726,7 @@ void main() {
     final app = await _Device().launch();
     final auth = app.read(authProvider.notifier);
     await auth.login(phone, 'secret123');
-    await auth.setupPin('2580');
+    await auth.setupPin('482915');
     app
         .read(cartProvider.notifier)
         .addItem(
@@ -580,7 +741,7 @@ void main() {
     auth.lock();
     expect(_status(app), isA<AuthPinRequired>());
 
-    await auth.verifyPin('2580');
+    await auth.verifyPin('482915');
     expect(_status(app), isA<AuthAuthenticated>());
     expect(app.read(cartProvider).items, hasLength(1));
 
@@ -604,7 +765,7 @@ void main() {
       final app = await device.launch();
       final auth = app.read(authProvider.notifier);
       await auth.login(phone, 'secret123');
-      await auth.setupPin('2580');
+      await auth.setupPin('482915');
       app
           .read(storeSuspendedControllerProvider)
           .add(
@@ -705,7 +866,7 @@ void main() {
       final app = await device.launch();
       final auth = app.read(authProvider.notifier);
       await auth.login(phone, 'secret123');
-      await auth.setupPin('2580');
+      await auth.setupPin('482915');
       auth.lock();
       expect(_status(app), isA<AuthPinRequired>());
       clearInteractions(device.storeRepo);
@@ -718,14 +879,14 @@ void main() {
       // Même compte : la boutique en cache n'est pas effacée.
       verifyNever(device.storeRepo.clearLocal);
 
-      await auth.setupPin('1470');
+      await auth.setupPin('731604');
       expect(_status(app), isA<AuthAuthenticated>());
 
       // L'ancien PIN ne déverrouille plus, le nouveau oui.
       auth.lock();
-      await auth.verifyPin('2580');
+      await auth.verifyPin('482915');
       expect(_error(app), isA<WrongPin>());
-      await auth.verifyPin('1470');
+      await auth.verifyPin('731604');
       expect(_status(app), isA<AuthAuthenticated>());
     });
 
@@ -733,7 +894,7 @@ void main() {
       final app = await _Device().launch();
       final auth = app.read(authProvider.notifier);
       await auth.login(phone, 'secret123');
-      await auth.setupPin('2580');
+      await auth.setupPin('482915');
       auth.lock();
 
       await expectLater(
@@ -741,25 +902,320 @@ void main() {
         throwsA(isA<InvalidCredentials>()),
       );
       expect(_status(app), isA<AuthPinRequired>());
-      await auth.verifyPin('2580');
+      await auth.verifyPin('482915');
       expect(_status(app), isA<AuthAuthenticated>());
     });
 
-    test('possible pendant un blocage du PIN, qui est levé', () async {
-      final app = await _Device().launch();
+    test(
+      'possible quand le PIN est bloqué (10 échecs), qui est levé',
+      () async {
+        final app = await _Device().launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+        await auth.setupPin('482915');
+        auth.lock();
+        for (var i = 0; i < 10; i++) {
+          await auth.verifyPin('111111');
+        }
+        expect(_error(app), isA<PinBlocked>());
+
+        await auth.recoverPin('secret123');
+        expect(_status(app), isA<AuthPinSetupRequired>());
+        await auth.setupPin('731604');
+        expect(_status(app), isA<AuthAuthenticated>());
+      },
+    );
+  });
+
+  group('PIN par membre (phase 4)', () {
+    /// Connecté avec un PIN serveur choisi sur cet appareil, puis verrouillé.
+    Future<(ProviderContainer, _Device)> lockedWithMemberPin() async {
+      final device = _Device();
+      final app = await device.launch();
       final auth = app.read(authProvider.notifier);
       await auth.login(phone, 'secret123');
-      await auth.setupPin('2580');
-      for (var i = 0; i < AppConfig.maxPinAttempts; i++) {
-        await auth.verifyPin('1111');
+      await auth.setupPin('482915');
+      auth.lock();
+      return (app, device);
+    }
+
+    test(
+      'PIN choisi : jeton d’opérateur enregistré, ancien PIN effacé',
+      () async {
+        final device = _Device();
+        await device.seedLegacyPin('2580');
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+        await auth.verifyPin('2580');
+        await pumpEventQueue();
+        // Feuille du mot de passe (step-up), comme l'écran.
+        await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+        await auth.setupPin('482915');
+
+        expect(await device.tokenStorage.getOperatorToken(), 'op-2');
+        expect(await app.read(authRepositoryProvider).hasPinSetup(), isFalse);
+      },
+    );
+
+    test('PIN faux en ligne : refusé, attente annoncée au 5e échec', () async {
+      final (app, _) = await lockedWithMemberPin();
+      final auth = app.read(authProvider.notifier);
+
+      for (var i = 1; i <= 4; i++) {
+        await auth.verifyPin('111111');
+        expect((_error(app)! as WrongPin).retryAfter, isNull);
       }
+      await auth.verifyPin('111111');
+      expect(
+        (_error(app)! as WrongPin).retryAfter,
+        const Duration(seconds: 30),
+      );
+    });
+
+    test('hors ligne avec vérificateur : déverrouillé, sans jeton '
+        'd’opérateur', () async {
+      final (app, device) = await lockedWithMemberPin();
+      device.offline = true;
+
+      await app.read(authProvider.notifier).verifyPin('482915');
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(await device.tokenStorage.getOperatorToken(), isNull);
+    });
+
+    test('hors ligne : barème local, 30 s après le 5e échec (horloge '
+        'monotone)', () async {
+      final (app, device) = await lockedWithMemberPin();
+      final auth = app.read(authProvider.notifier);
+      device.offline = true;
+
+      for (var i = 0; i < 5; i++) {
+        await auth.verifyPin('111111');
+      }
+      expect(
+        (_error(app)! as WrongPin).retryAfter,
+        const Duration(seconds: 30),
+      );
+      await auth.verifyPin('482915');
       expect(_error(app), isA<PinLocked>());
 
-      await auth.recoverPin('secret123');
-      expect(_status(app), isA<AuthPinSetupRequired>());
-      await auth.setupPin('1470');
+      monotonic.now += const Duration(seconds: 31);
+      await auth.verifyPin('482915');
       expect(_status(app), isA<AuthAuthenticated>());
-      expect(await auth.pinLockedUntil(), isNull);
+    });
+
+    test('hors ligne sans vérificateur (PIN choisi ailleurs) → connexion '
+        'requise', () async {
+      final device = _Device()
+        ..memberPinSet = true
+        ..serverPin = '482915';
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      expect((_status(app)! as AuthPinRequired).legacyPin, isFalse);
+      device.offline = true;
+
+      await auth.verifyPin('482915');
+
+      expect(_error(app), isA<PinNeedsNetwork>());
+    });
+
+    test('mise à jour hors ligne : l’ancien PIN à 4 chiffres ouvre l’app, '
+        'aucune migration proposée', () async {
+      final device = _Device();
+      await device.seedLegacyPin('2580');
+      final first = await device.launch();
+      await first.read(authProvider.notifier).login(phone, 'secret123');
+      first.dispose();
+      device.offline = true;
+
+      final app = await device.launch();
+      expect((_status(app)! as AuthPinRequired).legacyPin, isTrue);
+      await app.read(authProvider.notifier).verifyPin('2580');
+      await pumpEventQueue();
+
+      final status = _status(app);
+      expect(status, isA<AuthAuthenticated>());
+      expect((status! as AuthAuthenticated).pinMigrationDue, isFalse);
+    });
+
+    test('ancien PIN en ligne → migration proposée, « Plus tard » la '
+        'reporte, l’ancien PIN reste valable', () async {
+      final device = _Device();
+      await device.seedLegacyPin('2580');
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+
+      await auth.verifyPin('2580');
+      await pumpEventQueue();
+      expect((_status(app)! as AuthAuthenticated).pinMigrationDue, isTrue);
+
+      auth.postponePinMigration();
+      expect((_status(app)! as AuthAuthenticated).pinMigrationDue, isFalse);
+
+      // Reproposée au déverrouillage en ligne suivant.
+      auth.lock();
+      await auth.verifyPin('2580');
+      await pumpEventQueue();
+      expect((_status(app)! as AuthAuthenticated).pinMigrationDue, isTrue);
+    });
+
+    test('migration faite : l’ancien PIN est refusé, le nouveau ouvre '
+        'l’app', () async {
+      final device = _Device();
+      await device.seedLegacyPin('2580');
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      await auth.verifyPin('2580');
+      await pumpEventQueue();
+
+      // Feuille du mot de passe (step-up), comme l'écran.
+      await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+      await auth.setupPin('482915');
+      final status = _status(app);
+      expect((status! as AuthAuthenticated).pinMigrationDue, isFalse);
+
+      auth.lock();
+      expect((_status(app)! as AuthPinRequired).legacyPin, isFalse);
+      await auth.verifyPin('482915');
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
+    test(
+      'PIN déjà choisi sur un autre appareil (409) → saisie de ce PIN',
+      () async {
+        final device = _Device();
+        await device.seedLegacyPin('2580');
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+        await auth.verifyPin('2580');
+        await pumpEventQueue();
+        device
+          ..memberPinSet = true
+          ..serverPin = '731604';
+
+        // Feuille du mot de passe (step-up), comme l'écran.
+        await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+        await auth.setupPin('482915');
+
+        expect((_status(app)! as AuthPinRequired).legacyPin, isFalse);
+        await auth.verifyPin('731604');
+        expect(_status(app), isA<AuthAuthenticated>());
+      },
+    );
+
+    test(
+      'sans step-up valable : StepUpRequiredException, rien ne change',
+      () async {
+        final device = _Device();
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+        app.read(stepUpSessionProvider.notifier).forget();
+
+        await expectLater(
+          auth.setupPin('482915'),
+          throwsA(isA<StepUpRequiredException>()),
+        );
+        expect(_status(app), isA<AuthPinSetupRequired>());
+      },
+    );
+
+    test(
+      'PIN trop simple refusé par le serveur → PinTooWeak avec le motif',
+      () async {
+        final device = _Device();
+        when(() => device.remote.initializePin(any(), any())).thenThrow(
+          _apiError(422, 'PIN_TOO_WEAK', details: {'reason': 'common'}),
+        );
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+
+        await expectLater(
+          auth.setupPin('159753'),
+          throwsA(
+            isA<PinTooWeak>().having(
+              (e) => e.weakness,
+              'weakness',
+              PinWeakness.common,
+            ),
+          ),
+        );
+        expect(_status(app), isA<AuthPinSetupRequired>());
+      },
+    );
+
+    test('fin de la session d’opérateur signalée → PIN du même membre '
+        'redemandé', () async {
+      final (app, _) = await lockedWithMemberPin();
+      final auth = app.read(authProvider.notifier);
+      await auth.verifyPin('482915');
+
+      app
+          .read(authExpiredControllerProvider)
+          .add(SessionEndReason.operatorEnded);
+      await pumpEventQueue();
+
+      final status = _status(app);
+      expect(status, isA<AuthPinRequired>());
+      expect((status! as AuthPinRequired).member?.id, 'm1');
+    });
+
+    test('PERMISSION_DENIED : profil relu, permissions mises à jour, '
+        'session gardée', () async {
+      final (app, device) = await lockedWithMemberPin();
+      await app.read(authProvider.notifier).verifyPin('482915');
+      expect(
+        app.read(permissionsProvider).can(AppPermission.catalogEdit),
+        isTrue,
+      );
+
+      device
+        ..role = 'cashier'
+        ..permissions = const ['catalog.view', 'sales.create'];
+      app
+          .read(authExpiredControllerProvider)
+          .add(SessionEndReason.permissionsChanged);
+      await pumpEventQueue();
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      final permissions = app.read(permissionsProvider);
+      expect(permissions.can(AppPermission.salesCreate), isTrue);
+      expect(permissions.can(AppPermission.catalogEdit), isFalse);
+    });
+
+    test('ancien PIN sans profil connu : toutes les permissions', () async {
+      final device = _Device();
+      await device.seedLegacyPin('2580');
+      final first = await device.launch();
+      await first.read(authProvider.notifier).login(phone, 'secret123');
+      first.dispose();
+      device.offline = true;
+      final app = await device.launch();
+      await app.read(authProvider.notifier).verifyPin('2580');
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(
+        app.read(permissionsProvider).can(AppPermission.storeDelete),
+        isTrue,
+      );
     });
   });
 }
+
+/// Horloge monotone pilotée par le test.
+class FakeMonotonicClock implements MonotonicClock {
+  /// Valeur renvoyée.
+  Duration now = const Duration(hours: 1);
+
+  @override
+  Future<Duration> elapsed() async => now;
+}
+
+/// Horloge monotone partagée par les dépôts de ce fichier.
+final monotonic = FakeMonotonicClock();

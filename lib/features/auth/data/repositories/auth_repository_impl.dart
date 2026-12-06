@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 
 import '../../../../core/device/device_descriptor.dart';
@@ -5,11 +8,17 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/session_refresher.dart';
 import '../../../../core/storage/pin_storage.dart';
 import '../../../../core/storage/secure_token_storage.dart';
+import '../../../../core/time/monotonic_clock.dart';
+import '../../domain/entities/member.dart';
+import '../../domain/entities/permission.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/entities/support_contact.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/usecases/pin_lockout_schedule.dart';
+import '../../domain/usecases/pin_policy.dart';
 import '../datasources/auth_remote_datasource.dart';
+import '../datasources/member_pin_verifier_storage.dart';
 import '../models/auth_models.dart';
 
 /// Implémentation concrète de [AuthRepository].
@@ -21,7 +30,16 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.pinStorage,
     required this.sessionRefresher,
     required this.deviceDescriptor,
+    required this.verifiers,
+    required this.monotonicClock,
   });
+
+  /// Vérificateurs locaux des PIN de membre, leur barème et le membre en
+  /// cache.
+  final MemberPinVerifierStorage verifiers;
+
+  /// Horloge monotone du barème hors ligne.
+  final MonotonicClock monotonicClock;
 
   /// Data source distante.
   final AuthRemoteDataSource dataSource;
@@ -160,6 +178,158 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<DateTime?> pinLockedUntil() => pinStorage.lockedUntil();
 
   @override
+  Future<Member?> cachedMember() async {
+    final raw = await verifiers.readDeviceMember();
+    if (raw == null) return null;
+    try {
+      return _toMember(
+        MemberDto.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<Member> fetchMember() async {
+    try {
+      return await _remember(await dataSource.getMyMember());
+    } on DioException catch (e) {
+      throw _networkError(e);
+    }
+  }
+
+  @override
+  Future<Member> openOperatorSession(Member member, String pin) async {
+    // Un jeton d'opérateur périmé ferait refuser l'appel lui-même
+    // (OPERATOR_SESSION_EXPIRED) : la nouvelle session le remplace.
+    await tokenStorage.clearOperatorToken();
+    final OperatorTokenDto response;
+    try {
+      response = await dataSource.openOperatorSession(
+        OperatorLoginRequestDto(memberId: member.id, pin: pin),
+      );
+    } on DioException catch (e) {
+      final error = _networkError(e);
+      if (error is ConnectionException) return _openOffline(member, pin);
+      throw switch (error) {
+        PinInvalidException(:final retryAfter) => WrongPin(
+          retryAfter: retryAfter,
+        ),
+        PinWaitException(:final retryAfter) => PinLocked(
+          until: clock.now().add(retryAfter),
+        ),
+        PinBlockedException() => const PinBlocked(),
+        final other => other,
+      };
+    }
+    return _openedOnline(response, pin);
+  }
+
+  /// Hors ligne : le vérificateur local (même `credential_version`) et le
+  /// barème local, décompté avec l'horloge monotone. PIN reconnu : session
+  /// locale, sans jeton d'opérateur (les requêtes partiront avec le jeton de
+  /// l'appareil).
+  Future<Member> _openOffline(Member member, String pin) async {
+    final now = await monotonicClock.elapsed();
+    final check = (await verifiers.readLockout(member.id)).remaining(now);
+    var lockout = check.state;
+    if (lockout.isBlocked) throw const PinBlocked();
+    if (check.wait > Duration.zero) {
+      // Réarmée après un redémarrage : à mémoriser.
+      await verifiers.writeLockout(member.id, lockout);
+      throw PinLocked(until: clock.now().add(check.wait));
+    }
+    final result = await verifiers.check(
+      member.id,
+      pin,
+      credentialVersion: member.credentialVersion,
+    );
+    switch (result) {
+      case VerifierCheck.unavailable:
+        throw const PinNeedsNetwork();
+      case VerifierCheck.match:
+        await verifiers.writeLockout(member.id, lockout.succeeded());
+        return member;
+      case VerifierCheck.mismatch:
+        lockout = lockout.failed(now: now);
+        await verifiers.writeLockout(member.id, lockout);
+        if (lockout.isBlocked) throw const PinBlocked();
+        throw WrongPin(
+          retryAfter: lockout.lockFor == Duration.zero ? null : lockout.lockFor,
+        );
+    }
+  }
+
+  @override
+  Future<Member> setNewPin(String pin, {required String stepUpToken}) async {
+    await tokenStorage.clearOperatorToken();
+    final pinSet = (await cachedMember())?.pinSet ?? false;
+    final OperatorTokenDto response;
+    try {
+      response = pinSet
+          ? await dataSource.changePin(
+              PinChangeRequestDto(newPin: pin),
+              stepUpToken,
+            )
+          : await dataSource.initializePin(
+              PinInitializeRequestDto(pin: pin),
+              stepUpToken,
+            );
+    } on DioException catch (e) {
+      throw switch (_networkError(e)) {
+        PinTooWeakException(:final reason) => PinTooWeak(
+          PinWeakness.fromReason(reason),
+        ),
+        final other => other,
+      };
+    }
+    return _openedOnline(response, pin);
+  }
+
+  @override
+  Future<void> endOperatorSession() => tokenStorage.clearOperatorToken();
+
+  /// PIN accepté par le serveur : jeton d'opérateur, vérificateur recalculé
+  /// avec le PIN tapé, barème local remis à zéro, membre en cache, ancien
+  /// PIN à 4 chiffres effacé (refusé désormais).
+  Future<Member> _openedOnline(OperatorTokenDto response, String pin) async {
+    await tokenStorage.saveOperatorToken(response.accessToken);
+    final member = await _remember(response.member);
+    await verifiers.save(
+      member.id,
+      pin,
+      credentialVersion: member.credentialVersion,
+    );
+    await verifiers.writeLockout(member.id, const PinLockoutState.initial());
+    return member;
+  }
+
+  /// Met le membre en cache. Un PIN serveur rend l'ancien PIN à 4 chiffres
+  /// caduc : il est effacé.
+  Future<Member> _remember(MemberDto dto) async {
+    await verifiers.writeDeviceMember(jsonEncode(dto.toJson()));
+    if (dto.pinSet) await pinStorage.clearPin();
+    return _toMember(dto);
+  }
+
+  Member _toMember(MemberDto dto) => Member(
+    id: dto.id,
+    displayName: dto.displayName,
+    role: dto.role,
+    credentialVersion: dto.credentialVersion,
+    pinSet: dto.pinSet,
+    permissions: AppPermission.fromKeys(dto.permissions),
+  );
+
+  /// L'exception du projet : déjà convertie par un intercepteur, sinon
+  /// convertie ici.
+  NetworkException _networkError(DioException e) => switch (e.error) {
+    final NetworkException converted => converted,
+    _ => parseException(e),
+  };
+
+  @override
   Future<SupportContact> getSupportContact() async {
     try {
       final dto = await dataSource.getSupportContact();
@@ -200,10 +370,8 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> logout() async {
     await tokenStorage.clearTokens();
     await pinStorage.clearPin();
+    await verifiers.clearAll();
   }
-
-  @override
-  Future<void> forgetPin() => pinStorage.clearPin();
 
   @override
   Future<void> endSession() => tokenStorage.clearTokens();

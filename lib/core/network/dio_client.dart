@@ -7,6 +7,7 @@ import '../config.dart';
 import '../device/device_descriptor.dart';
 import 'api_exception.dart';
 import 'auth_interceptor.dart';
+import 'member_access_interceptor.dart';
 import 'refresh_interceptor.dart';
 import 'session_refresher.dart';
 import 'store_suspended_interceptor.dart';
@@ -17,6 +18,7 @@ import 'token_storage.dart';
 SessionRefresher buildSessionRefresher({
   required TokenStorage tokenStorage,
   required Future<DeviceDescriptor> Function() deviceDescriptor,
+  void Function()? onOperatorSessionEnded,
 }) {
   final refreshDio = Dio(
     BaseOptions(
@@ -69,9 +71,22 @@ SessionRefresher buildSessionRefresher({
 
   return SessionRefresher(
     tokenStorage: tokenStorage,
-    refreshDevice: (secret) async => deviceSessionOf(
-      await post('/api/v1/auth/device/refresh', {'device_refresh': secret}),
-    ),
+    onOperatorSessionEnded: onOperatorSessionEnded,
+    refreshDevice: (secret, operatorToken) async {
+      final data = await post('/api/v1/auth/device/refresh', {
+        'device_refresh': secret,
+        'operator_token': ?operatorToken,
+      });
+      final operator = data['operator'];
+      return (
+        device: deviceSessionOf(data),
+        operatorToken: operator is Map<String, dynamic>
+            ? operator['access_token'] as String?
+            : null,
+        operatorSessionEndReason:
+            data['operator_session_end_reason'] as String?,
+      );
+    },
     refreshLegacy: (refreshToken) async {
       final data = await post('/api/v1/auth/refresh', {
         'refresh_token': refreshToken,
@@ -128,6 +143,7 @@ Dio buildDio({
   dio.interceptors.add(
     StoreSuspendedInterceptor(onStoreSuspended: onStoreSuspended),
   );
+  dio.interceptors.add(MemberAccessInterceptor(onSessionEnded: onSessionEnded));
 
   // Logs de débogage en dev.
   if (kDebugMode) {

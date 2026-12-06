@@ -27,6 +27,7 @@ import 'package:mobile/features/onboarding/presentation/providers/welcome_provid
 import 'package:mobile/features/sales/domain/entities/margin_summary.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/entities/sale_item_brief.dart';
+import 'permission_fixtures.dart';
 
 /// Évite que l'orchestrateur de synchro (écouté par la pastille réseau)
 /// initialise la vraie authentification.
@@ -116,6 +117,7 @@ Future<void> pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        allPermissionsOverride,
         authProvider.overrideWith(_NoAuth.new),
         // Jour d'ouverture de `openSession` : la caisse du jour.
         todayProvider.overrideWithValue(DateTime(2026, 11, 11)),

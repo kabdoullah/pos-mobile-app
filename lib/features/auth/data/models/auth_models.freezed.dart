@@ -1092,6 +1092,1339 @@ as String?,
 
 
 /// @nodoc
+mixin _$MemberDto {
+
+ String get id;@JsonKey(name: 'display_name') String get displayName; String get role;@JsonKey(name: 'credential_version') int get credentialVersion;@JsonKey(name: 'pin_set') bool get pinSet; List<String> get permissions;
+/// Create a copy of MemberDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MemberDtoCopyWith<MemberDto> get copyWith => _$MemberDtoCopyWithImpl<MemberDto>(this as MemberDto, _$identity);
+
+  /// Serializes this MemberDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberDto&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.credentialVersion, credentialVersion) || other.credentialVersion == credentialVersion)&&(identical(other.pinSet, pinSet) || other.pinSet == pinSet)&&const DeepCollectionEquality().equals(other.permissions, permissions));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,displayName,role,credentialVersion,pinSet,const DeepCollectionEquality().hash(permissions));
+
+@override
+String toString() {
+  return 'MemberDto(id: $id, displayName: $displayName, role: $role, credentialVersion: $credentialVersion, pinSet: $pinSet, permissions: $permissions)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MemberDtoCopyWith<$Res>  {
+  factory $MemberDtoCopyWith(MemberDto value, $Res Function(MemberDto) _then) = _$MemberDtoCopyWithImpl;
+@useResult
+$Res call({
+ String id,@JsonKey(name: 'display_name') String displayName, String role,@JsonKey(name: 'credential_version') int credentialVersion,@JsonKey(name: 'pin_set') bool pinSet, List<String> permissions
+});
+
+
+
+
+}
+/// @nodoc
+class _$MemberDtoCopyWithImpl<$Res>
+    implements $MemberDtoCopyWith<$Res> {
+  _$MemberDtoCopyWithImpl(this._self, this._then);
+
+  final MemberDto _self;
+  final $Res Function(MemberDto) _then;
+
+/// Create a copy of MemberDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? credentialVersion = null,Object? pinSet = null,Object? permissions = null,}) {
+  return _then(MemberDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as String,credentialVersion: null == credentialVersion ? _self.credentialVersion : credentialVersion // ignore: cast_nullable_to_non_nullable
+as int,pinSet: null == pinSet ? _self.pinSet : pinSet // ignore: cast_nullable_to_non_nullable
+as bool,permissions: null == permissions ? _self.permissions : permissions // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [MemberDto].
+extension MemberDtoPatterns on MemberDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _MemberDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _MemberDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _MemberDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _MemberDto():
+return $default(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _MemberDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _MemberDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet,  List<String> permissions)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _MemberDto() when $default != null:
+return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet,_that.permissions);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet,  List<String> permissions)  $default,) {final _that = this;
+switch (_that) {
+case _MemberDto():
+return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet,_that.permissions);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet,  List<String> permissions)?  $default,) {final _that = this;
+switch (_that) {
+case _MemberDto() when $default != null:
+return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet,_that.permissions);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _MemberDto implements MemberDto {
+  const _MemberDto({required this.id, @JsonKey(name: 'display_name') required this.displayName, required this.role, @JsonKey(name: 'credential_version') required this.credentialVersion, @JsonKey(name: 'pin_set') required this.pinSet,  List<String> permissions = const <String>[]}): _permissions = permissions;
+  factory _MemberDto.fromJson(Map<String, dynamic> json) => _$MemberDtoFromJson(json);
+
+@override final  String id;
+@override@JsonKey(name: 'display_name') final  String displayName;
+@override final  String role;
+@override@JsonKey(name: 'credential_version') final  int credentialVersion;
+@override@JsonKey(name: 'pin_set') final  bool pinSet;
+ final  List<String> _permissions;
+@override@JsonKey() List<String> get permissions {
+  if (_permissions is EqualUnmodifiableListView) return _permissions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_permissions);
+}
+
+
+/// Create a copy of MemberDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MemberDtoCopyWith<_MemberDto> get copyWith => __$MemberDtoCopyWithImpl<_MemberDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$MemberDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MemberDto&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.credentialVersion, credentialVersion) || other.credentialVersion == credentialVersion)&&(identical(other.pinSet, pinSet) || other.pinSet == pinSet)&&const DeepCollectionEquality().equals(other._permissions, _permissions));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,displayName,role,credentialVersion,pinSet,const DeepCollectionEquality().hash(_permissions));
+
+@override
+String toString() {
+  return 'MemberDto(id: $id, displayName: $displayName, role: $role, credentialVersion: $credentialVersion, pinSet: $pinSet, permissions: $permissions)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MemberDtoCopyWith<$Res> implements $MemberDtoCopyWith<$Res> {
+  factory _$MemberDtoCopyWith(_MemberDto value, $Res Function(_MemberDto) _then) = __$MemberDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id,@JsonKey(name: 'display_name') String displayName, String role,@JsonKey(name: 'credential_version') int credentialVersion,@JsonKey(name: 'pin_set') bool pinSet, List<String> permissions
+});
+
+
+
+
+}
+/// @nodoc
+class __$MemberDtoCopyWithImpl<$Res>
+    implements _$MemberDtoCopyWith<$Res> {
+  __$MemberDtoCopyWithImpl(this._self, this._then);
+
+  final _MemberDto _self;
+  final $Res Function(_MemberDto) _then;
+
+/// Create a copy of MemberDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? credentialVersion = null,Object? pinSet = null,Object? permissions = null,}) {
+  return _then(_MemberDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as String,credentialVersion: null == credentialVersion ? _self.credentialVersion : credentialVersion // ignore: cast_nullable_to_non_nullable
+as int,pinSet: null == pinSet ? _self.pinSet : pinSet // ignore: cast_nullable_to_non_nullable
+as bool,permissions: null == permissions ? _self._permissions : permissions // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$OperatorTokenDto {
+
+@JsonKey(name: 'access_token') String get accessToken; MemberDto get member;
+/// Create a copy of OperatorTokenDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OperatorTokenDtoCopyWith<OperatorTokenDto> get copyWith => _$OperatorTokenDtoCopyWithImpl<OperatorTokenDto>(this as OperatorTokenDto, _$identity);
+
+  /// Serializes this OperatorTokenDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OperatorTokenDto&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.member, member) || other.member == member));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,accessToken,member);
+
+@override
+String toString() {
+  return 'OperatorTokenDto(accessToken: $accessToken, member: $member)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OperatorTokenDtoCopyWith<$Res>  {
+  factory $OperatorTokenDtoCopyWith(OperatorTokenDto value, $Res Function(OperatorTokenDto) _then) = _$OperatorTokenDtoCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'access_token') String accessToken, MemberDto member
+});
+
+
+$MemberDtoCopyWith<$Res> get member;
+
+}
+/// @nodoc
+class _$OperatorTokenDtoCopyWithImpl<$Res>
+    implements $OperatorTokenDtoCopyWith<$Res> {
+  _$OperatorTokenDtoCopyWithImpl(this._self, this._then);
+
+  final OperatorTokenDto _self;
+  final $Res Function(OperatorTokenDto) _then;
+
+/// Create a copy of OperatorTokenDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? member = null,}) {
+  return _then(OperatorTokenDto(
+accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
+as String,member: null == member ? _self.member : member // ignore: cast_nullable_to_non_nullable
+as MemberDto,
+  ));
+}
+/// Create a copy of OperatorTokenDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MemberDtoCopyWith<$Res> get member {
+  
+  return $MemberDtoCopyWith<$Res>(_self.member, (value) {
+    return _then(_self.copyWith(member: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [OperatorTokenDto].
+extension OperatorTokenDtoPatterns on OperatorTokenDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OperatorTokenDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OperatorTokenDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OperatorTokenDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _OperatorTokenDto():
+return $default(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OperatorTokenDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OperatorTokenDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'access_token')  String accessToken,  MemberDto member)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OperatorTokenDto() when $default != null:
+return $default(_that.accessToken,_that.member);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'access_token')  String accessToken,  MemberDto member)  $default,) {final _that = this;
+switch (_that) {
+case _OperatorTokenDto():
+return $default(_that.accessToken,_that.member);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'access_token')  String accessToken,  MemberDto member)?  $default,) {final _that = this;
+switch (_that) {
+case _OperatorTokenDto() when $default != null:
+return $default(_that.accessToken,_that.member);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _OperatorTokenDto implements OperatorTokenDto {
+  const _OperatorTokenDto({@JsonKey(name: 'access_token') required this.accessToken, required this.member});
+  factory _OperatorTokenDto.fromJson(Map<String, dynamic> json) => _$OperatorTokenDtoFromJson(json);
+
+@override@JsonKey(name: 'access_token') final  String accessToken;
+@override final  MemberDto member;
+
+/// Create a copy of OperatorTokenDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OperatorTokenDtoCopyWith<_OperatorTokenDto> get copyWith => __$OperatorTokenDtoCopyWithImpl<_OperatorTokenDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OperatorTokenDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OperatorTokenDto&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.member, member) || other.member == member));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,accessToken,member);
+
+@override
+String toString() {
+  return 'OperatorTokenDto(accessToken: $accessToken, member: $member)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OperatorTokenDtoCopyWith<$Res> implements $OperatorTokenDtoCopyWith<$Res> {
+  factory _$OperatorTokenDtoCopyWith(_OperatorTokenDto value, $Res Function(_OperatorTokenDto) _then) = __$OperatorTokenDtoCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'access_token') String accessToken, MemberDto member
+});
+
+
+@override $MemberDtoCopyWith<$Res> get member;
+
+}
+/// @nodoc
+class __$OperatorTokenDtoCopyWithImpl<$Res>
+    implements _$OperatorTokenDtoCopyWith<$Res> {
+  __$OperatorTokenDtoCopyWithImpl(this._self, this._then);
+
+  final _OperatorTokenDto _self;
+  final $Res Function(_OperatorTokenDto) _then;
+
+/// Create a copy of OperatorTokenDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = null,Object? member = null,}) {
+  return _then(_OperatorTokenDto(
+accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
+as String,member: null == member ? _self.member : member // ignore: cast_nullable_to_non_nullable
+as MemberDto,
+  ));
+}
+
+/// Create a copy of OperatorTokenDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MemberDtoCopyWith<$Res> get member {
+  
+  return $MemberDtoCopyWith<$Res>(_self.member, (value) {
+    return _then(_self.copyWith(member: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$OperatorLoginRequestDto {
+
+@JsonKey(name: 'member_id') String get memberId; String get pin;
+/// Create a copy of OperatorLoginRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OperatorLoginRequestDtoCopyWith<OperatorLoginRequestDto> get copyWith => _$OperatorLoginRequestDtoCopyWithImpl<OperatorLoginRequestDto>(this as OperatorLoginRequestDto, _$identity);
+
+  /// Serializes this OperatorLoginRequestDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OperatorLoginRequestDto&&(identical(other.memberId, memberId) || other.memberId == memberId)&&(identical(other.pin, pin) || other.pin == pin));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,memberId,pin);
+
+@override
+String toString() {
+  return 'OperatorLoginRequestDto(memberId: $memberId, pin: $pin)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OperatorLoginRequestDtoCopyWith<$Res>  {
+  factory $OperatorLoginRequestDtoCopyWith(OperatorLoginRequestDto value, $Res Function(OperatorLoginRequestDto) _then) = _$OperatorLoginRequestDtoCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'member_id') String memberId, String pin
+});
+
+
+
+
+}
+/// @nodoc
+class _$OperatorLoginRequestDtoCopyWithImpl<$Res>
+    implements $OperatorLoginRequestDtoCopyWith<$Res> {
+  _$OperatorLoginRequestDtoCopyWithImpl(this._self, this._then);
+
+  final OperatorLoginRequestDto _self;
+  final $Res Function(OperatorLoginRequestDto) _then;
+
+/// Create a copy of OperatorLoginRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? memberId = null,Object? pin = null,}) {
+  return _then(OperatorLoginRequestDto(
+memberId: null == memberId ? _self.memberId : memberId // ignore: cast_nullable_to_non_nullable
+as String,pin: null == pin ? _self.pin : pin // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OperatorLoginRequestDto].
+extension OperatorLoginRequestDtoPatterns on OperatorLoginRequestDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OperatorLoginRequestDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OperatorLoginRequestDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OperatorLoginRequestDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _OperatorLoginRequestDto():
+return $default(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OperatorLoginRequestDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OperatorLoginRequestDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'member_id')  String memberId,  String pin)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OperatorLoginRequestDto() when $default != null:
+return $default(_that.memberId,_that.pin);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'member_id')  String memberId,  String pin)  $default,) {final _that = this;
+switch (_that) {
+case _OperatorLoginRequestDto():
+return $default(_that.memberId,_that.pin);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'member_id')  String memberId,  String pin)?  $default,) {final _that = this;
+switch (_that) {
+case _OperatorLoginRequestDto() when $default != null:
+return $default(_that.memberId,_that.pin);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _OperatorLoginRequestDto implements OperatorLoginRequestDto {
+  const _OperatorLoginRequestDto({@JsonKey(name: 'member_id') required this.memberId, required this.pin});
+  factory _OperatorLoginRequestDto.fromJson(Map<String, dynamic> json) => _$OperatorLoginRequestDtoFromJson(json);
+
+@override@JsonKey(name: 'member_id') final  String memberId;
+@override final  String pin;
+
+/// Create a copy of OperatorLoginRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OperatorLoginRequestDtoCopyWith<_OperatorLoginRequestDto> get copyWith => __$OperatorLoginRequestDtoCopyWithImpl<_OperatorLoginRequestDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OperatorLoginRequestDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OperatorLoginRequestDto&&(identical(other.memberId, memberId) || other.memberId == memberId)&&(identical(other.pin, pin) || other.pin == pin));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,memberId,pin);
+
+@override
+String toString() {
+  return 'OperatorLoginRequestDto(memberId: $memberId, pin: $pin)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OperatorLoginRequestDtoCopyWith<$Res> implements $OperatorLoginRequestDtoCopyWith<$Res> {
+  factory _$OperatorLoginRequestDtoCopyWith(_OperatorLoginRequestDto value, $Res Function(_OperatorLoginRequestDto) _then) = __$OperatorLoginRequestDtoCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'member_id') String memberId, String pin
+});
+
+
+
+
+}
+/// @nodoc
+class __$OperatorLoginRequestDtoCopyWithImpl<$Res>
+    implements _$OperatorLoginRequestDtoCopyWith<$Res> {
+  __$OperatorLoginRequestDtoCopyWithImpl(this._self, this._then);
+
+  final _OperatorLoginRequestDto _self;
+  final $Res Function(_OperatorLoginRequestDto) _then;
+
+/// Create a copy of OperatorLoginRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? memberId = null,Object? pin = null,}) {
+  return _then(_OperatorLoginRequestDto(
+memberId: null == memberId ? _self.memberId : memberId // ignore: cast_nullable_to_non_nullable
+as String,pin: null == pin ? _self.pin : pin // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$PinInitializeRequestDto {
+
+ String get pin;
+/// Create a copy of PinInitializeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PinInitializeRequestDtoCopyWith<PinInitializeRequestDto> get copyWith => _$PinInitializeRequestDtoCopyWithImpl<PinInitializeRequestDto>(this as PinInitializeRequestDto, _$identity);
+
+  /// Serializes this PinInitializeRequestDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinInitializeRequestDto&&(identical(other.pin, pin) || other.pin == pin));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,pin);
+
+@override
+String toString() {
+  return 'PinInitializeRequestDto(pin: $pin)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PinInitializeRequestDtoCopyWith<$Res>  {
+  factory $PinInitializeRequestDtoCopyWith(PinInitializeRequestDto value, $Res Function(PinInitializeRequestDto) _then) = _$PinInitializeRequestDtoCopyWithImpl;
+@useResult
+$Res call({
+ String pin
+});
+
+
+
+
+}
+/// @nodoc
+class _$PinInitializeRequestDtoCopyWithImpl<$Res>
+    implements $PinInitializeRequestDtoCopyWith<$Res> {
+  _$PinInitializeRequestDtoCopyWithImpl(this._self, this._then);
+
+  final PinInitializeRequestDto _self;
+  final $Res Function(PinInitializeRequestDto) _then;
+
+/// Create a copy of PinInitializeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? pin = null,}) {
+  return _then(PinInitializeRequestDto(
+pin: null == pin ? _self.pin : pin // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PinInitializeRequestDto].
+extension PinInitializeRequestDtoPatterns on PinInitializeRequestDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PinInitializeRequestDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PinInitializeRequestDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PinInitializeRequestDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _PinInitializeRequestDto():
+return $default(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PinInitializeRequestDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PinInitializeRequestDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String pin)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PinInitializeRequestDto() when $default != null:
+return $default(_that.pin);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String pin)  $default,) {final _that = this;
+switch (_that) {
+case _PinInitializeRequestDto():
+return $default(_that.pin);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String pin)?  $default,) {final _that = this;
+switch (_that) {
+case _PinInitializeRequestDto() when $default != null:
+return $default(_that.pin);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PinInitializeRequestDto implements PinInitializeRequestDto {
+  const _PinInitializeRequestDto({required this.pin});
+  factory _PinInitializeRequestDto.fromJson(Map<String, dynamic> json) => _$PinInitializeRequestDtoFromJson(json);
+
+@override final  String pin;
+
+/// Create a copy of PinInitializeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PinInitializeRequestDtoCopyWith<_PinInitializeRequestDto> get copyWith => __$PinInitializeRequestDtoCopyWithImpl<_PinInitializeRequestDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PinInitializeRequestDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PinInitializeRequestDto&&(identical(other.pin, pin) || other.pin == pin));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,pin);
+
+@override
+String toString() {
+  return 'PinInitializeRequestDto(pin: $pin)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PinInitializeRequestDtoCopyWith<$Res> implements $PinInitializeRequestDtoCopyWith<$Res> {
+  factory _$PinInitializeRequestDtoCopyWith(_PinInitializeRequestDto value, $Res Function(_PinInitializeRequestDto) _then) = __$PinInitializeRequestDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String pin
+});
+
+
+
+
+}
+/// @nodoc
+class __$PinInitializeRequestDtoCopyWithImpl<$Res>
+    implements _$PinInitializeRequestDtoCopyWith<$Res> {
+  __$PinInitializeRequestDtoCopyWithImpl(this._self, this._then);
+
+  final _PinInitializeRequestDto _self;
+  final $Res Function(_PinInitializeRequestDto) _then;
+
+/// Create a copy of PinInitializeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? pin = null,}) {
+  return _then(_PinInitializeRequestDto(
+pin: null == pin ? _self.pin : pin // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$PinChangeRequestDto {
+
+@JsonKey(name: 'new_pin') String get newPin;@JsonKey(name: 'current_pin', includeIfNull: false) String? get currentPin;
+/// Create a copy of PinChangeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PinChangeRequestDtoCopyWith<PinChangeRequestDto> get copyWith => _$PinChangeRequestDtoCopyWithImpl<PinChangeRequestDto>(this as PinChangeRequestDto, _$identity);
+
+  /// Serializes this PinChangeRequestDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinChangeRequestDto&&(identical(other.newPin, newPin) || other.newPin == newPin)&&(identical(other.currentPin, currentPin) || other.currentPin == currentPin));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,newPin,currentPin);
+
+@override
+String toString() {
+  return 'PinChangeRequestDto(newPin: $newPin, currentPin: $currentPin)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PinChangeRequestDtoCopyWith<$Res>  {
+  factory $PinChangeRequestDtoCopyWith(PinChangeRequestDto value, $Res Function(PinChangeRequestDto) _then) = _$PinChangeRequestDtoCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'new_pin') String newPin,@JsonKey(name: 'current_pin', includeIfNull: false) String? currentPin
+});
+
+
+
+
+}
+/// @nodoc
+class _$PinChangeRequestDtoCopyWithImpl<$Res>
+    implements $PinChangeRequestDtoCopyWith<$Res> {
+  _$PinChangeRequestDtoCopyWithImpl(this._self, this._then);
+
+  final PinChangeRequestDto _self;
+  final $Res Function(PinChangeRequestDto) _then;
+
+/// Create a copy of PinChangeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? newPin = null,Object? currentPin = freezed,}) {
+  return _then(PinChangeRequestDto(
+newPin: null == newPin ? _self.newPin : newPin // ignore: cast_nullable_to_non_nullable
+as String,currentPin: freezed == currentPin ? _self.currentPin : currentPin // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PinChangeRequestDto].
+extension PinChangeRequestDtoPatterns on PinChangeRequestDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PinChangeRequestDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PinChangeRequestDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PinChangeRequestDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _PinChangeRequestDto():
+return $default(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PinChangeRequestDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PinChangeRequestDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'new_pin')  String newPin, @JsonKey(name: 'current_pin', includeIfNull: false)  String? currentPin)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PinChangeRequestDto() when $default != null:
+return $default(_that.newPin,_that.currentPin);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'new_pin')  String newPin, @JsonKey(name: 'current_pin', includeIfNull: false)  String? currentPin)  $default,) {final _that = this;
+switch (_that) {
+case _PinChangeRequestDto():
+return $default(_that.newPin,_that.currentPin);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'new_pin')  String newPin, @JsonKey(name: 'current_pin', includeIfNull: false)  String? currentPin)?  $default,) {final _that = this;
+switch (_that) {
+case _PinChangeRequestDto() when $default != null:
+return $default(_that.newPin,_that.currentPin);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PinChangeRequestDto implements PinChangeRequestDto {
+  const _PinChangeRequestDto({@JsonKey(name: 'new_pin') required this.newPin, @JsonKey(name: 'current_pin', includeIfNull: false) this.currentPin});
+  factory _PinChangeRequestDto.fromJson(Map<String, dynamic> json) => _$PinChangeRequestDtoFromJson(json);
+
+@override@JsonKey(name: 'new_pin') final  String newPin;
+@override@JsonKey(name: 'current_pin', includeIfNull: false) final  String? currentPin;
+
+/// Create a copy of PinChangeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PinChangeRequestDtoCopyWith<_PinChangeRequestDto> get copyWith => __$PinChangeRequestDtoCopyWithImpl<_PinChangeRequestDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PinChangeRequestDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PinChangeRequestDto&&(identical(other.newPin, newPin) || other.newPin == newPin)&&(identical(other.currentPin, currentPin) || other.currentPin == currentPin));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,newPin,currentPin);
+
+@override
+String toString() {
+  return 'PinChangeRequestDto(newPin: $newPin, currentPin: $currentPin)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PinChangeRequestDtoCopyWith<$Res> implements $PinChangeRequestDtoCopyWith<$Res> {
+  factory _$PinChangeRequestDtoCopyWith(_PinChangeRequestDto value, $Res Function(_PinChangeRequestDto) _then) = __$PinChangeRequestDtoCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'new_pin') String newPin,@JsonKey(name: 'current_pin', includeIfNull: false) String? currentPin
+});
+
+
+
+
+}
+/// @nodoc
+class __$PinChangeRequestDtoCopyWithImpl<$Res>
+    implements _$PinChangeRequestDtoCopyWith<$Res> {
+  __$PinChangeRequestDtoCopyWithImpl(this._self, this._then);
+
+  final _PinChangeRequestDto _self;
+  final $Res Function(_PinChangeRequestDto) _then;
+
+/// Create a copy of PinChangeRequestDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? newPin = null,Object? currentPin = freezed,}) {
+  return _then(_PinChangeRequestDto(
+newPin: null == newPin ? _self.newPin : newPin // ignore: cast_nullable_to_non_nullable
+as String,currentPin: freezed == currentPin ? _self.currentPin : currentPin // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$ForgotPasswordRequestDto {
 
  String get email;

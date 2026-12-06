@@ -49,6 +49,16 @@ class InMemorySecureStorage extends Fake implements FlutterSecureStorage {
     mOptions,
     wOptions,
   }) async => _data.remove(key);
+
+  @override
+  Future<Map<String, String>> readAll({
+    iOptions,
+    aOptions,
+    lOptions,
+    webOptions,
+    mOptions,
+    wOptions,
+  }) async => Map.of(_data);
 }
 
 void main() {

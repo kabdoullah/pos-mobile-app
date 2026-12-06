@@ -27,6 +27,8 @@ import '../widgets/sale_confirmation_sheet.dart';
 import '../widgets/sale_search_bar.dart';
 import '../widgets/sale_toast.dart';
 import 'sale_scanner_page.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Écran Vendre (onglet) : recherche et « Scanner » en haut, catégories en
 /// onglets, puis le catalogue où toucher une ligne ajoute une unité. La barre
@@ -339,8 +341,12 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
                               onEditQuantity: _editQuantity,
                               onRetry: () =>
                                   ref.invalidate(stockProductsProvider),
-                              onAddProduct: () =>
-                                  context.push(Routes.productNew),
+                              onAddProduct:
+                                  ref
+                                      .watch(permissionsProvider)
+                                      .can(AppPermission.catalogEdit)
+                                  ? () => context.push(Routes.productNew)
+                                  : null,
                             ),
                           ],
                         ),

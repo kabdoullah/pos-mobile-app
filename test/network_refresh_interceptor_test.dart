@@ -33,9 +33,15 @@ void main() {
             legacyRefreshes++;
             return (accessToken: 'a2', refreshToken: 'r2');
           },
-      refreshDevice:
-          refreshDevice ?? (_) async => throw StateError('no device refresh'),
+      refreshDevice: (secret, _) async => (
+        device:
+            await (refreshDevice ??
+                (_) async => throw StateError('no device refresh'))(secret),
+        operatorToken: null,
+        operatorSessionEndReason: null,
+      ),
       enrollLegacy: (_) async => throw StateError('no enroll'),
+      onOperatorSessionEnded: () => ended.add(SessionEndReason.operatorEnded),
     ),
     onSessionEnded: ended.add,
     dio: dio,
@@ -140,6 +146,27 @@ void main() {
     expect(ended, [SessionEndReason.deviceRevoked]);
     expect(handler.erroredError?.response?.statusCode, 401);
     verifyNever(() => dio.fetch<dynamic>(any()));
+  });
+
+  test('401 OPERATOR_SESSION_EXPIRED → aucun renouvellement, jeton '
+      'd’opérateur oublié, fin de session signalée', () async {
+    tokens = FakeTokenStorage(
+      accessToken: 'a1',
+      refreshToken: 'r1',
+      operatorToken: 'op1',
+    );
+    final handler = _TestErrorInterceptorHandler();
+
+    await build().onError(
+      unauthorized(products(), code: 'OPERATOR_SESSION_EXPIRED'),
+      handler,
+    );
+
+    expect(legacyRefreshes, 0);
+    expect(tokens.operatorToken, isNull);
+    expect(tokens.accessToken, 'a1');
+    expect(ended, [SessionEndReason.operatorEnded]);
+    expect(handler.erroredError, isNotNull);
   });
 
   test('renouvellement refusé DEVICE_REVOKED → appareil révoqué', () async {

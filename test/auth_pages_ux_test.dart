@@ -5,7 +5,9 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
+import 'package:mobile/features/auth/domain/entities/member.dart';
 import 'package:mobile/features/auth/domain/entities/pin_failure.dart';
+import 'package:mobile/features/auth/domain/entities/user.dart';
 import 'package:mobile/features/auth/domain/entities/store.dart';
 import 'package:mobile/features/auth/presentation/pages/phone_login_page.dart';
 import 'package:mobile/features/auth/presentation/pages/pin_login_page.dart';
@@ -338,9 +340,33 @@ void main() {
         const PinSetupPage(),
         status: const AuthPinSetupRequired(),
       );
-      await _tapDigits(tester, '1234');
-      expect(find.text('Code trop simple (1234, 0000…).'), findsOneWidget);
+      await _tapDigits(tester, '123456');
+      expect(
+        find.text('Une suite (123456…) : choisissez-en un autre.'),
+        findsOneWidget,
+      );
       expect(find.text('Créez un code PIN'), findsOneWidget);
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
+    });
+
+    testWidgets('migration de l’ancien PIN : « Plus tard » la reporte', (
+      tester,
+    ) async {
+      final auth = await _pump(
+        tester,
+        const PinSetupPage(),
+        status: const AuthAuthenticated(
+          User(id: 'u1', phoneNumber: '+2250700000001'),
+          pinMigrationDue: true,
+        ),
+      );
+      expect(find.text('Nouveau code à 6 chiffres'), findsOneWidget);
+
+      await tester.tap(find.text('Plus tard'));
+      await tester.pumpAndSettle();
+
+      final status = auth.state.value! as AuthAuthenticated;
+      expect(status.pinMigrationDue, isFalse);
     });
 
     testWidgets('hors inscription : ni étapes ni retour', (tester) async {
@@ -392,6 +418,54 @@ void main() {
       await _tapDigits(tester, '1');
       expect(find.bySemanticsLabel('0 chiffre saisi sur 4'), findsOneWidget);
     });
+
+    const member = Member(
+      id: 'm1',
+      displayName: 'Awa',
+      role: 'owner',
+      credentialVersion: 2,
+      pinSet: true,
+    );
+
+    testWidgets('PIN à 6 chiffres : code incorrect, puis compte à rebours', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const PinLoginPage(),
+        status: const AuthPinRequired(member: member),
+        pinFailures: [
+          const WrongPin(),
+          const WrongPin(retryAfter: Duration(seconds: 30)),
+        ],
+      );
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
+
+      await _tapDigits(tester, '111111');
+      expect(find.text('Code incorrect'), findsOneWidget);
+
+      await _tapDigits(tester, '111111');
+      expect(find.text('Trop d’essais'), findsOneWidget);
+      expect(find.textContaining('Réessayer dans 0:'), findsOneWidget);
+    });
+
+    for (final (failure, title) in [
+      (const PinBlocked(), 'Code bloqué'),
+      (const PinNeedsNetwork(), 'Connexion internet requise pour ce profil'),
+    ]) {
+      testWidgets('PIN à 6 chiffres : $title', (tester) async {
+        await _pump(
+          tester,
+          const PinLoginPage(),
+          status: const AuthPinRequired(member: member),
+          pinFailures: [failure],
+        );
+
+        await _tapDigits(tester, '111111');
+
+        expect(find.text(title), findsOneWidget);
+      });
+    }
 
     testWidgets('code PIN oublié : mot de passe vérifié, sinon refusé', (
       tester,

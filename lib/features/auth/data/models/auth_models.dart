@@ -68,6 +68,75 @@ sealed class TokenResponseDto with _$TokenResponseDto {
       _$TokenResponseDtoFromJson(json);
 }
 
+/// Membre de la boutique (`GET /members/me`, `member` d'un jeton
+/// d'opérateur).
+@freezed
+sealed class MemberDto with _$MemberDto {
+  /// Crée un MemberDto.
+  const factory MemberDto({
+    required String id,
+    @JsonKey(name: 'display_name') required String displayName,
+    required String role,
+    @JsonKey(name: 'credential_version') required int credentialVersion,
+    @JsonKey(name: 'pin_set') required bool pinSet,
+    // Absente du cache d'une 8.2 : vide (le propriétaire a tout de toute façon).
+    @Default(<String>[]) List<String> permissions,
+  }) = _MemberDto;
+
+  factory MemberDto.fromJson(Map<String, dynamic> json) =>
+      _$MemberDtoFromJson(json);
+}
+
+/// Jeton d'opérateur : PIN vérifié par le serveur, session de 12 h.
+@freezed
+sealed class OperatorTokenDto with _$OperatorTokenDto {
+  /// Crée un OperatorTokenDto.
+  const factory OperatorTokenDto({
+    @JsonKey(name: 'access_token') required String accessToken,
+    required MemberDto member,
+  }) = _OperatorTokenDto;
+
+  factory OperatorTokenDto.fromJson(Map<String, dynamic> json) =>
+      _$OperatorTokenDtoFromJson(json);
+}
+
+/// `POST /auth/operator`.
+@freezed
+sealed class OperatorLoginRequestDto with _$OperatorLoginRequestDto {
+  /// Crée un OperatorLoginRequestDto.
+  const factory OperatorLoginRequestDto({
+    @JsonKey(name: 'member_id') required String memberId,
+    required String pin,
+  }) = _OperatorLoginRequestDto;
+
+  factory OperatorLoginRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$OperatorLoginRequestDtoFromJson(json);
+}
+
+/// `POST /members/me/pin/initialize`.
+@freezed
+sealed class PinInitializeRequestDto with _$PinInitializeRequestDto {
+  /// Crée un PinInitializeRequestDto.
+  const factory PinInitializeRequestDto({required String pin}) =
+      _PinInitializeRequestDto;
+
+  factory PinInitializeRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$PinInitializeRequestDtoFromJson(json);
+}
+
+/// `PUT /members/me/pin` (avec le PIN actuel, ou sans + step-up).
+@freezed
+sealed class PinChangeRequestDto with _$PinChangeRequestDto {
+  /// Crée un PinChangeRequestDto.
+  const factory PinChangeRequestDto({
+    @JsonKey(name: 'new_pin') required String newPin,
+    @JsonKey(name: 'current_pin', includeIfNull: false) String? currentPin,
+  }) = _PinChangeRequestDto;
+
+  factory PinChangeRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$PinChangeRequestDtoFromJson(json);
+}
+
 /// Payload de requête pour une demande de réinitialisation du mot de passe.
 @freezed
 sealed class ForgotPasswordRequestDto with _$ForgotPasswordRequestDto {

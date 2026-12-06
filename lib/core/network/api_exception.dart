@@ -86,6 +86,106 @@ class StepUpRequiredException extends ApiException {
   static const errorCode = 'STEP_UP_REQUIRED';
 }
 
+/// 401 OPERATOR_SESSION_EXPIRED — la session d'opérateur a pris fin (12 h
+/// dépassées, PIN changé ou réinitialisé, membre désactivé) : PIN redemandé,
+/// aucun renouvellement.
+class OperatorSessionExpiredException extends UnauthorizedException {
+  /// Crée une OperatorSessionExpiredException.
+  OperatorSessionExpiredException({required super.detail})
+    : super(code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'OPERATOR_SESSION_EXPIRED';
+}
+
+/// 403 PIN_INVALID — PIN faux. [retryAfter] : attente imposée par le barème
+/// à partir de cet échec (5e échec et suivants), sinon null. Jamais réessayé
+/// automatiquement (un 403, pas un 401).
+class PinInvalidException extends ApiException {
+  /// Crée une PinInvalidException.
+  PinInvalidException({required super.detail, this.retryAfter})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'PIN_INVALID';
+
+  /// Attente avant le prochain essai, ou null.
+  final Duration? retryAfter;
+}
+
+/// 429 PIN_LOCKED — attente du barème en cours.
+class PinWaitException extends ApiException {
+  /// Crée une PinWaitException.
+  PinWaitException({required super.detail, required this.retryAfter})
+    : super(statusCode: 429, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'PIN_LOCKED';
+
+  /// Attente restante.
+  final Duration retryAfter;
+}
+
+/// 403 PIN_BLOCKED — 10 échecs : le PIN doit être réinitialisé (propriétaire :
+/// mot de passe puis nouveau PIN).
+class PinBlockedException extends ApiException {
+  /// Crée une PinBlockedException.
+  PinBlockedException({required super.detail})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'PIN_BLOCKED';
+}
+
+/// 403 PIN_NOT_SET — le membre n'a pas de PIN serveur (propriétaire :
+/// migration ; employé : activation).
+class PinNotSetException extends ApiException {
+  /// Crée une PinNotSetException.
+  PinNotSetException({required super.detail})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'PIN_NOT_SET';
+}
+
+/// 422 PIN_TOO_WEAK — PIN prévisible. [reason] : `details.reason` du serveur
+/// (`repeated`, `sequence`, `pattern`, `common`, `predictable_date`).
+class PinTooWeakException extends ApiException {
+  /// Crée une PinTooWeakException.
+  PinTooWeakException({required super.detail, this.reason})
+    : super(statusCode: 422, code: errorCode, field: 'pin');
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'PIN_TOO_WEAK';
+
+  /// Motif du refus, ou null.
+  final String? reason;
+}
+
+/// 403 PERMISSION_DENIED — le rôle du membre n'accorde pas cette action.
+/// Le rôle a pu changer : le profil est relu ; ni déconnexion ni
+/// renouvellement du jeton.
+class PermissionDeniedException extends ApiException {
+  /// Crée une PermissionDeniedException.
+  PermissionDeniedException({required super.detail})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'PERMISSION_DENIED';
+}
+
+/// 403 OPERATOR_SESSION_REQUIRED — boutique avec des employés actifs et
+/// requête faite avec le jeton de l'appareil seul : PIN redemandé, jamais de
+/// déconnexion.
+class OperatorSessionRequiredException extends ApiException {
+  /// Crée une OperatorSessionRequiredException.
+  OperatorSessionRequiredException({required super.detail})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'OPERATOR_SESSION_REQUIRED';
+}
+
 /// 409 Conflict — conflit de synchro ou violation de contrainte d'unicité.
 /// Étend ApiException pour conserver le statut HTTP et le code d'erreur.
 class ConflictException extends ApiException {
@@ -150,6 +250,8 @@ NetworkException parseException(DioException e) {
     field: field,
     supportContact: supportContact,
     supportWhatsApp: supportWhatsApp,
+    retryAfter: retryAfter,
+    reason: reason,
   ) = _parseBody(
     // Un proxy (Render en veille, 502) peut renvoyer du HTML : corps ignoré.
     switch (e.response!.data) {
@@ -171,6 +273,33 @@ NetworkException parseException(DioException e) {
   }
   if (statusCode == 401 && code == DeviceRevokedException.errorCode) {
     return DeviceRevokedException(detail: detail);
+  }
+  if (statusCode == 401 && code == OperatorSessionExpiredException.errorCode) {
+    return OperatorSessionExpiredException(detail: detail);
+  }
+  if (statusCode == 403 && code == PinInvalidException.errorCode) {
+    return PinInvalidException(detail: detail, retryAfter: retryAfter);
+  }
+  if (statusCode == 429 && code == PinWaitException.errorCode) {
+    return PinWaitException(
+      detail: detail,
+      retryAfter: retryAfter ?? const Duration(seconds: 30),
+    );
+  }
+  if (statusCode == 403 && code == PinBlockedException.errorCode) {
+    return PinBlockedException(detail: detail);
+  }
+  if (statusCode == 403 && code == PinNotSetException.errorCode) {
+    return PinNotSetException(detail: detail);
+  }
+  if (statusCode == 403 && code == PermissionDeniedException.errorCode) {
+    return PermissionDeniedException(detail: detail);
+  }
+  if (statusCode == 403 && code == OperatorSessionRequiredException.errorCode) {
+    return OperatorSessionRequiredException(detail: detail);
+  }
+  if (statusCode == 422 && code == PinTooWeakException.errorCode) {
+    return PinTooWeakException(detail: detail, reason: reason);
   }
   if (statusCode == 401) {
     return UnauthorizedException(code: code, detail: detail, field: field);
@@ -194,6 +323,8 @@ NetworkException parseException(DioException e) {
   String? field,
   String? supportContact,
   String? supportWhatsApp,
+  Duration? retryAfter,
+  String? reason,
 })
 _parseBody(Map<String, dynamic>? data) {
   if (data == null) {
@@ -203,6 +334,8 @@ _parseBody(Map<String, dynamic>? data) {
       field: null,
       supportContact: null,
       supportWhatsApp: null,
+      retryAfter: null,
+      reason: null,
     );
   }
 
@@ -219,15 +352,20 @@ _parseBody(Map<String, dynamic>? data) {
   final details = data['details'];
   String? detailValue(String key) {
     if (details is! Map<String, dynamic>) return null;
-    final value = (details[key] as String?)?.trim();
-    return value == null || value.isEmpty ? null : value;
+    final value = details[key];
+    // Le serveur envoie ses détails en texte ; un nombre est toléré.
+    final text = (value is num ? value.toString() : value as String?)?.trim();
+    return text == null || text.isEmpty ? null : text;
   }
 
+  final retrySeconds = int.tryParse(detailValue('retry_after_seconds') ?? '');
   return (
     code: code,
     detail: detail,
     field: field,
     supportContact: detailValue('support_contact'),
     supportWhatsApp: detailValue('support_whatsapp'),
+    retryAfter: retrySeconds == null ? null : Duration(seconds: retrySeconds),
+    reason: detailValue('reason'),
   );
 }

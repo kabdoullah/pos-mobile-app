@@ -285,7 +285,7 @@ final class SessionRefresherProvider
   }
 }
 
-String _$sessionRefresherHash() => r'719b91ebdfc3fbec66c48660d6f2dad9ba46eb90';
+String _$sessionRefresherHash() => r'67525161daf57883cb2b66f4c98e42372610d6e1';
 
 /// Fournit une instance Dio configurée avec auth JWT, rafraîchissement et
 /// gestion des erreurs.

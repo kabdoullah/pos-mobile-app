@@ -8,18 +8,20 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/pin_failure.dart';
+import '../../domain/usecases/pin_policy.dart';
 import '../../providers/store_provider.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/forgot_pin_sheet.dart';
 import '../widgets/pin_numpad.dart';
 
-/// Écran de déverrouillage quotidien par PIN, pavé numérique personnalisé.
+/// Écran de déverrouillage par PIN, pavé numérique personnalisé.
 ///
-/// Optimisé pour aller vite à la caisse : la vérification part dès le 4e
-/// chiffre. Affiche les tentatives restantes, prévient avant la dernière, puis
-/// un compte à rebours pendant le blocage (`AppConfig.maxPinAttempts` échecs →
-/// `AppConfig.pinLockoutMinutes` min, voir [Auth.verifyPin]).
+/// Optimisé pour aller vite à la caisse : la vérification part dès le
+/// dernier chiffre. PIN du membre à 6 chiffres (barème : compte à rebours à
+/// partir du 5e échec, blocage au 10e), ou ancien PIN local à 4 chiffres
+/// tant que le propriétaire n'a pas choisi le nouveau (tentatives restantes,
+/// puis `AppConfig.pinLockoutMinutes` min). Voir [Auth.verifyPin].
 class PinLoginPage extends ConsumerStatefulWidget {
   /// Crée une page de connexion par PIN.
   const PinLoginPage({super.key});
@@ -31,6 +33,12 @@ class PinLoginPage extends ConsumerStatefulWidget {
 class _PinLoginPageState extends ConsumerState<PinLoginPage>
     with SingleTickerProviderStateMixin {
   String _pin = '';
+
+  /// Longueur du PIN demandé : 4 pour l'ancien PIN, sinon 6. Mémorisée :
+  /// l'état d'auth passe par le chargement et l'erreur pendant la saisie.
+  int _length = memberPinLength;
+
+  bool get _legacy => _length != memberPinLength;
 
   /// Fin du blocage en cours ; null si le PIN n'est pas bloqué.
   DateTime? _lockedUntil;
@@ -101,9 +109,9 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
   }
 
   void _onDigit(String digit) {
-    if (_pin.length >= 4) return;
+    if (_pin.length >= _length) return;
     setState(() => _pin += digit);
-    if (_pin.length == 4) unawaited(_verifyPin());
+    if (_pin.length == _length) unawaited(_verifyPin());
   }
 
   void _onBackspace() {
@@ -127,13 +135,21 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
   (String?, String?) _message(AsyncValue<AuthStatus> authValue) {
     final lockedUntil = _lockedUntil;
     if (lockedUntil != null) {
-      final remaining = lockedUntil.difference(DateTime.now());
-      return (
-        'PIN temporairement bloqué',
-        'Pour protéger la caisse, le PIN est bloqué '
-            '${AppConfig.pinLockoutMinutes} minutes. Votre panier en cours est '
-            'conservé. Réessayer dans ${_formatRemaining(remaining)}.',
+      final remaining = _formatRemaining(
+        lockedUntil.difference(DateTime.now()),
       );
+      return _legacy
+          ? (
+              'PIN temporairement bloqué',
+              'Pour protéger la caisse, le PIN est bloqué '
+                  '${AppConfig.pinLockoutMinutes} minutes. Votre panier en '
+                  'cours est conservé. Réessayer dans $remaining.',
+            )
+          : (
+              'Trop d’essais',
+              'Pour protéger la caisse, patientez avant de réessayer. Votre '
+                  'panier en cours est conservé. Réessayer dans $remaining.',
+            );
     }
     if (authValue.isLoading) return (null, 'Vérification…');
     return switch (authValue.error) {
@@ -141,9 +157,19 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
         'Dernière tentative',
         'Avant un blocage de ${AppConfig.pinLockoutMinutes} minutes.',
       ),
-      WrongPin(:final remainingAttempts) => (
+      WrongPin(remainingAttempts: final int remainingAttempts) => (
         'PIN incorrect',
         'Il vous reste $remainingAttempts tentatives.',
+      ),
+      WrongPin() => ('Code incorrect', null),
+      PinBlocked() => (
+        'Code bloqué',
+        'Touchez « Code PIN oublié ? » et confirmez avec votre mot de passe '
+            'pour choisir un nouveau code.',
+      ),
+      PinNeedsNetwork() => (
+        'Connexion internet requise pour ce profil',
+        'Ce code n’a pas encore été vérifié sur ce téléphone.',
       ),
       // Blocage terminé : on peut réessayer.
       PinLocked() => (null, null),
@@ -155,6 +181,9 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
   @override
   Widget build(BuildContext context) {
     final authValue = ref.watch(authProvider);
+    if (authValue.value case AuthPinRequired(:final legacyPin)) {
+      _length = legacyPin ? 4 : memberPinLength;
+    }
     final isLoading = authValue.isLoading;
     final cs = Theme.of(context).colorScheme;
     final storeName =
@@ -166,7 +195,14 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
       if (error == null) return;
       setState(() => _pin = '');
       unawaited(_shakeController.forward(from: 0));
-      if (error is PinLocked) _startLockout(error.until);
+      switch (error) {
+        case PinLocked(:final until):
+          _startLockout(until);
+        case WrongPin(:final Duration retryAfter):
+          _startLockout(DateTime.now().add(retryAfter));
+        default:
+          break;
+      }
     });
 
     final (title, detail) = _message(authValue);
@@ -204,6 +240,7 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
               position: _shakeAnimation,
               child: PinDots(
                 filledCount: _pin.length,
+                length: _length,
                 isError:
                     isLocked || (authValue.hasError && !authValue.isLoading),
               ),

@@ -11,6 +11,8 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/subscription.dart';
 import '../providers/subscription_providers.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Vrai si [feature] est accessible ; sinon explique la formule nécessaire
 /// et propose la page des abonnements (ADR-0017).
@@ -43,6 +45,9 @@ class UpgradeSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
+    final canSubscribe = ref
+        .watch(permissionsProvider)
+        .can(AppPermission.subscriptionManage);
     final offer = ref
         .watch(subscriptionCatalogProvider)
         .value
@@ -75,17 +80,20 @@ class UpgradeSheet extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: 'Voir les formules',
-              onPressed: () {
-                Navigator.of(context).pop();
-                unawaited(context.push(Routes.subscription));
-              },
-            ),
-            const SizedBox(height: AppSpacing.sm),
+            // Changer de formule : réservé à qui gère l'abonnement.
+            if (canSubscribe) ...[
+              PrimaryButton(
+                label: 'Voir les formules',
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  unawaited(context.push(Routes.subscription));
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Plus tard'),
+              child: Text(canSubscribe ? 'Plus tard' : 'Fermer'),
             ),
           ],
         ),
