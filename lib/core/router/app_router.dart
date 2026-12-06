@@ -14,7 +14,10 @@ import '../../features/auth/presentation/pages/store_setup_page.dart';
 import '../../features/auth/presentation/pages/store_suspended_page.dart';
 import '../../features/onboarding/presentation/pages/tutorial_page.dart';
 import '../../features/onboarding/presentation/pages/welcome_page.dart';
+import '../../features/auth/domain/entities/permission.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/auth/presentation/providers/permissions_provider.dart';
+import '../../features/auth/presentation/widgets/require_permission.dart';
 import '../../features/cash_register/presentation/pages/cash_register_page.dart';
 import '../../features/cash_register/presentation/pages/cash_session_detail_page.dart';
 import '../../features/cash_register/presentation/pages/cash_session_history_page.dart';
@@ -220,6 +223,39 @@ String? authRedirect(AsyncValue<AuthStatus> auth, String? location) {
   return target != null && target != location ? target : null;
 }
 
+/// Permission exigée par chaque page protégée (phase 5 du backend). Les
+/// onglets n'y figurent pas : ils restent visibles et affichent
+/// `NoAccessView`. Un nouvel écran protégé s'ajoute ici **et** son point
+/// d'entrée est masqué (`RequirePermission`).
+const _routePermissions = <String, AppPermission>{
+  Routes.productNew: AppPermission.catalogEdit,
+  Routes.productEdit: AppPermission.catalogEdit,
+  Routes.categories: AppPermission.catalogEdit,
+  Routes.productImport: AppPermission.catalogEdit,
+  Routes.productDetail: AppPermission.catalogView,
+  Routes.stockMovements: AppPermission.catalogView,
+  Routes.productStockHistory: AppPermission.catalogView,
+  Routes.barcodeScanner: AppPermission.catalogView,
+  Routes.saleCheckout: AppPermission.salesCreate,
+  Routes.saleScanner: AppPermission.salesCreate,
+  Routes.saleDetail: AppPermission.salesViewAll,
+  Routes.saleReturn: AppPermission.returnsCreate,
+  Routes.cashHistory: AppPermission.cashView,
+  Routes.cashSessionDetail: AppPermission.cashView,
+  Routes.cashClose: AppPermission.cashClose,
+  Routes.subscription: AppPermission.subscriptionManage,
+  Routes.subscriptionPayment: AppPermission.subscriptionManage,
+  Routes.devices: AppPermission.devicesRevoke,
+};
+
+/// Garde des pages protégées : sans la permission de la page [location]
+/// (motif de la route, ex. `/catalog/:id/edit`), retour à l'accueil. Le
+/// serveur refuse de toute façon l'action.
+String? permissionRedirect(String? location, OperatorPermissions permissions) {
+  final required = _routePermissions[location];
+  return required == null || permissions.can(required) ? null : Routes.home;
+}
+
 /// Configuration racine du routeur.
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
@@ -238,7 +274,8 @@ GoRouter appRouter(Ref ref) {
     navigatorKey: _rootNavigatorKey,
     initialLocation: Routes.splash,
     redirect: (BuildContext context, GoRouterState state) =>
-        authRedirect(ref.read(authProvider), state.fullPath),
+        authRedirect(ref.read(authProvider), state.fullPath) ??
+        permissionRedirect(state.fullPath, ref.read(permissionsProvider)),
     routes: [
       GoRoute(
         path: Routes.splash,
@@ -322,7 +359,11 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.newSale,
-                builder: (context, state) => const NewSalePage(),
+                builder: (context, state) => const RequirePermission(
+                  permission: AppPermission.salesCreate,
+                  fallback: NoAccessView(),
+                  child: NewSalePage(),
+                ),
               ),
             ],
           ),
@@ -331,7 +372,11 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.inventory,
-                builder: (context, state) => const StockOverviewPage(),
+                builder: (context, state) => const RequirePermission(
+                  permission: AppPermission.catalogView,
+                  fallback: NoAccessView(),
+                  child: StockOverviewPage(),
+                ),
               ),
             ],
           ),
@@ -340,7 +385,11 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: Routes.salesHistory,
-                builder: (context, state) => const SalesHistoryPage(),
+                builder: (context, state) => const RequirePermission(
+                  permission: AppPermission.salesViewAll,
+                  fallback: NoAccessView(),
+                  child: SalesHistoryPage(),
+                ),
               ),
             ],
           ),

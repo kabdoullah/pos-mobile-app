@@ -34,7 +34,7 @@ class ProductBrowser extends StatelessWidget {
     required this.onDecrease,
     required this.onEditQuantity,
     required this.onRetry,
-    required this.onAddProduct,
+    this.onAddProduct,
     this.categoryId,
     this.cartQuantities = const {},
     this.layout = SaleCatalogLayout.list,
@@ -60,7 +60,7 @@ class ProductBrowser extends StatelessWidget {
   final VoidCallback onRetry;
 
   /// Ouvre le formulaire de création de produit (catalogue vide).
-  final VoidCallback onAddProduct;
+  final VoidCallback? onAddProduct;
 
   /// Catégorie filtrée ; `null` = tous les produits.
   final String? categoryId;
@@ -80,10 +80,11 @@ class ProductBrowser extends StatelessWidget {
           child: EmptyState(
             graphic: const PackageIcon(size: 32),
             title: 'Aucun produit pour l’instant',
-            message:
-                'Ajoutez vos produits une fois ; ensuite, un toucher suffit '
-                'pour vendre.',
-            actionLabel: 'Créer un produit',
+            message: onAddProduct == null
+                ? 'Le catalogue de la boutique est vide.'
+                : 'Ajoutez vos produits une fois ; ensuite, un toucher suffit '
+                      'pour vendre.',
+            actionLabel: onAddProduct == null ? null : 'Créer un produit',
             onAction: onAddProduct,
           ),
         );

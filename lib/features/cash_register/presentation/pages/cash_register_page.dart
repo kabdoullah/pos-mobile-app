@@ -20,6 +20,8 @@ import '../widgets/cash_summary_card.dart';
 import 'open_cash_session_page.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Nombre de mouvements affichés sur l'écran de la caisse active.
 const _recentMovementCount = 10;
@@ -40,20 +42,22 @@ class CashRegisterPage extends ConsumerWidget {
         leading: const BackButton(),
         title: const Text('Ma caisse'),
         actions: [
-          TextButton(
-            onPressed: () async {
-              if (await requireFeature(
-                    context,
-                    ref,
-                    PlanFeature.cashMovements,
-                  ) &&
-                  context.mounted) {
-                await context.push(Routes.cashHistory);
-              }
-            },
-            child: const Text('Historique'),
-          ),
-          const SizedBox(width: AppSpacing.xs),
+          if (ref.watch(permissionsProvider).can(AppPermission.cashView)) ...[
+            TextButton(
+              onPressed: () async {
+                if (await requireFeature(
+                      context,
+                      ref,
+                      PlanFeature.cashMovements,
+                    ) &&
+                    context.mounted) {
+                  await context.push(Routes.cashHistory);
+                }
+              },
+              child: const Text('Historique'),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+          ],
         ],
       ),
       body: Column(
@@ -220,6 +224,10 @@ class _ActionsBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
+    final permissions = ref.watch(permissionsProvider);
+    final canMove = permissions.can(AppPermission.cashMovement);
+    final canClose = permissions.can(AppPermission.cashClose);
+    if (!canMove && !canClose) return const SizedBox.shrink();
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
@@ -236,54 +244,56 @@ class _ActionsBar extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: 'Entrée',
-                      icon: Icons.south,
-                      onPressed: () async {
-                        if (await requireFeature(
+              if (canMove)
+                Row(
+                  children: [
+                    Expanded(
+                      child: SecondaryButton(
+                        label: 'Entrée',
+                        icon: Icons.south,
+                        onPressed: () async {
+                          if (await requireFeature(
+                                context,
+                                ref,
+                                PlanFeature.cashMovements,
+                              ) &&
+                              context.mounted) {
+                            await showCashMovementSheet(
                               context,
-                              ref,
-                              PlanFeature.cashMovements,
-                            ) &&
-                            context.mounted) {
-                          await showCashMovementSheet(
-                            context,
-                            CashMovementType.cashIn,
-                          );
-                        }
-                      },
+                              CashMovementType.cashIn,
+                            );
+                          }
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: SecondaryButton(
-                      label: 'Sortie',
-                      icon: Icons.north,
-                      onPressed: () async {
-                        if (await requireFeature(
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: SecondaryButton(
+                        label: 'Sortie',
+                        icon: Icons.north,
+                        onPressed: () async {
+                          if (await requireFeature(
+                                context,
+                                ref,
+                                PlanFeature.cashMovements,
+                              ) &&
+                              context.mounted) {
+                            await showCashMovementSheet(
                               context,
-                              ref,
-                              PlanFeature.cashMovements,
-                            ) &&
-                            context.mounted) {
-                          await showCashMovementSheet(
-                            context,
-                            CashMovementType.cashOut,
-                          );
-                        }
-                      },
+                              CashMovementType.cashOut,
+                            );
+                          }
+                        },
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              PrimaryButton(
-                label: 'Clôturer la caisse',
-                onPressed: () => context.push(Routes.cashClose),
-              ),
+                  ],
+                ),
+              if (canMove && canClose) const SizedBox(height: AppSpacing.sm),
+              if (canClose)
+                PrimaryButton(
+                  label: 'Clôturer la caisse',
+                  onPressed: () => context.push(Routes.cashClose),
+                ),
             ],
           ),
         ),

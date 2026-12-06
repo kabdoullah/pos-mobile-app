@@ -14,6 +14,8 @@ import '../../domain/entities/sale_return.dart';
 import '../providers/returns_providers.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Section « Retours » du détail d'une vente : retours déjà enregistrés et
 /// action « Retourner des articles » quand il reste une quantité retournable.
@@ -31,7 +33,10 @@ class SaleReturnsSection extends ConsumerWidget {
     if (lines == null || lines.isEmpty) return const SizedBox.shrink();
 
     final isSynced = sale.receiptNumber > 0;
-    final canReturn = isSynced && lines.any((l) => l.returnableQuantity > 0);
+    final canReturn =
+        isSynced &&
+        lines.any((l) => l.returnableQuantity > 0) &&
+        ref.watch(permissionsProvider).can(AppPermission.returnsCreate);
     final names = {for (final l in lines) l.saleItemId: l.productName};
 
     return Column(

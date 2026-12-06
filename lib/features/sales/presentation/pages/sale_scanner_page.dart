@@ -20,6 +20,8 @@ import '../providers/cart_provider.dart';
 import '../providers/scan_provider.dart';
 import '../widgets/sale_scanner_panel.dart';
 import '../widgets/sale_toast.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Sortie du scanner vers l'écran Vendre.
 enum SaleScannerExit {
@@ -110,14 +112,19 @@ class _SaleScannerPageState extends ConsumerState<SaleScannerPage> {
         unawaited(HapticFeedback.heavyImpact());
         _showStockExceeded(outcome.product);
       case ScanResult.notFound:
+        final canCreate = ref
+            .read(permissionsProvider)
+            .can(AppPermission.catalogEdit);
         _showToast(
           SaleToastData(
             message: 'Code $code introuvable',
             kind: SaleToastKind.info,
-            actionLabel: 'Créer',
-            onAction: () => _withCameraPaused(
-              () => context.push(Routes.productNew, extra: code),
-            ),
+            actionLabel: canCreate ? 'Créer' : null,
+            onAction: canCreate
+                ? () => _withCameraPaused(
+                    () => context.push(Routes.productNew, extra: code),
+                  )
+                : null,
           ),
           duration: const Duration(seconds: 5),
         );

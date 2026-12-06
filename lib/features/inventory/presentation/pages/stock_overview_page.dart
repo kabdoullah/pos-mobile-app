@@ -15,6 +15,8 @@ import '../providers/inventory_providers.dart';
 import '../widgets/stock_adjustment_sheet.dart';
 import '../widgets/stock_product_tile.dart';
 import '../widgets/stock_summary_header.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Onglet Stock : point d'entrée de la gestion des produits et de
 /// l'inventaire — synthèse, recherche/scan, filtres et liste des produits.
@@ -103,7 +105,11 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
     // Bouton plein unique de l'écran, à portée de pouce. Absent quand la
     // liste est vide (l'état vide porte déjà l'action) et pendant la saisie
     // (il masquerait les résultats au-dessus du clavier).
+    final canEdit = ref
+        .watch(permissionsProvider)
+        .can(AppPermission.catalogEdit);
     final showAddButton =
+        canEdit &&
         (productsAsync.value?.isNotEmpty ?? false) &&
         MediaQuery.viewInsetsOf(context).bottom == 0;
 
@@ -115,19 +121,21 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
           PopupMenuButton<String>(
             tooltip: "Plus d'options",
             onSelected: (route) => context.push(route),
-            itemBuilder: (context) => const [
-              PopupMenuItem(
+            itemBuilder: (context) => [
+              const PopupMenuItem(
                 value: Routes.stockMovements,
                 child: Text('Mouvements de stock'),
               ),
-              PopupMenuItem(
-                value: Routes.categories,
-                child: Text('Catégories'),
-              ),
-              PopupMenuItem(
-                value: Routes.productImport,
-                child: Text('Importer des produits'),
-              ),
+              if (canEdit) ...const [
+                PopupMenuItem(
+                  value: Routes.categories,
+                  child: Text('Catégories'),
+                ),
+                PopupMenuItem(
+                  value: Routes.productImport,
+                  child: Text('Importer des produits'),
+                ),
+              ],
             ],
           ),
         ],
@@ -153,9 +161,11 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
             return EmptyState(
               graphic: const PackageIcon(size: 32),
               title: 'Aucun produit',
-              message: 'Ajoutez votre premier produit.',
-              actionLabel: 'Ajouter un produit',
-              onAction: () => context.push(Routes.productNew),
+              message: canEdit
+                  ? 'Ajoutez votre premier produit.'
+                  : 'Le catalogue de la boutique est vide.',
+              actionLabel: canEdit ? 'Ajouter un produit' : null,
+              onAction: canEdit ? () => context.push(Routes.productNew) : null,
             );
           }
           return _StockList(

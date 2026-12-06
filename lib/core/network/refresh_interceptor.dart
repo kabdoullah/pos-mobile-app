@@ -18,6 +18,10 @@ enum SessionEndReason {
   /// Fin de la session d'opérateur (12 h, PIN changé, membre désactivé) :
   /// jeton d'opérateur oublié, session de l'appareil gardée, PIN redemandé.
   operatorEnded,
+
+  /// `403 PERMISSION_DENIED` : la session continue, mais le rôle du membre a
+  /// pu changer ; son profil (et ses permissions) est relu.
+  permissionsChanged,
 }
 
 /// Gère les réponses 401 : renouvelle la session (via [SessionRefresher],

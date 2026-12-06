@@ -77,6 +77,11 @@ _MemberDto _$MemberDtoFromJson(Map<String, dynamic> json) => _MemberDto(
   role: json['role'] as String,
   credentialVersion: (json['credential_version'] as num).toInt(),
   pinSet: json['pin_set'] as bool,
+  permissions:
+      (json['permissions'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
 );
 
 Map<String, dynamic> _$MemberDtoToJson(_MemberDto instance) =>
@@ -86,6 +91,7 @@ Map<String, dynamic> _$MemberDtoToJson(_MemberDto instance) =>
       'role': instance.role,
       'credential_version': instance.credentialVersion,
       'pin_set': instance.pinSet,
+      'permissions': instance.permissions,
     };
 
 _OperatorTokenDto _$OperatorTokenDtoFromJson(Map<String, dynamic> json) =>

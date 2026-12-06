@@ -1094,7 +1094,7 @@ as String?,
 /// @nodoc
 mixin _$MemberDto {
 
- String get id;@JsonKey(name: 'display_name') String get displayName; String get role;@JsonKey(name: 'credential_version') int get credentialVersion;@JsonKey(name: 'pin_set') bool get pinSet;
+ String get id;@JsonKey(name: 'display_name') String get displayName; String get role;@JsonKey(name: 'credential_version') int get credentialVersion;@JsonKey(name: 'pin_set') bool get pinSet; List<String> get permissions;
 /// Create a copy of MemberDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1107,16 +1107,16 @@ $MemberDtoCopyWith<MemberDto> get copyWith => _$MemberDtoCopyWithImpl<MemberDto>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberDto&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.credentialVersion, credentialVersion) || other.credentialVersion == credentialVersion)&&(identical(other.pinSet, pinSet) || other.pinSet == pinSet));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberDto&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.credentialVersion, credentialVersion) || other.credentialVersion == credentialVersion)&&(identical(other.pinSet, pinSet) || other.pinSet == pinSet)&&const DeepCollectionEquality().equals(other.permissions, permissions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,role,credentialVersion,pinSet);
+int get hashCode => Object.hash(runtimeType,id,displayName,role,credentialVersion,pinSet,const DeepCollectionEquality().hash(permissions));
 
 @override
 String toString() {
-  return 'MemberDto(id: $id, displayName: $displayName, role: $role, credentialVersion: $credentialVersion, pinSet: $pinSet)';
+  return 'MemberDto(id: $id, displayName: $displayName, role: $role, credentialVersion: $credentialVersion, pinSet: $pinSet, permissions: $permissions)';
 }
 
 
@@ -1127,7 +1127,7 @@ abstract mixin class $MemberDtoCopyWith<$Res>  {
   factory $MemberDtoCopyWith(MemberDto value, $Res Function(MemberDto) _then) = _$MemberDtoCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'display_name') String displayName, String role,@JsonKey(name: 'credential_version') int credentialVersion,@JsonKey(name: 'pin_set') bool pinSet
+ String id,@JsonKey(name: 'display_name') String displayName, String role,@JsonKey(name: 'credential_version') int credentialVersion,@JsonKey(name: 'pin_set') bool pinSet, List<String> permissions
 });
 
 
@@ -1144,14 +1144,15 @@ class _$MemberDtoCopyWithImpl<$Res>
 
 /// Create a copy of MemberDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? credentialVersion = null,Object? pinSet = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? credentialVersion = null,Object? pinSet = null,Object? permissions = null,}) {
   return _then(MemberDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String,credentialVersion: null == credentialVersion ? _self.credentialVersion : credentialVersion // ignore: cast_nullable_to_non_nullable
 as int,pinSet: null == pinSet ? _self.pinSet : pinSet // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,permissions: null == permissions ? _self.permissions : permissions // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -1233,10 +1234,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet,  List<String> permissions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MemberDto() when $default != null:
-return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet);case _:
+return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet,_that.permissions);case _:
   return orElse();
 
 }
@@ -1254,10 +1255,10 @@ return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet,  List<String> permissions)  $default,) {final _that = this;
 switch (_that) {
 case _MemberDto():
-return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet);}
+return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet,_that.permissions);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -1271,10 +1272,10 @@ return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'display_name')  String displayName,  String role, @JsonKey(name: 'credential_version')  int credentialVersion, @JsonKey(name: 'pin_set')  bool pinSet,  List<String> permissions)?  $default,) {final _that = this;
 switch (_that) {
 case _MemberDto() when $default != null:
-return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet);case _:
+return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_that.pinSet,_that.permissions);case _:
   return null;
 
 }
@@ -1286,7 +1287,7 @@ return $default(_that.id,_that.displayName,_that.role,_that.credentialVersion,_t
 @JsonSerializable()
 
 class _MemberDto implements MemberDto {
-  const _MemberDto({required this.id, @JsonKey(name: 'display_name') required this.displayName, required this.role, @JsonKey(name: 'credential_version') required this.credentialVersion, @JsonKey(name: 'pin_set') required this.pinSet});
+  const _MemberDto({required this.id, @JsonKey(name: 'display_name') required this.displayName, required this.role, @JsonKey(name: 'credential_version') required this.credentialVersion, @JsonKey(name: 'pin_set') required this.pinSet,  List<String> permissions = const <String>[]}): _permissions = permissions;
   factory _MemberDto.fromJson(Map<String, dynamic> json) => _$MemberDtoFromJson(json);
 
 @override final  String id;
@@ -1294,6 +1295,13 @@ class _MemberDto implements MemberDto {
 @override final  String role;
 @override@JsonKey(name: 'credential_version') final  int credentialVersion;
 @override@JsonKey(name: 'pin_set') final  bool pinSet;
+ final  List<String> _permissions;
+@override@JsonKey() List<String> get permissions {
+  if (_permissions is EqualUnmodifiableListView) return _permissions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_permissions);
+}
+
 
 /// Create a copy of MemberDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1308,16 +1316,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MemberDto&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.credentialVersion, credentialVersion) || other.credentialVersion == credentialVersion)&&(identical(other.pinSet, pinSet) || other.pinSet == pinSet));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MemberDto&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.role, role) || other.role == role)&&(identical(other.credentialVersion, credentialVersion) || other.credentialVersion == credentialVersion)&&(identical(other.pinSet, pinSet) || other.pinSet == pinSet)&&const DeepCollectionEquality().equals(other._permissions, _permissions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,role,credentialVersion,pinSet);
+int get hashCode => Object.hash(runtimeType,id,displayName,role,credentialVersion,pinSet,const DeepCollectionEquality().hash(_permissions));
 
 @override
 String toString() {
-  return 'MemberDto(id: $id, displayName: $displayName, role: $role, credentialVersion: $credentialVersion, pinSet: $pinSet)';
+  return 'MemberDto(id: $id, displayName: $displayName, role: $role, credentialVersion: $credentialVersion, pinSet: $pinSet, permissions: $permissions)';
 }
 
 
@@ -1328,7 +1336,7 @@ abstract mixin class _$MemberDtoCopyWith<$Res> implements $MemberDtoCopyWith<$Re
   factory _$MemberDtoCopyWith(_MemberDto value, $Res Function(_MemberDto) _then) = __$MemberDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'display_name') String displayName, String role,@JsonKey(name: 'credential_version') int credentialVersion,@JsonKey(name: 'pin_set') bool pinSet
+ String id,@JsonKey(name: 'display_name') String displayName, String role,@JsonKey(name: 'credential_version') int credentialVersion,@JsonKey(name: 'pin_set') bool pinSet, List<String> permissions
 });
 
 
@@ -1345,14 +1353,15 @@ class __$MemberDtoCopyWithImpl<$Res>
 
 /// Create a copy of MemberDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? credentialVersion = null,Object? pinSet = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? role = null,Object? credentialVersion = null,Object? pinSet = null,Object? permissions = null,}) {
   return _then(_MemberDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String,credentialVersion: null == credentialVersion ? _self.credentialVersion : credentialVersion // ignore: cast_nullable_to_non_nullable
 as int,pinSet: null == pinSet ? _self.pinSet : pinSet // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,permissions: null == permissions ? _self._permissions : permissions // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

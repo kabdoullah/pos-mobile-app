@@ -1,0 +1,21 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../domain/entities/permission.dart';
+import 'auth_providers.dart';
+
+part 'permissions_provider.g.dart';
+
+/// Permissions de l'opérateur courant, lues de son profil (dernière liste
+/// connue hors ligne ; le serveur fait autorité).
+///
+/// Propriétaire et ancien jeton sans membre : toutes. Hors session : aucune.
+/// Les écrans consultent ce provider (ou `RequirePermission`) et ne
+/// comparent jamais les rôles eux-mêmes.
+@riverpod
+OperatorPermissions permissions(Ref ref) {
+  return switch (ref.watch(authProvider).value) {
+    AuthAuthenticated(:final member) =>
+      member?.operatorPermissions ?? OperatorPermissions.all,
+    _ => OperatorPermissions.none,
+  };
+}

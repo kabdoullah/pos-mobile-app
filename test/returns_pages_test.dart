@@ -20,6 +20,7 @@ import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'subscription_fixtures.dart';
+import 'permission_fixtures.dart';
 
 /// Évite l'initialisation de la vraie authentification.
 class _NoAuth extends Auth {
@@ -164,6 +165,7 @@ void main() {
       ProviderScope(
         overrides: [
           allFeaturesOverride,
+          allPermissionsOverride,
           authProvider.overrideWith(_NoAuth.new),
           returnsRepositoryProvider.overrideWithValue(repository),
           cashRegisterRepositoryProvider.overrideWithValue(cash),
