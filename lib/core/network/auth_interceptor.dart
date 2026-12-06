@@ -2,6 +2,18 @@ import 'package:dio/dio.dart';
 
 import 'token_storage.dart';
 
+/// Routes appelées sans jeton : aucun en-tête `Authorization` n'y est ajouté
+/// et un 401 n'y déclenche pas de renouvellement.
+const publicApiPaths = {
+  '/api/v1/auth/register',
+  '/api/v1/auth/login',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/reset-password',
+  // Transition d'une session historique : l'ancien refresh est dans le corps.
+  '/api/v1/devices/enroll',
+  '/health',
+};
+
 /// Injecte le token Bearer dans les en-têtes des requêtes vers les endpoints
 /// authentifiés.
 class AuthInterceptor extends Interceptor {
@@ -11,20 +23,12 @@ class AuthInterceptor extends Interceptor {
   /// Gère la récupération sécurisée du token.
   final TokenStorage tokenStorage;
 
-  static const _publicPaths = {
-    '/api/v1/auth/register',
-    '/api/v1/auth/login',
-    '/api/v1/auth/forgot-password',
-    '/api/v1/auth/reset-password',
-    '/health',
-  }; // Routes qui ne nécessitent pas d'authentification
-
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (_isPublicPath(options.path)) {
+    if (publicApiPaths.contains(options.path)) {
       handler.next(options);
       return;
     }
@@ -36,6 +40,4 @@ class AuthInterceptor extends Interceptor {
 
     handler.next(options);
   }
-
-  bool _isPublicPath(String path) => _publicPaths.contains(path);
 }

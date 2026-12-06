@@ -101,10 +101,9 @@ class _PhoneLoginPageState extends ConsumerState<PhoneLoginPage> {
         ? error.toString()
         : null;
     final status = authValue.value;
-    final sessionExpired =
-        !authValue.hasError &&
-        status is AuthUnauthenticated &&
-        status.sessionExpired;
+    final signedOut = !authValue.hasError && status is AuthUnauthenticated
+        ? status
+        : null;
 
     return AuthScaffold(
       header: const AuthBrandBand(),
@@ -120,15 +119,29 @@ class _PhoneLoginPageState extends ConsumerState<PhoneLoginPage> {
             const SizedBox(height: AppSpacing.lg),
             AnimatedSize(
               duration: const Duration(milliseconds: 200),
-              child: switch ((sessionExpired, error, credentialsError)) {
-                (true, _, _) => const Padding(
-                  padding: EdgeInsets.only(bottom: AppSpacing.lg),
-                  child: AuthBanner(
-                    title: 'Votre session a expiré',
-                    message: 'Reconnectez-vous ; votre code PIN est conservé.',
-                    tone: AuthBannerTone.warning,
+              child: switch ((signedOut, error, credentialsError)) {
+                (AuthUnauthenticated(deviceRevoked: true), _, _) =>
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpacing.lg),
+                    child: AuthBanner(
+                      title: 'Appareil retiré de la boutique',
+                      message:
+                          'Le propriétaire doit se reconnecter pour '
+                          'l’utiliser à nouveau. Les ventes en attente '
+                          'partiront après la connexion.',
+                      tone: AuthBannerTone.warning,
+                    ),
                   ),
-                ),
+                (AuthUnauthenticated(sessionExpired: true), _, _) =>
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpacing.lg),
+                    child: AuthBanner(
+                      title: 'Votre session a expiré',
+                      message:
+                          'Reconnectez-vous ; votre code PIN est conservé.',
+                      tone: AuthBannerTone.warning,
+                    ),
+                  ),
                 (_, final Object e, null) => Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                   child: AuthBanner(

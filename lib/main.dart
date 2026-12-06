@@ -14,6 +14,7 @@ import 'core/storage/theme_mode_storage.dart';
 import 'core/config.dart';
 import 'core/network/network_providers.dart';
 import 'core/storage/image_file_cache.dart';
+import 'core/storage/secure_token_storage.dart';
 
 /// Point d'entrée dev — flavor "dev", API staging.
 ///
@@ -56,6 +57,14 @@ void main() {
           apiUrl: 'https://macaisse-staging.duckdns.org',
         );
         await initializeDateFormatting('fr_FR');
+        // Avant toute lecture de session : le Keychain iOS survit à la
+        // désinstallation, ses jetons ne doivent pas être réutilisés.
+        // Un échec ne bloque pas le lancement : retenté au suivant.
+        try {
+          await SecureTokenStorage().forgetPreviousInstallSecrets();
+        } on Object catch (e) {
+          logger.w('[main] Purge du Keychain reportée : ${e.runtimeType}');
+        }
         // Nettoyage en tâche de fond, non bloquant : un échec sera retenté au
         // prochain démarrage.
         unawaited(

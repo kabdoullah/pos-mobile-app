@@ -4,6 +4,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mobile/core/storage/secure_token_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'pin_storage_test.dart' show InMemorySecureStorage;
 
 class MockSecureStorage extends Mock implements FlutterSecureStorage {}
 
@@ -159,4 +164,106 @@ void main() {
       verify(() => mockStorage.delete(key: 'store_id')).called(1);
     });
   });
+
+  group('SecureTokenStorage — appareil enregistré', () {
+    late _RecordingSecureStorage storage;
+
+    setUp(() {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      storage = _RecordingSecureStorage();
+    });
+
+    SecureTokenStorage build({bool isIOS = false}) =>
+        SecureTokenStorage(secureStorage: storage, isIOS: isIOS);
+
+    test('saveDeviceSession : secret écrit en premier, ancien refresh '
+        'oublié', () async {
+      await storage.write(key: 'refresh_token', value: 'legacy');
+      storage.writes.clear();
+
+      await build().saveDeviceSession(
+        accessToken: 'header.e30.sig',
+        deviceId: 'd1',
+        deviceRefresh: 'store.d1.secret',
+      );
+
+      expect(storage.writes.first, 'device_refresh');
+      expect(await build().getDeviceRefresh(), 'store.d1.secret');
+      expect(await build().getAccessToken(), 'header.e30.sig');
+      expect(await build().getRefreshToken(), isNull);
+    });
+
+    test('clearTokens efface aussi le secret d’appareil', () async {
+      await build().saveDeviceSession(
+        accessToken: 'header.e30.sig',
+        deviceId: 'd1',
+        deviceRefresh: 'secret',
+      );
+
+      await build().clearTokens();
+
+      expect(await build().getDeviceRefresh(), isNull);
+      expect(await storage.read(key: 'device_id'), isNull);
+    });
+
+    test('iOS, installation neuve : secrets de l’installation précédente '
+        'effacés', () async {
+      await storage.write(key: 'device_refresh', value: 'old-secret');
+      await storage.write(key: 'access_token', value: 'old-access');
+
+      await build(isIOS: true).forgetPreviousInstallSecrets();
+
+      expect(await storage.read(key: 'device_refresh'), isNull);
+      expect(await storage.read(key: 'access_token'), isNull);
+    });
+
+    test('iOS, mise à jour depuis une version sans marqueur : session '
+        'gardée', () async {
+      await SharedPreferencesAsync().setInt('min_app_build', 14);
+      await storage.write(key: 'refresh_token', value: 'legacy');
+
+      await build(isIOS: true).forgetPreviousInstallSecrets();
+
+      expect(await storage.read(key: 'refresh_token'), 'legacy');
+    });
+
+    test('marqueur posé : plus jamais d’effacement', () async {
+      await build(isIOS: true).forgetPreviousInstallSecrets();
+      await storage.write(key: 'device_refresh', value: 'secret');
+
+      await build(isIOS: true).forgetPreviousInstallSecrets();
+
+      expect(await storage.read(key: 'device_refresh'), 'secret');
+    });
+
+    test('Android : le Keystore ne survit pas, rien à effacer', () async {
+      await storage.write(key: 'device_refresh', value: 'secret');
+
+      await build().forgetPreviousInstallSecrets();
+
+      expect(await storage.read(key: 'device_refresh'), 'secret');
+    });
+  });
+}
+
+/// Stockage en mémoire qui retient l'ordre des écritures.
+class _RecordingSecureStorage extends InMemorySecureStorage {
+  final List<String> writes = [];
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    // ignore: avoid_annotating_with_dynamic
+    iOptions,
+    aOptions,
+    lOptions,
+    webOptions,
+    mOptions,
+    wOptions,
+  }) {
+    writes.add(key);
+    return super.write(key: key, value: value);
+  }
 }

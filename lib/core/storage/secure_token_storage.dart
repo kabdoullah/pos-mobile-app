@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../network/token_storage.dart';
 
@@ -9,8 +11,15 @@ abstract class _TokenStorageKeys {
   /// Access token (JWT de courte durée).
   static const String accessToken = 'access_token';
 
-  /// Refresh token (JWT de longue durée).
+  /// Refresh token historique (JWT de longue durée), avant l'enregistrement
+  /// de l'appareil.
   static const String refreshToken = 'refresh_token';
+
+  /// Secret de renouvellement de l'appareil enregistré (rotatif).
+  static const String deviceRefresh = 'device_refresh';
+
+  /// Identifiant serveur de l'enregistrement de l'appareil.
+  static const String deviceId = 'device_id';
 
   /// ID utilisateur extrait du payload JWT.
   static const String userId = 'user_id';
@@ -35,11 +44,48 @@ abstract class _TokenStorageKeys {
 /// Extrait et enregistre aussi user_id et store_id depuis le payload JWT.
 class SecureTokenStorage implements TokenStorage {
   /// Crée une instance SecureTokenStorage.
-  SecureTokenStorage({FlutterSecureStorage? secureStorage})
-    : _storage = secureStorage ?? const FlutterSecureStorage();
+  SecureTokenStorage({
+    FlutterSecureStorage? secureStorage,
+    SharedPreferencesAsync? prefs,
+    bool? isIOS,
+  }) : _storage = secureStorage ?? const FlutterSecureStorage(iOptions: _ios),
+       _prefs = prefs ?? SharedPreferencesAsync(),
+       _isIOS = isIOS ?? Platform.isIOS;
+
+  /// iOS : lisible en arrière-plan après le premier déverrouillage (le
+  /// renouvellement doit pouvoir y tourner) et jamais copié dans une
+  /// sauvegarde iCloud. Les éléments écrits avant avec l'accessibilité par
+  /// défaut restent lisibles (le plugin les cherche à tous les niveaux).
+  /// Android chiffre déjà en AES-GCM (clé du Keystore) par défaut.
+  static const _ios = IOSOptions(
+    accessibility: KeychainAccessibility.first_unlock_this_device,
+  );
+
+  /// Marqueur d'installation, dans les préférences (effacées à la
+  /// désinstallation, contrairement au Keychain iOS).
+  static const _installMarkerKey = 'installation_seen';
 
   /// Backend de stockage sécurisé sous-jacent.
   final FlutterSecureStorage _storage;
+
+  final SharedPreferencesAsync _prefs;
+
+  final bool _isIOS;
+
+  /// Le Keychain iOS survit à la désinstallation : sur une installation
+  /// neuve, efface les jetons et le secret d'appareil laissés par la
+  /// précédente, pour ne jamais les réutiliser. À appeler au lancement,
+  /// avant toute lecture de session.
+  ///
+  /// Une mise à jour depuis une version sans marqueur garde sa session : ses
+  /// préférences ne sont pas vides (abonnement, profil, version minimale),
+  /// alors que celles d'une installation neuve le sont.
+  Future<void> forgetPreviousInstallSecrets() async {
+    if (await _prefs.getBool(_installMarkerKey) ?? false) return;
+    final isFreshInstall = (await _prefs.getKeys()).isEmpty;
+    if (_isIOS && isFreshInstall) await clearTokens();
+    await _prefs.setBool(_installMarkerKey, true);
+  }
 
   @override
   Future<String?> getAccessToken() =>
@@ -70,9 +116,42 @@ class SecureTokenStorage implements TokenStorage {
   }
 
   @override
+  Future<String?> getDeviceRefresh() =>
+      _storage.read(key: _TokenStorageKeys.deviceRefresh);
+
+  @override
+  Future<void> saveDeviceSession({
+    required String accessToken,
+    required String deviceId,
+    required String deviceRefresh,
+  }) async {
+    // Le secret d'abord : l'ancien expire dans 2 minutes, le perdre ferait
+    // révoquer l'appareil au renouvellement suivant.
+    await _storage.write(
+      key: _TokenStorageKeys.deviceRefresh,
+      value: deviceRefresh,
+    );
+    final (userId: userId, storeId: storeId) = _extractClaimsFromJwt(
+      accessToken,
+    );
+    await Future.wait([
+      _storage.write(key: _TokenStorageKeys.deviceId, value: deviceId),
+      _storage.write(key: _TokenStorageKeys.accessToken, value: accessToken),
+      // Refusé par le serveur dès qu'un appareil du compte est enregistré.
+      _storage.delete(key: _TokenStorageKeys.refreshToken),
+      if (userId != null)
+        _storage.write(key: _TokenStorageKeys.userId, value: userId),
+      if (storeId != null)
+        _storage.write(key: _TokenStorageKeys.storeId, value: storeId),
+    ]);
+  }
+
+  @override
   Future<void> clearTokens() => Future.wait([
     _storage.delete(key: _TokenStorageKeys.accessToken),
     _storage.delete(key: _TokenStorageKeys.refreshToken),
+    _storage.delete(key: _TokenStorageKeys.deviceRefresh),
+    _storage.delete(key: _TokenStorageKeys.deviceId),
     _storage.delete(key: _TokenStorageKeys.userId),
     _storage.delete(key: _TokenStorageKeys.storeId),
     _storage.delete(key: _TokenStorageKeys.phoneNumber),

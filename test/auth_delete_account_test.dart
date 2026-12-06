@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mobile/core/device/device_descriptor.dart';
+import 'package:mobile/core/network/session_refresher.dart';
 
 import 'package:mobile/core/network/error_mapper.dart';
 import 'package:mobile/core/storage/pin_storage.dart';
@@ -97,6 +99,8 @@ class _Device {
             dataSource: remote,
             tokenStorage: tokens,
             pinStorage: pins,
+            sessionRefresher: _refresher(),
+            deviceDescriptor: () async => _descriptor,
           ),
         ),
         storeRepositoryProvider.overrideWithValue(storeRepo),
@@ -198,3 +202,20 @@ void main() {
     verifyNever(device.reset.wipeBusinessData);
   });
 }
+
+class _MockRefresher extends Mock implements SessionRefresher {}
+
+/// Renouvellement sans effet : ces tests ne l'exercent pas.
+SessionRefresher _refresher() {
+  final refresher = _MockRefresher();
+  when(refresher.refresh).thenAnswer((_) async {});
+  when(refresher.upgradeLegacySession).thenAnswer((_) async {});
+  return refresher;
+}
+
+const _descriptor = DeviceDescriptor(
+  installationId: 'install-1',
+  name: 'Samsung SM-A125F',
+  platform: 'android',
+  appBuild: 16,
+);

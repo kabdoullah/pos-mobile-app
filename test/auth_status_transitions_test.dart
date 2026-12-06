@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/core/config.dart';
+import 'package:mobile/core/device/device_descriptor.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/network_providers.dart';
+import 'package:mobile/core/network/refresh_interceptor.dart';
+import 'package:mobile/core/network/session_refresher.dart';
 import 'package:mobile/core/storage/pin_storage.dart';
 import 'package:mobile/core/storage/secure_token_storage.dart';
 import 'package:mobile/core/storage/store_suspension_storage.dart';
@@ -23,6 +27,10 @@ import 'package:mobile/features/auth/presentation/providers/auth_providers.dart'
 import 'package:mobile/features/auth/providers/auth_di_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
 import 'package:mobile/features/sales/presentation/providers/cart_provider.dart';
+import 'package:mobile/features/subscription/domain/entities/subscription.dart';
+import 'package:mobile/features/subscription/domain/repositories/subscription_repository.dart';
+import 'package:mobile/features/subscription/presentation/providers/subscription_providers.dart';
+import 'package:mobile/features/subscription/providers/subscription_di_providers.dart';
 
 import 'pin_storage_test.dart' show InMemorySecureStorage;
 import 'sync_store_suspended_test.dart' show suspendedError;
@@ -32,6 +40,8 @@ class _MockRemote extends Mock implements AuthRemoteDataSource {}
 class _MockStoreRepo extends Mock implements StoreRepository {}
 
 class _MockProfileRepo extends Mock implements ProfileRepository {}
+
+class _MockSubscriptionRepo extends Mock implements SubscriptionRepository {}
 
 class _FakeSync extends SyncOrchestrator {
   @override
@@ -84,7 +94,6 @@ class _Device {
         message: 'ok',
       );
     });
-    when(() => remote.refresh(any())).thenAnswer((_) async => _tokens('u1'));
     when(storeRepo.clearLocal).thenAnswer((_) async {});
     when(profileRepo.clearLocal).thenAnswer((_) async {});
   }
@@ -93,17 +102,46 @@ class _Device {
 
   final storage = InMemorySecureStorage();
   final remote = _MockRemote();
+
+  /// `POST /auth/refresh` (session historique).
+  Future<LegacySession> Function(String) refreshLegacy = (_) async =>
+      (accessToken: _jwt('u1'), refreshToken: 'refresh-u1');
+
+  /// `POST /devices/enroll` au lancement : hors ligne par défaut (transition
+  /// reportée, la session historique continue).
+  Future<DeviceSession> Function(String) enrollLegacy = (_) async =>
+      throw ConnectionException();
+
+  /// `POST /auth/device/refresh`.
+  Future<DeviceSession> Function(String) refreshDevice = (_) async =>
+      (accessToken: _jwt('u1'), deviceId: 'd1', deviceRefresh: 'secret-2');
+
+  late final tokenStorage = SecureTokenStorage(secureStorage: storage);
+
   final storeRepo = _MockStoreRepo();
   final profileRepo = _MockProfileRepo();
 
-  Future<ProviderContainer> launch() async {
+  Future<ProviderContainer> launch({List<Override> extra = const []}) async {
     final container = ProviderContainer(
       overrides: [
+        ...extra,
         authRepositoryProvider.overrideWithValue(
           AuthRepositoryImpl(
             dataSource: remote,
-            tokenStorage: SecureTokenStorage(secureStorage: storage),
+            tokenStorage: tokenStorage,
             pinStorage: PinStorage(secureStorage: storage),
+            sessionRefresher: SessionRefresher(
+              tokenStorage: tokenStorage,
+              refreshLegacy: (t) => refreshLegacy(t),
+              enrollLegacy: (t) => enrollLegacy(t),
+              refreshDevice: (t) => refreshDevice(t),
+            ),
+            deviceDescriptor: () async => const DeviceDescriptor(
+              installationId: 'install-1',
+              name: 'Samsung SM-A125F',
+              platform: 'android',
+              appBuild: 16,
+            ),
           ),
         ),
         storeRepositoryProvider.overrideWithValue(storeRepo),
@@ -133,7 +171,6 @@ void main() {
     registerFallbackValue(
       const RegisterRequestDto(phoneNumber: '', password: '', email: ''),
     );
-    registerFallbackValue(const RefreshRequestDto(refreshToken: ''));
   });
 
   const phone = '+2250700000001';
@@ -365,7 +402,7 @@ void main() {
       await auth.login(phone, 'secret123');
       await auth.setupPin('2580');
 
-      app.read(authExpiredControllerProvider).add(null);
+      app.read(authExpiredControllerProvider).add(SessionEndReason.expired);
       await Future<void>.delayed(Duration.zero);
 
       final status = _status(app);
@@ -376,6 +413,101 @@ void main() {
       expect(_status(app), isA<AuthPinRequired>());
     },
   );
+
+  group('appareil enregistré (phase 3)', () {
+    TokenResponseDto deviceTokens(String userId) => TokenResponseDto(
+      accessToken: _jwt(userId),
+      tokenType: 'bearer',
+      expiresIn: 900,
+      deviceId: 'd1',
+      deviceRefresh: 'secret-1',
+    );
+
+    test('connexion : objet device envoyé, secret enregistré', () async {
+      final device = _Device();
+      when(
+        () => device.remote.login(any()),
+      ).thenAnswer((_) async => deviceTokens('u1'));
+      final app = await device.launch();
+
+      await app.read(authProvider.notifier).login(phone, 'secret123');
+
+      final sent =
+          verify(() => device.remote.login(captureAny())).captured.single
+              as LoginRequestDto;
+      expect(sent.device?['installation_id'], 'install-1');
+      expect(sent.device?['platform'], 'android');
+      expect(await device.tokenStorage.getDeviceRefresh(), 'secret-1');
+      expect(await device.tokenStorage.getRefreshToken(), isNull);
+      expect(_status(app), isA<AuthPinSetupRequired>());
+    });
+
+    test('appareil révoqué → Unauthenticated(deviceRevoked), secret effacé, '
+        'PIN conservé', () async {
+      final device = _Device();
+      when(
+        () => device.remote.login(any()),
+      ).thenAnswer((_) async => deviceTokens('u1'));
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      await auth.setupPin('2580');
+
+      app
+          .read(authExpiredControllerProvider)
+          .add(SessionEndReason.deviceRevoked);
+      await Future<void>.delayed(Duration.zero);
+
+      final status = _status(app);
+      expect(status, isA<AuthUnauthenticated>());
+      expect((status! as AuthUnauthenticated).deviceRevoked, isTrue);
+      expect(await device.tokenStorage.getDeviceRefresh(), isNull);
+      expect(await device.tokenStorage.getAccessToken(), isNull);
+
+      await auth.login(phone, 'secret123');
+      expect(_status(app), isA<AuthPinRequired>());
+    });
+
+    test('session historique : enregistrée au lancement suivant, sans '
+        'ressaisie', () async {
+      final device = _Device();
+      final app = await device.launch();
+      await app.read(authProvider.notifier).login(phone, 'secret123');
+      await app.read(authProvider.notifier).setupPin('2580');
+      app.dispose();
+      device.enrollLegacy = (_) async =>
+          (accessToken: _jwt('u1'), deviceId: 'd1', deviceRefresh: 's1');
+
+      final relaunched = await device.launch();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(_status(relaunched), isA<AuthPinRequired>());
+      expect(await device.tokenStorage.getDeviceRefresh(), 's1');
+      expect(await device.tokenStorage.getRefreshToken(), isNull);
+    });
+
+    test(
+      'session historique refusée au lancement → reconnexion demandée',
+      () async {
+        final device = _Device();
+        final app = await device.launch();
+        await app.read(authProvider.notifier).login(phone, 'secret123');
+        await app.read(authProvider.notifier).setupPin('2580');
+        app.dispose();
+        device.enrollLegacy = (_) async => throw UnauthorizedException(
+          code: 'LEGACY_REFRESH_EXPIRED',
+          detail: 'Legacy refresh expired.',
+        );
+
+        final relaunched = await device.launch();
+        await Future<void>.delayed(Duration.zero);
+
+        final status = _status(relaunched);
+        expect(status, isA<AuthUnauthenticated>());
+        expect((status! as AuthUnauthenticated).sessionExpired, isTrue);
+      },
+    );
+  });
 
   test('déconnexion → Unauthenticated, PIN supprimé', () async {
     final device = _Device();
@@ -391,6 +523,40 @@ void main() {
     verify(device.storeRepo.clearLocal).called(greaterThan(0));
 
     await auth.login(phone, 'secret123');
+    expect(_status(app), isA<AuthPinSetupRequired>());
+  });
+
+  test('abonnement chargé : déconnexion puis reconnexion sans erreur, '
+      'droits du compte précédent oubliés', () async {
+    // CurrentSubscription observe le retour au premier plan.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final device = _Device();
+    final subscriptions = _MockSubscriptionRepo();
+    when(subscriptions.clearLocal).thenAnswer((_) async {});
+    when(subscriptions.cachedSubscription).thenAnswer((_) async => null);
+    when(subscriptions.fetchSubscription).thenAnswer(
+      (_) async => const MySubscription(
+        plan: PlanId.starter,
+        status: SubscriptionStatus.active,
+        features: {PlanFeature.returns},
+      ),
+    );
+    final app = await device.launch(
+      extra: [subscriptionRepositoryProvider.overrideWithValue(subscriptions)],
+    );
+    final auth = app.read(authProvider.notifier);
+    await auth.login(phone, 'secret123');
+    await auth.setupPin('2580');
+    // Le provider (keepAlive) écoute authProvider, comme dans l'app.
+    await app.read(currentSubscriptionProvider.future);
+    await pumpEventQueue();
+    expect(app.read(currentSubscriptionProvider).value?.plan, PlanId.starter);
+
+    await auth.logout();
+    expect(app.read(currentSubscriptionProvider).value?.plan, PlanId.discovery);
+
+    await auth.login(phone, 'secret123');
+    expect(_error(app), isNull);
     expect(_status(app), isA<AuthPinSetupRequired>());
   });
 
@@ -496,7 +662,8 @@ void main() {
 
     test('réessayer, toujours suspendue → reste bloquée, message', () async {
       final (app, device) = await suspendedSession();
-      when(() => device.remote.refresh(any())).thenThrow(suspendedError());
+      device.refreshLegacy = (_) async =>
+          throw parseException(suspendedError());
 
       final message = await app
           .read(authProvider.notifier)

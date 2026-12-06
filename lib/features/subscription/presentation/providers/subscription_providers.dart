@@ -26,9 +26,16 @@ class CurrentSubscription extends _$CurrentSubscription
 
   @override
   Future<MySubscription> build() async {
-    // Le cache est effacé et ce provider invalidé au changement de compte
-    // (`Auth._resetStoreCache`) ; l'appel serveur exige d'être connecté.
+    // Le cache est effacé au changement de compte (`Auth._resetStoreCache`).
+    // Auth ne peut pas invalider ce provider, qui dépend de lui (cycle) : à
+    // la déconnexion, il revient lui-même à la formule gratuite, pour que les
+    // droits du compte précédent ne survivent pas. L'appel serveur exige
+    // d'être connecté.
     ref.listen(authProvider, (previous, next) {
+      if (next.value is AuthUnauthenticated) {
+        state = const AsyncData(MySubscription.free);
+        return;
+      }
       final wasIn = previous?.value is AuthAuthenticated;
       if (!wasIn && next.value is AuthAuthenticated) unawaited(refresh());
     });

@@ -222,6 +222,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       showSellerNameSheet(context, sellerName, phone: phone),
                 ),
               if (phone != null) const AccountEmailTile(),
+              SettingsTile(
+                title: 'Appareils',
+                subtitle: const Text('Téléphones connectés à la boutique'),
+                showChevron: true,
+                onTap: () => context.push(Routes.devices),
+              ),
               SettingsTile(title: 'Se déconnecter', onTap: _confirmLogout),
               SettingsTile(
                 title: 'Supprimer mon compte',

@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/device/device_descriptor.dart';
 import '../../../core/network/network_providers.dart';
 import '../data/datasources/auth_remote_datasource.dart';
 import '../data/datasources/stores_remote_datasource.dart';
@@ -32,6 +33,8 @@ AuthRepository authRepository(Ref ref) {
     dataSource: ref.read(authRemoteDataSourceProvider),
     tokenStorage: ref.read(secureTokenStorageProvider),
     pinStorage: ref.read(pinStorageProvider),
+    sessionRefresher: ref.read(sessionRefresherProvider),
+    deviceDescriptor: loadDeviceDescriptor,
   );
 }
 

@@ -38,21 +38,30 @@ sealed class LoginRequestDto with _$LoginRequestDto {
   const factory LoginRequestDto({
     @JsonKey(name: 'phone_number') required String phoneNumber,
     required String password,
+
+    /// Objet `device` (voir `DeviceDescriptor.toJson`) : enregistre cette
+    /// installation comme appareil de la boutique. Absent, le serveur répond
+    /// avec une session historique (refresh token).
+    @JsonKey(includeIfNull: false) Map<String, Object>? device,
   }) = _LoginRequestDto;
 
   factory LoginRequestDto.fromJson(Map<String, dynamic> json) =>
       _$LoginRequestDtoFromJson(json);
 }
 
-/// Réponse contenant l'access token et le refresh token.
+/// Réponse de connexion : access token, puis soit le secret d'un appareil
+/// enregistré (`device_id`, `device_refresh`), soit un refresh token
+/// historique.
 @freezed
 sealed class TokenResponseDto with _$TokenResponseDto {
   /// Crée un TokenResponseDto.
   const factory TokenResponseDto({
     @JsonKey(name: 'access_token') required String accessToken,
-    @JsonKey(name: 'refresh_token') required String refreshToken,
     @JsonKey(name: 'token_type') required String tokenType,
     @JsonKey(name: 'expires_in') required int expiresIn,
+    @JsonKey(name: 'refresh_token') String? refreshToken,
+    @JsonKey(name: 'device_id') String? deviceId,
+    @JsonKey(name: 'device_refresh') String? deviceRefresh,
   }) = _TokenResponseDto;
 
   factory TokenResponseDto.fromJson(Map<String, dynamic> json) =>
@@ -81,18 +90,6 @@ sealed class ResetPasswordRequestDto with _$ResetPasswordRequestDto {
 
   factory ResetPasswordRequestDto.fromJson(Map<String, dynamic> json) =>
       _$ResetPasswordRequestDtoFromJson(json);
-}
-
-/// Payload de requête pour le rafraîchissement du token.
-@freezed
-sealed class RefreshRequestDto with _$RefreshRequestDto {
-  /// Crée un RefreshRequestDto.
-  const factory RefreshRequestDto({
-    @JsonKey(name: 'refresh_token') required String refreshToken,
-  }) = _RefreshRequestDto;
-
-  factory RefreshRequestDto.fromJson(Map<String, dynamic> json) =>
-      _$RefreshRequestDtoFromJson(json);
 }
 
 /// Profil de l'utilisateur connecté (GET/PATCH /api/v1/users/me).

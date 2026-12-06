@@ -30,13 +30,13 @@ Le versioning par numéro entier dans l'URL permet de faire évoluer l'API en ca
 
 ### Authentification
 
-Toutes les routes sauf `/auth/register`, `/auth/login`, `/auth/forgot-password`, `/auth/reset-password` et `/health` requièrent un header :
+Toutes les routes sauf `/auth/register`, `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/device/refresh`, `/devices/enroll` et `/health` requièrent un header :
 
 ```
 Authorization: Bearer <jwt_token>
 ```
 
-Le token est obtenu via `POST /api/v1/auth/login`. Sa durée de vie est de 1 heure. Pour le renouveler sans ressaisir le mot de passe, utiliser le refresh token via `POST /api/v1/auth/refresh`.
+Le token est obtenu via `POST /api/v1/auth/login`. L'app envoie l'objet `device` : l'installation devient un **appareil enregistré** de la boutique (phase 3 de Business, ADR-0019 du backend) et reçoit un secret rotatif `device_refresh` au lieu d'un refresh token. L'access token dure alors 15 minutes et se renouvelle par `POST /api/v1/auth/device/refresh` (nouveau secret à chaque fois, écrit avant tout autre usage). `401 DEVICE_REVOKED` : l'appareil a été retiré, l'app efface jetons et secret et garde sa file de synchronisation. Une session ouverte avant cette version (refresh token historique, `POST /api/v1/auth/refresh`) est convertie au lancement par `POST /api/v1/devices/enroll`. Tous ces appels passent par `SessionRefresher` (`core/network/session_refresher.dart`), un seul à la fois.
 
 ### Codes de retour
 
@@ -103,9 +103,20 @@ Liste non exhaustive des endpoints principaux. Voir Swagger pour les schémas co
 ```
 POST   /api/v1/auth/register             Créer un compte (phone_number + password, email optionnel)
 POST   /api/v1/auth/login                Obtenir un JWT (phone_number + password)
-POST   /api/v1/auth/refresh              Renouveler l'access token (nouveau refresh token renvoyé)
+POST   /api/v1/auth/refresh              Renouveler une session historique (avant l'enregistrement de l'appareil)
+POST   /api/v1/auth/device/refresh       Renouveler la session d'un appareil enregistré (secret rotatif)
+POST   /api/v1/auth/step-up              Mot de passe revérifié → jeton X-Step-Up-Token de 5 min
 POST   /api/v1/auth/forgot-password      Demander un email de reset (comptes avec email uniquement)
 POST   /api/v1/auth/reset-password       Confirmer le reset avec token
+```
+
+### Appareils (propriétaire)
+
+```
+GET    /api/v1/devices                   Appareils de la boutique, actifs d'abord (is_current = cet appareil)
+POST   /api/v1/devices/{id}/revoke       Révoquer un appareil (en-tête X-Step-Up-Token)
+POST   /api/v1/devices/me/unenroll       Retirer cet appareil (file vide ; 409 CASH_SESSION_OPEN)
+POST   /api/v1/devices/enroll            Transition d'une session historique (ancien refresh token + device)
 ```
 
 Identifiant : numéro de téléphone au format E.164 (ADR-0006). L'email ne sert qu'à la récupération du compte ; sans email, la récupération passe par le support. Le PIN reste local à l'appareil et n'est jamais envoyé à l'API.

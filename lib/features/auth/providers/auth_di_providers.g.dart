@@ -158,7 +158,7 @@ final class AuthRepositoryProvider
   }
 }
 
-String _$authRepositoryHash() => r'0da870bc4ca82306657c28fd6b74cd7518609c06';
+String _$authRepositoryHash() => r'28ce21d22a1d129a9ef5cf61fa749652157c4eac';
 
 /// Fournit le repository boutique (cache secure storage + `/stores/me`).
 
