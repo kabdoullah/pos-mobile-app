@@ -13,7 +13,6 @@ class RosterMember {
     required this.credentialVersion,
     required this.pinSet,
     this.disabledReason,
-    this.permissions = const [],
   });
 
   /// Lit un membre du JSON du serveur.
@@ -25,10 +24,6 @@ class RosterMember {
     disabledReason: json['disabled_reason'] as String?,
     credentialVersion: (json['credential_version'] as num?)?.toInt() ?? 0,
     pinSet: json['pin_set'] as bool? ?? false,
-    permissions: [
-      for (final key in json['permissions'] as List<Object?>? ?? const [])
-        if (key is String) key,
-    ],
   );
 
   /// Identifiant serveur.
@@ -52,8 +47,8 @@ class RosterMember {
   /// True si le membre a un PIN serveur.
   final bool pinSet;
 
-  /// Clés de permission du rôle.
-  final List<String> permissions;
+  // Pas de permissions : `MemberSummary` ne les porte pas. Un rôle changé
+  // fait relire `/members/me`, qui les donne.
 }
 
 /// Membres changés depuis la version envoyée (`X-Roster-Version`), tous si

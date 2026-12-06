@@ -64,8 +64,8 @@ class RosterStoreImpl implements RosterStore {
         await _verifiers.forget(member.id);
         await _tokens.clearOperatorToken();
         reaction = SessionEndReason.operatorEnded;
-      } else if (cached.role != member.role ||
-          !_sameKeys(cached.permissions, member.permissions)) {
+      } else if (cached.role != member.role) {
+        // Les permissions du nouveau rôle sont relues sur `/members/me`.
         reaction ??= SessionEndReason.permissionsChanged;
       }
       await _verifiers.writeDeviceMember(
@@ -76,7 +76,6 @@ class RosterStoreImpl implements RosterStore {
                 role: member.role,
                 credentialVersion: member.credentialVersion,
                 pinSet: member.pinSet,
-                permissions: member.permissions,
               )
               .toJson(),
         ),
@@ -99,9 +98,6 @@ class RosterStoreImpl implements RosterStore {
     }
   }
 
-  static bool _sameKeys(List<String> a, List<String> b) =>
-      a.length == b.length && a.toSet().containsAll(b);
-
   static MembersCompanion _row(RosterMember m) => MembersCompanion.insert(
     id: m.id,
     displayName: m.displayName,
@@ -110,6 +106,5 @@ class RosterStoreImpl implements RosterStore {
     disabledReason: Value(m.disabledReason),
     credentialVersion: m.credentialVersion,
     pinSet: m.pinSet,
-    permissions: Value(jsonEncode(m.permissions)),
   );
 }

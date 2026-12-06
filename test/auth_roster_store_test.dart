@@ -17,7 +17,6 @@ Map<String, Object?> _member(
   String role = 'cashier',
   bool active = true,
   int credentialVersion = 1,
-  List<String> permissions = const ['sales.create'],
 }) => {
   'id': id,
   'display_name': 'Membre $id',
@@ -26,7 +25,16 @@ Map<String, Object?> _member(
   'disabled_reason': active ? null : 'manual',
   'credential_version': credentialVersion,
   'pin_set': true,
-  'permissions': permissions,
+};
+
+/// Profil en cache du membre de l'appareil (`MemberDto`, avec permissions).
+Map<String, Object?> _cached(
+  String id, {
+  String role = 'cashier',
+  int credentialVersion = 1,
+}) => {
+  ..._member(id, role: role, credentialVersion: credentialVersion),
+  'permissions': ['sales.create'],
 };
 
 void main() {
@@ -72,14 +80,13 @@ void main() {
 
     final rows = await db.select(db.members).get();
     expect(rows.map((m) => m.id), unorderedEquals(['m1', 'm2']));
-    expect(jsonDecode(rows.first.permissions), ['sales.create']);
     expect(await DeviceSequence(db).rosterVersion('dev-1'), 4);
     expect(ended, isEmpty);
   });
 
   test('membre de l’appareil désactivé : vérificateur effacé, session '
       'terminée', () async {
-    await deviceMember(_member('m1'));
+    await deviceMember(_cached('m1'));
     await apply(1, [_member('m1')]);
 
     await apply(2, [_member('m1', active: false)]);
@@ -100,24 +107,33 @@ void main() {
   });
 
   test('rôle du membre de l’appareil changé : permissions relues', () async {
-    await deviceMember(_member('m1'));
+    await deviceMember(_cached('m1'));
 
-    await apply(3, [
-      _member('m1', role: 'manager', permissions: ['sales.view_all']),
-    ]);
+    await apply(3, [_member('m1', role: 'manager')]);
 
     expect(ended, [SessionEndReason.permissionsChanged]);
     expect(tokens.operatorToken, 'op');
     final cached =
         jsonDecode((await storage.read(key: 'device_member'))!) as Map;
     expect(cached['role'], 'manager');
-    expect(cached['permissions'], ['sales.view_all']);
+  });
+
+  test('delta sans changement de rôle (le roster ne porte pas les '
+      'permissions) : permissions en cache gardées, rien signalé', () async {
+    await deviceMember(_cached('m1'));
+
+    await apply(4, [_member('m1')]);
+
+    expect(ended, isEmpty);
+    final cached =
+        jsonDecode((await storage.read(key: 'device_member'))!) as Map;
+    expect(cached['permissions'], ['sales.create']);
   });
 
   test('PIN changé sur cet appareil (profil déjà à jour) : vérificateur '
       'gardé, session continue', () async {
     await apply(1, [_member('m1')]);
-    await deviceMember(_member('m1', credentialVersion: 2));
+    await deviceMember(_cached('m1', credentialVersion: 2));
 
     await apply(2, [_member('m1', credentialVersion: 2)]);
 
