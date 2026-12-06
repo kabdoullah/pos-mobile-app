@@ -26,6 +26,10 @@ abstract class AuthRepository {
   /// tokens : l'utilisateur en choisit aussitôt un nouveau.
   Future<void> forgetPin();
 
+  /// Efface jetons et secret de l'appareil (appareil révoqué), sans toucher
+  /// au PIN, à la base locale ni à la file de synchronisation.
+  Future<void> endSession();
+
   /// Vérifie le PIN saisi par l'utilisateur.
   ///
   /// Se termine normalement si le PIN est correct. Lève `WrongPin` (avec les
@@ -82,7 +86,18 @@ abstract class AuthRepository {
   /// Marque l'accueil « boutique prête » comme vu.
   Future<void> completeWelcome();
 
-  /// Rafraîchit l'access token via le refresh token stocké.
+  /// Renouvelle l'access token (secret d'appareil ou ancien refresh token).
   /// Nécessaire après création de boutique pour obtenir un token avec store_id.
+  ///
+  /// Lève `DeviceRevokedException`, `UnauthorizedException` (session
+  /// refusée), `StoreSuspendedException` ou `ConnectionException`.
   Future<void> refreshTokens();
+
+  /// Session ouverte avant l'enregistrement des appareils : enregistre cette
+  /// installation avec l'ancien refresh token. Sans effet si l'appareil est
+  /// déjà enregistré ou si le compte n'est pas propriétaire.
+  ///
+  /// Lève `UnauthorizedException` si l'ancien refresh est refusé,
+  /// `ConnectionException` hors ligne (à retenter au prochain lancement).
+  Future<void> upgradeLegacySession();
 }

@@ -25,6 +25,17 @@ const _detailMap = <String, String>{
   'User not found or disabled.': 'Utilisateur introuvable ou désactivé',
   'Invalid or expired token.': 'Lien invalide ou expiré',
   'Not authenticated': 'Authentification requise',
+  'Invalid device refresh.': 'Session expirée, veuillez vous reconnecter',
+  // Appareils (phase 3 Business)
+  'Only the store owner can enroll a device.':
+      'Seul le propriétaire peut enregistrer cet appareil.',
+  'Step-up authentication required.': 'Confirmez avec votre mot de passe.',
+  'Device not found.': 'Appareil introuvable.',
+  'This request does not come from an enrolled device.':
+      'Cet appareil n’est pas enregistré : reconnectez-vous pour '
+      'l’enregistrer.',
+  'Close the cash session open on this device first.':
+      'Clôturez d’abord la caisse ouverte sur cet appareil.',
   'Invalid credentials': 'Session expirée, veuillez vous reconnecter',
   // Rate limiting (429)
   'Too many requests. Try again later.':

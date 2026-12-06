@@ -37,11 +37,6 @@ abstract class AuthRemoteDataSource {
   @GET('/api/v1/support')
   Future<SupportContactDto> getSupportContact();
 
-  /// Rafraîchit l'access token à l'aide du refresh token.
-  /// Endpoint : POST /api/v1/auth/refresh
-  @POST('/api/v1/auth/refresh')
-  Future<TokenResponseDto> refresh(@Body() RefreshRequestDto request);
-
   /// Renvoie le lien de vérification à l'email de l'utilisateur connecté.
   /// Endpoint : POST /api/v1/auth/resend-verification (204, même si déjà
   /// vérifié ; 429 au-delà de 3 demandes par heure)

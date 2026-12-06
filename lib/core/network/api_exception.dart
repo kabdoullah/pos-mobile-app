@@ -62,6 +62,30 @@ class UnauthorizedException extends ApiException {
   }) : super(statusCode: 401);
 }
 
+/// 401 DEVICE_REVOKED — cet appareil a été retiré de la boutique (par le
+/// propriétaire, par sécurité ou après une réinitialisation du mot de passe).
+/// Aucun renouvellement n'est tenté : jetons et secret sont effacés, la base
+/// locale et la file de synchronisation sont conservées.
+class DeviceRevokedException extends UnauthorizedException {
+  /// Crée une DeviceRevokedException.
+  DeviceRevokedException({required super.detail}) : super(code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'DEVICE_REVOKED';
+}
+
+/// 403 STEP_UP_REQUIRED — action sensible sans jeton d'authentification
+/// renforcée valide (absent, expiré ou obtenu sur un autre appareil) :
+/// redemander le mot de passe.
+class StepUpRequiredException extends ApiException {
+  /// Crée une StepUpRequiredException.
+  StepUpRequiredException({required super.detail})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'STEP_UP_REQUIRED';
+}
+
 /// 409 Conflict — conflit de synchro ou violation de contrainte d'unicité.
 /// Étend ApiException pour conserver le statut HTTP et le code d'erreur.
 class ConflictException extends ApiException {
@@ -141,6 +165,12 @@ NetworkException parseException(DioException e) {
       supportContact: supportContact,
       supportWhatsApp: supportWhatsApp,
     );
+  }
+  if (statusCode == 403 && code == StepUpRequiredException.errorCode) {
+    return StepUpRequiredException(detail: detail);
+  }
+  if (statusCode == 401 && code == DeviceRevokedException.errorCode) {
+    return DeviceRevokedException(detail: detail);
   }
   if (statusCode == 401) {
     return UnauthorizedException(code: code, detail: detail, field: field);

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mobile/core/device/device_descriptor.dart';
+import 'package:mobile/core/network/session_refresher.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/network/api_exception.dart';
@@ -115,6 +117,8 @@ void main() {
         dataSource: remote,
         tokenStorage: _MockTokenStorage(),
         pinStorage: _MockPinStorage(),
+        sessionRefresher: _refresher(),
+        deviceDescriptor: () async => _descriptor,
       );
     });
 
@@ -186,6 +190,8 @@ void main() {
         dataSource: remote,
         tokenStorage: _MockTokenStorage(),
         pinStorage: _MockPinStorage(),
+        sessionRefresher: _refresher(),
+        deviceDescriptor: () async => _descriptor,
       );
     });
 
@@ -352,3 +358,20 @@ void main() {
     });
   });
 }
+
+class _MockRefresher extends Mock implements SessionRefresher {}
+
+/// Renouvellement sans effet : ces tests ne l'exercent pas.
+SessionRefresher _refresher() {
+  final refresher = _MockRefresher();
+  when(refresher.refresh).thenAnswer((_) async {});
+  when(refresher.upgradeLegacySession).thenAnswer((_) async {});
+  return refresher;
+}
+
+const _descriptor = DeviceDescriptor(
+  installationId: 'install-1',
+  name: 'Samsung SM-A125F',
+  platform: 'android',
+  appBuild: 16,
+);

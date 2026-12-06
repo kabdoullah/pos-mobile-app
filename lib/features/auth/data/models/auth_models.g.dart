@@ -39,28 +39,36 @@ _LoginRequestDto _$LoginRequestDtoFromJson(Map<String, dynamic> json) =>
     _LoginRequestDto(
       phoneNumber: json['phone_number'] as String,
       password: json['password'] as String,
+      device: (json['device'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as Object),
+      ),
     );
 
 Map<String, dynamic> _$LoginRequestDtoToJson(_LoginRequestDto instance) =>
     <String, dynamic>{
       'phone_number': instance.phoneNumber,
       'password': instance.password,
+      'device': ?instance.device,
     };
 
 _TokenResponseDto _$TokenResponseDtoFromJson(Map<String, dynamic> json) =>
     _TokenResponseDto(
       accessToken: json['access_token'] as String,
-      refreshToken: json['refresh_token'] as String,
       tokenType: json['token_type'] as String,
       expiresIn: (json['expires_in'] as num).toInt(),
+      refreshToken: json['refresh_token'] as String?,
+      deviceId: json['device_id'] as String?,
+      deviceRefresh: json['device_refresh'] as String?,
     );
 
 Map<String, dynamic> _$TokenResponseDtoToJson(_TokenResponseDto instance) =>
     <String, dynamic>{
       'access_token': instance.accessToken,
-      'refresh_token': instance.refreshToken,
       'token_type': instance.tokenType,
       'expires_in': instance.expiresIn,
+      'refresh_token': instance.refreshToken,
+      'device_id': instance.deviceId,
+      'device_refresh': instance.deviceRefresh,
     };
 
 _ForgotPasswordRequestDto _$ForgotPasswordRequestDtoFromJson(
@@ -84,12 +92,6 @@ Map<String, dynamic> _$ResetPasswordRequestDtoToJson(
   'token': instance.token,
   'new_password': instance.newPassword,
 };
-
-_RefreshRequestDto _$RefreshRequestDtoFromJson(Map<String, dynamic> json) =>
-    _RefreshRequestDto(refreshToken: json['refresh_token'] as String);
-
-Map<String, dynamic> _$RefreshRequestDtoToJson(_RefreshRequestDto instance) =>
-    <String, dynamic>{'refresh_token': instance.refreshToken};
 
 _UserMeDto _$UserMeDtoFromJson(Map<String, dynamic> json) => _UserMeDto(
   id: json['id'] as String,

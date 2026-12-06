@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/device/device_descriptor.dart';
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/network/session_refresher.dart';
 import '../../../../core/storage/pin_storage.dart';
 import '../../../../core/storage/secure_token_storage.dart';
 import '../../domain/entities/pin_failure.dart';
@@ -17,6 +19,8 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.dataSource,
     required this.tokenStorage,
     required this.pinStorage,
+    required this.sessionRefresher,
+    required this.deviceDescriptor,
   });
 
   /// Data source distante.
@@ -27,6 +31,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Stockage du PIN.
   final PinStorage pinStorage;
+
+  /// Seul point de renouvellement de la session.
+  final SessionRefresher sessionRefresher;
+
+  /// Description de cet appareil, envoyée au login pour l'enregistrer.
+  final Future<DeviceDescriptor> Function() deviceDescriptor;
 
   @override
   Future<User> register({
@@ -44,15 +54,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
 
       // Connexion automatique après l'inscription.
-      final tokenRes = await dataSource.login(
-        LoginRequestDto(phoneNumber: phoneNumber, password: password),
-      );
-
-      await tokenStorage.saveTokens(
-        accessToken: tokenRes.accessToken,
-        refreshToken: tokenRes.refreshToken,
-      );
-      await tokenStorage.savePhone(phoneNumber);
+      await _signIn(phoneNumber: phoneNumber, password: password);
 
       final userId = await tokenStorage.getUserId() ?? registerRes.userId;
       // Persisté : si l'app est fermée avant la configuration de la boutique,
@@ -78,15 +80,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
   }) async {
     try {
-      final tokenRes = await dataSource.login(
-        LoginRequestDto(phoneNumber: phoneNumber, password: password),
-      );
-
-      await tokenStorage.saveTokens(
-        accessToken: tokenRes.accessToken,
-        refreshToken: tokenRes.refreshToken,
-      );
-      await tokenStorage.savePhone(phoneNumber);
+      await _signIn(phoneNumber: phoneNumber, password: password);
 
       final userId = await tokenStorage.getUserId();
       if (userId == null) {
@@ -100,6 +94,44 @@ class AuthRepositoryImpl implements AuthRepository {
     } on DioException catch (e) {
       throw _parseException(e);
     }
+  }
+
+  /// Connexion avec l'objet `device` : cette installation devient un appareil
+  /// enregistré de la boutique (secret rotatif). Une réponse sans secret
+  /// (serveur antérieur à la phase 3) garde une session historique.
+  Future<void> _signIn({
+    required String phoneNumber,
+    required String password,
+  }) async {
+    final tokenRes = await dataSource.login(
+      LoginRequestDto(
+        phoneNumber: phoneNumber,
+        password: password,
+        device: (await deviceDescriptor()).toJson(),
+      ),
+    );
+    final deviceId = tokenRes.deviceId;
+    final deviceRefresh = tokenRes.deviceRefresh;
+    final refreshToken = tokenRes.refreshToken;
+    if (deviceId != null && deviceRefresh != null) {
+      await tokenStorage.saveDeviceSession(
+        accessToken: tokenRes.accessToken,
+        deviceId: deviceId,
+        deviceRefresh: deviceRefresh,
+      );
+    } else if (refreshToken != null) {
+      await tokenStorage.saveTokens(
+        accessToken: tokenRes.accessToken,
+        refreshToken: refreshToken,
+      );
+    } else {
+      throw ApiException(
+        statusCode: 500,
+        code: 'INVALID_LOGIN_RESPONSE',
+        detail: 'Réponse serveur invalide.',
+      );
+    }
+    await tokenStorage.savePhone(phoneNumber);
   }
 
   @override
@@ -174,6 +206,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> forgetPin() => pinStorage.clearPin();
 
   @override
+  Future<void> endSession() => tokenStorage.clearTokens();
+
+  @override
   Future<void> deleteAccount(String password) async {
     try {
       await dataSource.deleteMe(DeleteAccountRequestDto(password: password));
@@ -220,21 +255,11 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> completeWelcome() => tokenStorage.clearWelcomePending();
 
   @override
-  Future<void> refreshTokens() async {
-    final refreshToken = await tokenStorage.getRefreshToken();
-    if (refreshToken == null) return;
-    try {
-      final tokenRes = await dataSource.refresh(
-        RefreshRequestDto(refreshToken: refreshToken),
-      );
-      await tokenStorage.saveTokens(
-        accessToken: tokenRes.accessToken,
-        refreshToken: tokenRes.refreshToken,
-      );
-    } on DioException catch (e) {
-      throw _parseException(e);
-    }
-  }
+  Future<void> refreshTokens() => sessionRefresher.refresh();
+
+  @override
+  Future<void> upgradeLegacySession() =>
+      sessionRefresher.upgradeLegacySession();
 
   /// Convertit une [DioException] en [NetworkException].
   NetworkException _parseException(DioException e) {

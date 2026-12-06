@@ -1,19 +1,24 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:logger/logger.dart';
 
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/error_mapper.dart';
 import '../../../../core/network/network_providers.dart';
+import '../../../../core/network/refresh_interceptor.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../../auth/providers/auth_di_providers.dart';
+import '../../../devices/presentation/providers/devices_providers.dart';
+import '../../../devices/providers/devices_di_providers.dart';
 import '../../../sales/presentation/providers/cart_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../providers/seller_profile_provider.dart';
-import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../subscription/providers/subscription_di_providers.dart';
+import '../../../subscription/presentation/providers/subscription_providers.dart';
 
 part 'auth_providers.g.dart';
 
@@ -32,11 +37,19 @@ sealed class AuthStatus {
 /// ou s'inscrire.
 class AuthUnauthenticated extends AuthStatus {
   /// Constructeur.
-  const AuthUnauthenticated({this.sessionExpired = false});
+  const AuthUnauthenticated({
+    this.sessionExpired = false,
+    this.deviceRevoked = false,
+  });
 
   /// True si la session a expiré (rafraîchissement du token refusé) : l'écran
   /// de connexion l'explique. Le PIN local est conservé.
   final bool sessionExpired;
+
+  /// True si cet appareil a été retiré de la boutique (`DEVICE_REVOKED`) :
+  /// l'écran de connexion l'explique. Jetons et secret sont effacés ; la base
+  /// locale et la file de synchronisation repartent après la reconnexion.
+  final bool deviceRevoked;
 }
 
 /// Token valide + utilisateur authentifié, mais boutique pas encore configurée
@@ -186,11 +199,7 @@ class Auth extends _$Auth {
     // sur ce flux.
     // ignore: close_sinks — cycle de vie géré par authExpiredControllerProvider
     final expiredController = ref.read(authExpiredControllerProvider);
-    final sub = expiredController.stream.listen((_) {
-      if (state.value is AuthUnauthenticated) return;
-      _logger.w('[Auth] Token expired detected, resetting to Unauthenticated');
-      state = const AsyncData(AuthUnauthenticated(sessionExpired: true));
-    });
+    final sub = expiredController.stream.listen(_onSessionEnded);
     ref.onDispose(sub.cancel);
 
     // Réponse « boutique suspendue » sur n'importe quelle requête : mémorisée,
@@ -203,6 +212,46 @@ class Auth extends _$Auth {
     // Init asynchrone (directe — pas besoin d'astuce fire-and-forget dans un
     // AsyncNotifier).
     return _resolveInitialStatus();
+  }
+
+  Future<void> _onSessionEnded(SessionEndReason reason) async {
+    switch (reason) {
+      case SessionEndReason.deviceRevoked:
+        await _endForRevokedDevice();
+      case SessionEndReason.expired:
+        if (state.value is AuthUnauthenticated) return;
+        _logger.w('[Auth] Session expired, resetting to Unauthenticated');
+        state = const AsyncData(AuthUnauthenticated(sessionExpired: true));
+    }
+  }
+
+  /// Appareil retiré de la boutique : jetons et secret effacés (ils ne
+  /// serviront plus), PIN, base locale et file de synchronisation conservés.
+  /// Plus aucune vente tant que le propriétaire ne s'est pas reconnecté.
+  Future<void> _endForRevokedDevice() async {
+    final current = state.value;
+    if (current is AuthUnauthenticated && current.deviceRevoked) return;
+    _logger.w('[Auth] Device revoked, session cleared');
+    try {
+      await ref.read(authRepositoryProvider).endSession();
+    } finally {
+      state = const AsyncData(AuthUnauthenticated(deviceRevoked: true));
+    }
+  }
+
+  /// Transition d'une session ouverte avant l'enregistrement des appareils,
+  /// en arrière-plan : le lancement n'attend pas le réseau. Hors ligne, elle
+  /// est retentée au prochain lancement (l'ancien refresh reste valable
+  /// jusque-là) ; un ancien refresh refusé demande la reconnexion.
+  Future<void> _upgradeLegacySession(AuthRepository repo) async {
+    try {
+      await repo.upgradeLegacySession();
+    } on UnauthorizedException {
+      _logger.w('[Auth] Legacy session refused, sign-in required');
+      await _onSessionEnded(SessionEndReason.expired);
+    } catch (e) {
+      _logger.i('[Auth] Device enrollment postponed: ${e.runtimeType}');
+    }
   }
 
   Future<void> _onStoreSuspended(StoreSuspendedException suspension) async {
@@ -238,6 +287,10 @@ class Auth extends _$Auth {
     } on StoreSuspendedException catch (e) {
       await _onStoreSuspended(e);
       return 'Votre boutique est toujours suspendue.';
+    } on DeviceRevokedException {
+      await suspension.clear();
+      await _endForRevokedDevice();
+      return null;
     } on UnauthorizedException {
       await suspension.clear();
       state = const AsyncData(AuthUnauthenticated(sessionExpired: true));
@@ -273,6 +326,7 @@ class Auth extends _$Auth {
         );
       }
 
+      unawaited(_upgradeLegacySession(repo));
       final status = await _nextStepAfterSignIn(repo);
       _logger.i('[Auth._resolveInitialStatus] Token found, returning $status');
       return status;
@@ -556,6 +610,18 @@ class Auth extends _$Auth {
     }
   }
 
+  /// « Retirer cet appareil » : l'enregistrement est révoqué côté serveur,
+  /// puis tout est effacé comme à une déconnexion. À appeler caisse fermée
+  /// et file de synchronisation vide (l'écran le vérifie avant).
+  ///
+  /// Lève l'erreur du serveur (caisse ouverte sur l'appareil) ou du réseau
+  /// sans rien effacer : l'appareil reste connecté.
+  Future<void> removeThisDevice() async {
+    _logger.i('[Auth.removeThisDevice] Unenrolling this device');
+    await ref.read(deviceRepositoryProvider).unenrollThisDevice();
+    await logout();
+  }
+
   /// Supprime définitivement le compte (ADR-0011), puis efface toutes les
   /// données locales : tokens, PIN, boutique en cache, base locale (ventes non
   /// synchronisées comprises), file de sync et cache d'images.
@@ -590,6 +656,8 @@ class Auth extends _$Auth {
     // L'abonnement (et ses droits) appartient à la boutique (ADR-0017).
     await ref.read(subscriptionRepositoryProvider).clearLocal();
     ref.invalidate(currentSubscriptionProvider);
+    // Lié au compte et à l'appareil : jamais réutilisé par un autre compte.
+    ref.invalidate(stepUpSessionProvider);
   }
 
   /// Efface tout état d'erreur en revenant à Unauthenticated.

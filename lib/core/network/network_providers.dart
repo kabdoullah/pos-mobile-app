@@ -4,12 +4,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../device/device_descriptor.dart';
 import '../storage/pin_storage.dart';
 import '../storage/secure_token_storage.dart';
 import '../storage/store_suspension_storage.dart';
 import 'api_exception.dart';
 import 'dio_client.dart';
 import 'dio_file_service.dart';
+import 'refresh_interceptor.dart';
+import 'session_refresher.dart';
 import 'token_storage.dart';
 import '../sync/sync_remote_datasource.dart';
 
@@ -24,12 +27,12 @@ TokenStorage tokenStorage(Ref ref) {
   );
 }
 
-/// Diffuse un événement vide quand l'authentification expire (session
-/// invalide).
-/// La couche auth écoute ce flux et redirige vers l'écran de connexion.
+/// Diffuse la raison de la fin de session (session refusée, appareil
+/// révoqué). La couche auth écoute ce flux et redirige vers l'écran de
+/// connexion.
 @Riverpod(keepAlive: true)
-Raw<StreamController<void>> authExpiredController(Ref ref) {
-  final controller = StreamController<void>.broadcast();
+Raw<StreamController<SessionEndReason>> authExpiredController(Ref ref) {
+  final controller = StreamController<SessionEndReason>.broadcast();
   ref.onDispose(controller.close);
   return controller;
 }
@@ -52,6 +55,16 @@ StoreSuspensionStorage storeSuspensionStorage(Ref ref) {
   return StoreSuspensionStorage();
 }
 
+/// Seul point de renouvellement de la session (secret d'appareil, ancien
+/// refresh token, transition vers l'enregistrement de l'appareil).
+@Riverpod(keepAlive: true)
+SessionRefresher sessionRefresher(Ref ref) {
+  return buildSessionRefresher(
+    tokenStorage: ref.watch(tokenStorageProvider),
+    deviceDescriptor: loadDeviceDescriptor,
+  );
+}
+
 /// Fournit une instance Dio configurée avec auth JWT, rafraîchissement et
 /// gestion des erreurs.
 @Riverpod(keepAlive: true)
@@ -64,7 +77,8 @@ Dio dio(Ref ref) {
 
   return buildDio(
     tokenStorage: storage,
-    onAuthExpired: () => controller.add(null),
+    refresher: ref.watch(sessionRefresherProvider),
+    onSessionEnded: controller.add,
     onStoreSuspended: suspended.add,
   );
 }

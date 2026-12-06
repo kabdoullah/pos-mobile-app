@@ -2,13 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/refresh_interceptor.dart';
+import 'package:mobile/core/network/session_refresher.dart';
 import 'package:mobile/core/network/store_suspended_interceptor.dart';
-import 'package:mobile/core/network/token_storage.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'sync_store_suspended_test.dart' show suspendedError;
+import 'network_fake_token_storage.dart';
 
-class _MockTokenStorage extends Mock implements TokenStorage {}
+import 'sync_store_suspended_test.dart' show suspendedError;
 
 class _MockDio extends Mock implements Dio {}
 
@@ -122,13 +122,15 @@ void main() {
   test(
     'refresh refusé pour suspension : la session n’est pas expirée',
     () async {
-      final storage = _MockTokenStorage();
-      when(storage.getRefreshToken).thenAnswer((_) async => 'refresh');
       var expired = false;
       final interceptor = RefreshInterceptor(
-        tokenStorage: storage,
-        refreshCall: (_) async => throw parseException(suspendedError()),
-        onAuthExpired: () => expired = true,
+        refresher: SessionRefresher(
+          tokenStorage: FakeTokenStorage(refreshToken: 'refresh'),
+          refreshLegacy: (_) async => throw parseException(suspendedError()),
+          refreshDevice: (_) async => throw StateError('unused'),
+          enrollLegacy: (_) async => throw StateError('unused'),
+        ),
+        onSessionEnded: (_) => expired = true,
         dio: _MockDio(),
       );
       final handler = _RecordingHandler();
