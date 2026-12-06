@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -26,6 +27,10 @@ import 'package:mobile/features/auth/presentation/providers/auth_providers.dart'
 import 'package:mobile/features/auth/providers/auth_di_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
 import 'package:mobile/features/sales/presentation/providers/cart_provider.dart';
+import 'package:mobile/features/subscription/domain/entities/subscription.dart';
+import 'package:mobile/features/subscription/domain/repositories/subscription_repository.dart';
+import 'package:mobile/features/subscription/presentation/providers/subscription_providers.dart';
+import 'package:mobile/features/subscription/providers/subscription_di_providers.dart';
 
 import 'pin_storage_test.dart' show InMemorySecureStorage;
 import 'sync_store_suspended_test.dart' show suspendedError;
@@ -35,6 +40,8 @@ class _MockRemote extends Mock implements AuthRemoteDataSource {}
 class _MockStoreRepo extends Mock implements StoreRepository {}
 
 class _MockProfileRepo extends Mock implements ProfileRepository {}
+
+class _MockSubscriptionRepo extends Mock implements SubscriptionRepository {}
 
 class _FakeSync extends SyncOrchestrator {
   @override
@@ -114,9 +121,10 @@ class _Device {
   final storeRepo = _MockStoreRepo();
   final profileRepo = _MockProfileRepo();
 
-  Future<ProviderContainer> launch() async {
+  Future<ProviderContainer> launch({List<Override> extra = const []}) async {
     final container = ProviderContainer(
       overrides: [
+        ...extra,
         authRepositoryProvider.overrideWithValue(
           AuthRepositoryImpl(
             dataSource: remote,
@@ -515,6 +523,40 @@ void main() {
     verify(device.storeRepo.clearLocal).called(greaterThan(0));
 
     await auth.login(phone, 'secret123');
+    expect(_status(app), isA<AuthPinSetupRequired>());
+  });
+
+  test('abonnement chargé : déconnexion puis reconnexion sans erreur, '
+      'droits du compte précédent oubliés', () async {
+    // CurrentSubscription observe le retour au premier plan.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final device = _Device();
+    final subscriptions = _MockSubscriptionRepo();
+    when(subscriptions.clearLocal).thenAnswer((_) async {});
+    when(subscriptions.cachedSubscription).thenAnswer((_) async => null);
+    when(subscriptions.fetchSubscription).thenAnswer(
+      (_) async => const MySubscription(
+        plan: PlanId.starter,
+        status: SubscriptionStatus.active,
+        features: {PlanFeature.returns},
+      ),
+    );
+    final app = await device.launch(
+      extra: [subscriptionRepositoryProvider.overrideWithValue(subscriptions)],
+    );
+    final auth = app.read(authProvider.notifier);
+    await auth.login(phone, 'secret123');
+    await auth.setupPin('2580');
+    // Le provider (keepAlive) écoute authProvider, comme dans l'app.
+    await app.read(currentSubscriptionProvider.future);
+    await pumpEventQueue();
+    expect(app.read(currentSubscriptionProvider).value?.plan, PlanId.starter);
+
+    await auth.logout();
+    expect(app.read(currentSubscriptionProvider).value?.plan, PlanId.discovery);
+
+    await auth.login(phone, 'secret123');
+    expect(_error(app), isNull);
     expect(_status(app), isA<AuthPinSetupRequired>());
   });
 

@@ -18,7 +18,6 @@ import '../../../sales/presentation/providers/cart_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../providers/seller_profile_provider.dart';
 import '../../../subscription/providers/subscription_di_providers.dart';
-import '../../../subscription/presentation/providers/subscription_providers.dart';
 
 part 'auth_providers.g.dart';
 
@@ -654,8 +653,9 @@ class Auth extends _$Auth {
     await ref.read(profileRepositoryProvider).clearLocal();
     ref.invalidate(sellerProfileProvider);
     // L'abonnement (et ses droits) appartient à la boutique (ADR-0017).
+    // CurrentSubscription écoute authProvider : l'invalider d'ici serait un
+    // cycle. Il revient lui-même à la formule gratuite à la déconnexion.
     await ref.read(subscriptionRepositoryProvider).clearLocal();
-    ref.invalidate(currentSubscriptionProvider);
     // Lié au compte et à l'appareil : jamais réutilisé par un autre compte.
     ref.invalidate(stepUpSessionProvider);
   }
