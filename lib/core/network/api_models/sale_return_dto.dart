@@ -34,6 +34,10 @@ sealed class SaleReturnCreateDto with _$SaleReturnCreateDto {
     // Session de caisse du retour ; null hors session.
     @JsonKey(name: 'cash_session_id') String? cashSessionId,
     required List<SaleReturnItemCreateDto> items,
+
+    /// Auteur figé à la création (phase 6a du backend), absent pour une
+    /// opération antérieure à l'attribution.
+    @JsonKey(includeIfNull: false) Map<String, Object?>? author,
   }) = _SaleReturnCreateDto;
 
   factory SaleReturnCreateDto.fromJson(Map<String, dynamic> json) =>

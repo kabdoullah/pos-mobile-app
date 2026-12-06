@@ -19,6 +19,8 @@ import '../../../sales/presentation/providers/cart_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../providers/seller_profile_provider.dart';
 import '../../../subscription/providers/subscription_di_providers.dart';
+import '../../../../core/session/current_operator.dart';
+import '../../../../core/session/operation_author.dart';
 
 part 'auth_providers.g.dart';
 
@@ -102,6 +104,7 @@ class AuthAuthenticated extends AuthStatus {
     this.user, {
     this.member,
     this.pinMigrationDue = false,
+    this.authLevel = AuthLevel.device,
   });
 
   /// L'utilisateur authentifié (extrait des claims JWT).
@@ -113,6 +116,19 @@ class AuthAuthenticated extends AuthStatus {
   /// Déverrouillé avec l'ancien PIN à 4 chiffres et en ligne : l'écran de
   /// choix du PIN à 6 chiffres est proposé (« Plus tard » possible).
   final bool pinMigrationDue;
+
+  /// PIN vérifié par le serveur (session d'opérateur) ou localement : figé
+  /// dans l'auteur des opérations créées pendant la session.
+  final AuthLevel authLevel;
+
+  /// Même session, autre membre ou autre proposition de migration.
+  AuthAuthenticated copyWith({Member? member, bool? pinMigrationDue}) =>
+      AuthAuthenticated(
+        user,
+        member: member ?? this.member,
+        pinMigrationDue: pinMigrationDue ?? this.pinMigrationDue,
+        authLevel: authLevel,
+      );
 }
 
 /// La plateforme a suspendu la boutique : l'app est bloquée sur l'écran de
@@ -228,6 +244,22 @@ class Auth extends _$Auth {
     final suspendedController = ref.read(storeSuspendedControllerProvider);
     final suspendedSub = suspendedController.stream.listen(_onStoreSuspended);
     ref.onDispose(suspendedSub.cancel);
+
+    // Opérateur courant pour l'auteur des opérations : le membre de la
+    // session déverrouillée, personne sinon.
+    listenSelf((_, next) {
+      final operator = ref.read(currentOperatorProvider.notifier);
+      final memberId = switch (next.value) {
+        AuthAuthenticated(:final member?) => member.id,
+        _ => null,
+      };
+      final status = next.value;
+      if (memberId != null && status is AuthAuthenticated) {
+        operator.set(memberId, status.authLevel);
+      } else if (!next.isLoading) {
+        operator.clear();
+      }
+    });
 
     // Init asynchrone (directe — pas besoin d'astuce fire-and-forget dans un
     // AsyncNotifier).
@@ -522,6 +554,7 @@ class Auth extends _$Auth {
       try {
         final repo = ref.read(authRepositoryProvider);
         var unlocked = member;
+        var level = AuthLevel.device;
         if (member != null && member.pinSet) {
           try {
             unlocked = await repo.openOperatorSession(member, pin);
@@ -529,9 +562,13 @@ class Auth extends _$Auth {
             // PIN effacé côté serveur : en choisir un nouveau.
             return const AuthPinSetupRequired();
           }
+          // Hors ligne, le vérificateur local ne donne pas de jeton.
+          if (await repo.hasOperatorSession()) level = AuthLevel.server;
         } else {
           await repo.verifyPin(pin);
           legacyUnlock = true;
+          // Profil du propriétaire s'il est connu : auteur des opérations.
+          unlocked = await repo.cachedMember();
         }
 
         final user = await repo.getCurrentUser();
@@ -540,7 +577,7 @@ class Auth extends _$Auth {
           return const AuthUnauthenticated();
         }
         _logger.i('[Auth.verifyPin] Unlocked');
-        return AuthAuthenticated(user, member: unlocked);
+        return AuthAuthenticated(user, member: unlocked, authLevel: level);
       } on PinFailure catch (e) {
         _logger.w('[Auth.verifyPin] Rejected: $e');
         rethrow;
@@ -568,11 +605,7 @@ class Auth extends _$Auth {
     final current = state.value;
     if (member == null || current is! AuthAuthenticated) return;
     state = AsyncData(
-      AuthAuthenticated(
-        current.user,
-        member: member,
-        pinMigrationDue: !member.pinSet,
-      ),
+      current.copyWith(member: member, pinMigrationDue: !member.pinSet),
     );
   }
 
@@ -584,13 +617,7 @@ class Auth extends _$Auth {
     if (!ref.mounted) return;
     final current = state.value;
     if (member == null || current is! AuthAuthenticated) return;
-    state = AsyncData(
-      AuthAuthenticated(
-        current.user,
-        member: member,
-        pinMigrationDue: current.pinMigrationDue,
-      ),
-    );
+    state = AsyncData(current.copyWith(member: member));
   }
 
   /// « Plus tard » sur l'écran de choix du PIN à 6 chiffres : l'ancien PIN
@@ -598,9 +625,7 @@ class Auth extends _$Auth {
   void postponePinMigration() {
     final current = state.value;
     if (current is AuthAuthenticated && current.pinMigrationDue) {
-      state = AsyncData(
-        AuthAuthenticated(current.user, member: current.member),
-      );
+      state = AsyncData(current.copyWith(pinMigrationDue: false));
     }
   }
 
@@ -702,7 +727,11 @@ class Auth extends _$Auth {
     state = AsyncData(
       user == null
           ? const AuthUnauthenticated()
-          : AuthAuthenticated(user, member: member),
+          : AuthAuthenticated(
+              user,
+              member: member,
+              authLevel: AuthLevel.server,
+            ),
     );
   }
 

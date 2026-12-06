@@ -5,6 +5,7 @@ import '../../../../core/network/api_models/category_dto.dart';
 import '../../../../core/network/api_models/sale_return_dto.dart';
 import '../../../../core/network/api_models/sync_changes_dto.dart';
 import '../../../../core/network/api_models/sync_responses_dto.dart';
+import '../network/auth_interceptor.dart';
 
 part 'sync_remote_datasource.g.dart';
 
@@ -27,6 +28,7 @@ abstract class SyncRemoteDataSource {
   /// Envoie un lot de ventes au serveur (synchro par événements avec
   /// idempotence).
   /// Endpoint : POST /api/v1/sync/sales
+  @Extra(deviceTokenExtra)
   @POST('/api/v1/sync/sales')
   Future<SalesSyncBatchResponseDto> pushSales(
     @Body() SalesSyncBatchRequestDto batch,
@@ -35,6 +37,7 @@ abstract class SyncRemoteDataSource {
   /// Envoie des retours clients (ADR-0010), après les ventes. Idempotent par
   /// UUID ; un refus métier est définitif (`rejected` + `error_code`).
   /// Endpoint : POST /api/v1/sync/returns
+  @Extra(deviceTokenExtra)
   @POST('/api/v1/sync/returns')
   Future<ReturnsSyncBatchResponseDto> pushReturns(
     @Body() ReturnsSyncBatchRequestDto batch,

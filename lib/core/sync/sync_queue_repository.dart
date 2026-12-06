@@ -3,13 +3,36 @@ import 'dart:convert';
 import 'package:drift/drift.dart' as drift;
 
 import '../../database/app_database.dart';
+import '../session/operation_author.dart';
+import 'device_sequence.dart';
+import 'rejected_operation.dart';
 
 /// Repository de gestion de la file de synchro (table SyncQueue).
 class SyncQueueRepository {
-  /// Constructeur.
-  SyncQueueRepository({required AppDatabase db}) : _db = db;
+  /// Constructeur. [currentOperator] et [deviceId] servent à figer l'auteur
+  /// des opérations (phase 6a du backend) ; sans eux, aucune enveloppe.
+  SyncQueueRepository({
+    required AppDatabase db,
+    Operator? Function()? currentOperator,
+    Future<String?> Function()? deviceId,
+  }) : _db = db,
+       _currentOperator = currentOperator,
+       _deviceId = deviceId,
+       _sequence = DeviceSequence(db);
 
   final AppDatabase _db;
+  final Operator? Function()? _currentOperator;
+  final Future<String?> Function()? _deviceId;
+  final DeviceSequence _sequence;
+
+  /// Colonne de l'auteur sur la table locale de chaque type d'opération.
+  static const _authorColumns = {
+    'sale': ('sales', 'performed_by_member_id'),
+    'sale_return': ('sale_returns', 'performed_by_member_id'),
+    'cash_movement': ('cash_movements', 'performed_by_member_id'),
+    'cash_session_open': ('cash_sessions', 'opened_by_member_id'),
+    'cash_session_close': ('cash_sessions', 'closed_by_member_id'),
+  };
 
   static const int _maxRetries = 5;
 
@@ -22,43 +45,34 @@ class SyncQueueRepository {
         .map((rows) => rows.length);
   }
 
+  /// Opérations refusées définitivement (ventes, retours, caisse), de la
+  /// plus récente à la plus ancienne.
+  Stream<List<RejectedOperation>> watchRejectedOperations() {
+    return (_db.select(_db.syncQueue)
+          ..where((t) => t.entityType.isIn(operationTypes))
+          ..where((t) => t.status.equals('rejected'))
+          ..orderBy([
+            (t) => drift.OrderingTerm(
+              expression: t.id,
+              mode: drift.OrderingMode.desc,
+            ),
+          ]))
+        .watch()
+        .map((rows) => rows.map(RejectedOperation.fromQueue).toList());
+  }
+
   /// Ajoute une vente à la file de synchro.
   /// Retourne l'ID de l'entrée dans la file.
   Future<int> enqueueSale({
     required String saleId,
     required Map<String, dynamic> salePayload,
-  }) async {
-    final result = await _db
-        .into(_db.syncQueue)
-        .insert(
-          SyncQueueCompanion(
-            entityType: const drift.Value('sale'),
-            entityId: drift.Value(saleId),
-            payload: drift.Value(jsonEncode(salePayload)),
-            status: const drift.Value('pending'),
-            createdAt: drift.Value(DateTime.now()),
-          ),
-        );
-    return result;
-  }
+  }) => _enqueue('sale', saleId, salePayload);
 
   /// Ajoute un retour client à la file de synchro (ADR-0010).
   Future<int> enqueueReturn({
     required String returnId,
     required Map<String, dynamic> returnPayload,
-  }) {
-    return _db
-        .into(_db.syncQueue)
-        .insert(
-          SyncQueueCompanion(
-            entityType: const drift.Value('sale_return'),
-            entityId: drift.Value(returnId),
-            payload: drift.Value(jsonEncode(returnPayload)),
-            status: const drift.Value('pending'),
-            createdAt: drift.Value(DateTime.now()),
-          ),
-        );
-  }
+  }) => _enqueue('sale_return', returnId, returnPayload);
 
   /// Ajoute l'ouverture d'une session de caisse à la file de synchro.
   Future<int> enqueueCashSessionOpen({
@@ -80,22 +94,55 @@ class SyncQueueRepository {
     required Map<String, dynamic> payload,
   }) => _enqueue('cash_session_close', sessionId, payload);
 
+  /// Met une opération attribuable en file. Dans la transaction de
+  /// l'appelant : séquence allouée, enveloppe `author` figée dans la charge
+  /// utile, auteur noté sur la ligne locale. Sans opérateur ni appareil
+  /// enregistré (ancien PIN sans profil), l'opération part sans enveloppe :
+  /// le serveur l'accepte tant que la boutique n'a qu'un membre.
   Future<int> _enqueue(
     String entityType,
     String entityId,
     Map<String, dynamic> payload,
-  ) {
-    return _db
-        .into(_db.syncQueue)
-        .insert(
-          SyncQueueCompanion(
-            entityType: drift.Value(entityType),
-            entityId: drift.Value(entityId),
-            payload: drift.Value(jsonEncode(payload)),
-            status: const drift.Value('pending'),
-            createdAt: drift.Value(DateTime.now()),
-          ),
+  ) async {
+    final operator = _currentOperator?.call();
+    final deviceId = await _deviceId?.call();
+    return _db.transaction(() async {
+      OperationAuthor? author;
+      if (operator != null && deviceId != null) {
+        author = OperationAuthor(
+          memberId: operator.memberId,
+          deviceId: deviceId,
+          deviceSeq: await _sequence.allocate(deviceId),
+          authLevel: operator.level,
         );
+        final (table, column) = _authorColumns[entityType]!;
+        await _db.customUpdate(
+          'UPDATE $table SET $column = ? WHERE id = ?',
+          variables: [
+            drift.Variable.withString(operator.memberId),
+            drift.Variable.withString(entityId),
+          ],
+          updates: {
+            for (final t in _db.allTables)
+              if (t.actualTableName == table) t,
+          },
+        );
+      }
+      return _db
+          .into(_db.syncQueue)
+          .insert(
+            SyncQueueCompanion(
+              entityType: drift.Value(entityType),
+              entityId: drift.Value(entityId),
+              payload: drift.Value(
+                jsonEncode({...payload, 'author': ?author?.toJson()}),
+              ),
+              status: const drift.Value('pending'),
+              createdAt: drift.Value(DateTime.now()),
+              deviceSeq: drift.Value(author?.deviceSeq),
+            ),
+          );
+    });
   }
 
   /// Ajoute un changement de produit à la file de synchro.
@@ -298,6 +345,34 @@ class SyncQueueRepository {
   }
 
   /// Récupère toutes les entrées en attente/en échec d'un type d'entité.
+  /// Types d'opérations attribuables, envoyés dans l'ordre de création.
+  static const operationTypes = [
+    'sale',
+    'sale_return',
+    'cash_session_open',
+    'cash_movement',
+    'cash_session_close',
+  ];
+
+  /// Opérations (ventes, retours, caisse) à envoyer, dans l'ordre de leur
+  /// création : celui de `device_seq`, allouée dans la même transaction que
+  /// l'entrée de file (les entrées antérieures, sans séquence, sont plus
+  /// anciennes).
+  Future<List<SyncQueueData>> getPendingOperations() {
+    return (_db.select(_db.syncQueue)
+          ..where((t) => t.entityType.isIn(operationTypes))
+          ..where((t) => t.status.isIn(['pending', 'failed']))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.id)]))
+        .get();
+  }
+
+  /// Statut actuel de l'entrée [id], ou null si elle n'existe plus.
+  Future<String?> statusOf(int id) async => (await (_db.select(
+    _db.syncQueue,
+  )..where((t) => t.id.equals(id))).getSingleOrNull())?.status;
+
+  /// Entrées en attente ou en échec du type [entityType], de la plus
+  /// ancienne à la plus récente.
   Future<List<SyncQueueData>> getEntriesByType(String entityType) async {
     return (_db.select(_db.syncQueue)
           ..where((t) => t.entityType.equals(entityType))

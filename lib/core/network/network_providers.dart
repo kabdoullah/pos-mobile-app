@@ -5,10 +5,14 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../device/device_descriptor.dart';
+import '../../database/database_provider.dart';
+import '../session/roster.dart';
 import '../storage/pin_storage.dart';
+import '../sync/device_sequence.dart';
 import '../storage/secure_token_storage.dart';
 import '../storage/store_suspension_storage.dart';
 import 'api_exception.dart';
+import 'device_contact_interceptor.dart';
 import 'dio_client.dart';
 import 'dio_file_service.dart';
 import 'refresh_interceptor.dart';
@@ -55,6 +59,28 @@ StoreSuspensionStorage storeSuspensionStorage(Ref ref) {
   return StoreSuspensionStorage();
 }
 
+/// En-têtes de contact de l'appareil (séquence, version des membres) et
+/// `X-Min-Next-Seq` (phases 6a et 6b du backend).
+@Riverpod(keepAlive: true)
+DeviceContactInterceptor deviceContactInterceptor(Ref ref) {
+  final tokens = ref.watch(tokenStorageProvider);
+  final sequence = DeviceSequence(ref.watch(databaseProvider));
+  return DeviceContactInterceptor(
+    contact: () async {
+      final deviceId = await tokens.getDeviceId();
+      if (deviceId == null) return null;
+      return (
+        seqHead: await sequence.head(deviceId),
+        rosterVersion: await sequence.rosterVersion(deviceId),
+      );
+    },
+    onMinNextSeq: (min) async {
+      final deviceId = await tokens.getDeviceId();
+      if (deviceId != null) await sequence.raiseTo(deviceId, min);
+    },
+  );
+}
+
 /// Seul point de renouvellement de la session (secret d'appareil, ancien
 /// refresh token, transition vers l'enregistrement de l'appareil).
 @Riverpod(keepAlive: true)
@@ -66,6 +92,11 @@ SessionRefresher sessionRefresher(Ref ref) {
     deviceDescriptor: loadDeviceDescriptor,
     onOperatorSessionEnded: () =>
         controller.add(SessionEndReason.operatorEnded),
+    deviceContact: ref.watch(deviceContactInterceptorProvider),
+    onRoster: (json) async {
+      final delta = RosterDelta.fromJson(json);
+      if (delta != null) await ref.read(rosterStoreProvider).apply(delta);
+    },
   );
 }
 
@@ -84,6 +115,7 @@ Dio dio(Ref ref) {
     refresher: ref.watch(sessionRefresherProvider),
     onSessionEnded: controller.add,
     onStoreSuspended: suspended.add,
+    deviceContact: ref.watch(deviceContactInterceptorProvider),
   );
 }
 

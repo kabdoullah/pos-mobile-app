@@ -22,7 +22,7 @@ class _CashRegisterRemoteDataSource implements CashRegisterRemoteDataSource {
 
   @override
   Future<CashSessionDto> openSession(CashSessionOpenRequestDto body) async {
-    final _extra = <String, dynamic>{};
+    final _extra = <String, dynamic>{'device_token': true};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
@@ -143,7 +143,7 @@ class _CashRegisterRemoteDataSource implements CashRegisterRemoteDataSource {
     String sessionId,
     CashMovementCreateRequestDto body,
   ) async {
-    final _extra = <String, dynamic>{};
+    final _extra = <String, dynamic>{'device_token': true};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
@@ -174,7 +174,7 @@ class _CashRegisterRemoteDataSource implements CashRegisterRemoteDataSource {
     String sessionId,
     CashSessionCloseRequestDto body,
   ) async {
-    final _extra = <String, dynamic>{};
+    final _extra = <String, dynamic>{'device_token': true};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};

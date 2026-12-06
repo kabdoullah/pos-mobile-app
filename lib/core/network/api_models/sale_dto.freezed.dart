@@ -303,7 +303,8 @@ as String,
 /// @nodoc
 mixin _$SaleDto {
 
- String get id;@JsonKey(name: 'store_id') String get storeId;@JsonKey(name: 'receipt_number') int? get receiptNumber;@JsonKey(name: 'total_amount') String get totalAmount;@JsonKey(name: 'vat_amount') String get vatAmount;@JsonKey(name: 'payment_method') String get paymentMethod;@JsonKey(name: 'cash_amount') String? get cashAmount;@JsonKey(name: 'mobile_money_amount') String? get mobileMoneyAmount;@JsonKey(name: 'created_at') String get createdAt;@JsonKey(name: 'synced_at') String get syncedAt;@JsonKey(name: 'discount_type') String? get discountType;@JsonKey(name: 'discount_value') String? get discountValue;@JsonKey(name: 'discount_amount') String get discountAmount;@JsonKey(name: 'cash_session_id') String? get cashSessionId; List<SaleItemDto> get items;
+ String get id;@JsonKey(name: 'store_id') String get storeId;@JsonKey(name: 'receipt_number') int? get receiptNumber;@JsonKey(name: 'total_amount') String get totalAmount;@JsonKey(name: 'vat_amount') String get vatAmount;@JsonKey(name: 'payment_method') String get paymentMethod;@JsonKey(name: 'cash_amount') String? get cashAmount;@JsonKey(name: 'mobile_money_amount') String? get mobileMoneyAmount;@JsonKey(name: 'created_at') String get createdAt;@JsonKey(name: 'synced_at') String get syncedAt;@JsonKey(name: 'discount_type') String? get discountType;@JsonKey(name: 'discount_value') String? get discountValue;@JsonKey(name: 'discount_amount') String get discountAmount;@JsonKey(name: 'cash_session_id') String? get cashSessionId; List<SaleItemDto> get items;/// Membre auteur (phase 6a), null pour une vente antérieure.
+@JsonKey(name: 'performed_by_member_id') String? get performedByMemberId;
 /// Create a copy of SaleDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -316,16 +317,16 @@ $SaleDtoCopyWith<SaleDto> get copyWith => _$SaleDtoCopyWithImpl<SaleDto>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncedAt, syncedAt) || other.syncedAt == syncedAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId)&&const DeepCollectionEquality().equals(other.items, items));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncedAt, syncedAt) || other.syncedAt == syncedAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId)&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.performedByMemberId, performedByMemberId) || other.performedByMemberId == performedByMemberId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,storeId,receiptNumber,totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,syncedAt,discountType,discountValue,discountAmount,cashSessionId,const DeepCollectionEquality().hash(items));
+int get hashCode => Object.hash(runtimeType,id,storeId,receiptNumber,totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,syncedAt,discountType,discountValue,discountAmount,cashSessionId,const DeepCollectionEquality().hash(items),performedByMemberId);
 
 @override
 String toString() {
-  return 'SaleDto(id: $id, storeId: $storeId, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, syncedAt: $syncedAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId, items: $items)';
+  return 'SaleDto(id: $id, storeId: $storeId, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, syncedAt: $syncedAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId, items: $items, performedByMemberId: $performedByMemberId)';
 }
 
 
@@ -336,7 +337,7 @@ abstract mixin class $SaleDtoCopyWith<$Res>  {
   factory $SaleDtoCopyWith(SaleDto value, $Res Function(SaleDto) _then) = _$SaleDtoCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'receipt_number') int? receiptNumber,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') String paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'synced_at') String syncedAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId, List<SaleItemDto> items
+ String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'receipt_number') int? receiptNumber,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') String paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'synced_at') String syncedAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId, List<SaleItemDto> items,@JsonKey(name: 'performed_by_member_id') String? performedByMemberId
 });
 
 
@@ -353,7 +354,7 @@ class _$SaleDtoCopyWithImpl<$Res>
 
 /// Create a copy of SaleDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? storeId = null,Object? receiptNumber = freezed,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? syncedAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,Object? items = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? storeId = null,Object? receiptNumber = freezed,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? syncedAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,Object? items = null,Object? performedByMemberId = freezed,}) {
   return _then(SaleDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,storeId: null == storeId ? _self.storeId : storeId // ignore: cast_nullable_to_non_nullable
@@ -370,7 +371,8 @@ as String?,discountValue: freezed == discountValue ? _self.discountValue : disco
 as String?,discountAmount: null == discountAmount ? _self.discountAmount : discountAmount // ignore: cast_nullable_to_non_nullable
 as String,cashSessionId: freezed == cashSessionId ? _self.cashSessionId : cashSessionId // ignore: cast_nullable_to_non_nullable
 as String?,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
-as List<SaleItemDto>,
+as List<SaleItemDto>,performedByMemberId: freezed == performedByMemberId ? _self.performedByMemberId : performedByMemberId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -452,10 +454,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  String paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'synced_at')  String syncedAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId,  List<SaleItemDto> items)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  String paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'synced_at')  String syncedAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId,  List<SaleItemDto> items, @JsonKey(name: 'performed_by_member_id')  String? performedByMemberId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SaleDto() when $default != null:
-return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.syncedAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.items);case _:
+return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.syncedAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.items,_that.performedByMemberId);case _:
   return orElse();
 
 }
@@ -473,10 +475,10 @@ return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  String paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'synced_at')  String syncedAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId,  List<SaleItemDto> items)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  String paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'synced_at')  String syncedAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId,  List<SaleItemDto> items, @JsonKey(name: 'performed_by_member_id')  String? performedByMemberId)  $default,) {final _that = this;
 switch (_that) {
 case _SaleDto():
-return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.syncedAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.items);}
+return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.syncedAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.items,_that.performedByMemberId);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -490,10 +492,10 @@ return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  String paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'synced_at')  String syncedAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId,  List<SaleItemDto> items)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  String paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'synced_at')  String syncedAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId,  List<SaleItemDto> items, @JsonKey(name: 'performed_by_member_id')  String? performedByMemberId)?  $default,) {final _that = this;
 switch (_that) {
 case _SaleDto() when $default != null:
-return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.syncedAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.items);case _:
+return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.syncedAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.items,_that.performedByMemberId);case _:
   return null;
 
 }
@@ -505,7 +507,7 @@ return $default(_that.id,_that.storeId,_that.receiptNumber,_that.totalAmount,_th
 @JsonSerializable()
 
 class _SaleDto implements SaleDto {
-  const _SaleDto({required this.id, @JsonKey(name: 'store_id') required this.storeId, @JsonKey(name: 'receipt_number') this.receiptNumber, @JsonKey(name: 'total_amount') required this.totalAmount, @JsonKey(name: 'vat_amount') required this.vatAmount, @JsonKey(name: 'payment_method') required this.paymentMethod, @JsonKey(name: 'cash_amount') this.cashAmount, @JsonKey(name: 'mobile_money_amount') this.mobileMoneyAmount, @JsonKey(name: 'created_at') required this.createdAt, @JsonKey(name: 'synced_at') required this.syncedAt, @JsonKey(name: 'discount_type') this.discountType, @JsonKey(name: 'discount_value') this.discountValue, @JsonKey(name: 'discount_amount') this.discountAmount = '0', @JsonKey(name: 'cash_session_id') this.cashSessionId, required  List<SaleItemDto> items}): _items = items;
+  const _SaleDto({required this.id, @JsonKey(name: 'store_id') required this.storeId, @JsonKey(name: 'receipt_number') this.receiptNumber, @JsonKey(name: 'total_amount') required this.totalAmount, @JsonKey(name: 'vat_amount') required this.vatAmount, @JsonKey(name: 'payment_method') required this.paymentMethod, @JsonKey(name: 'cash_amount') this.cashAmount, @JsonKey(name: 'mobile_money_amount') this.mobileMoneyAmount, @JsonKey(name: 'created_at') required this.createdAt, @JsonKey(name: 'synced_at') required this.syncedAt, @JsonKey(name: 'discount_type') this.discountType, @JsonKey(name: 'discount_value') this.discountValue, @JsonKey(name: 'discount_amount') this.discountAmount = '0', @JsonKey(name: 'cash_session_id') this.cashSessionId, required  List<SaleItemDto> items, @JsonKey(name: 'performed_by_member_id') this.performedByMemberId}): _items = items;
   factory _SaleDto.fromJson(Map<String, dynamic> json) => _$SaleDtoFromJson(json);
 
 @override final  String id;
@@ -529,6 +531,8 @@ class _SaleDto implements SaleDto {
   return EqualUnmodifiableListView(_items);
 }
 
+/// Membre auteur (phase 6a), null pour une vente antérieure.
+@override@JsonKey(name: 'performed_by_member_id') final  String? performedByMemberId;
 
 /// Create a copy of SaleDto
 /// with the given fields replaced by the non-null parameter values.
@@ -543,16 +547,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncedAt, syncedAt) || other.syncedAt == syncedAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId)&&const DeepCollectionEquality().equals(other._items, _items));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncedAt, syncedAt) || other.syncedAt == syncedAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId)&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.performedByMemberId, performedByMemberId) || other.performedByMemberId == performedByMemberId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,storeId,receiptNumber,totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,syncedAt,discountType,discountValue,discountAmount,cashSessionId,const DeepCollectionEquality().hash(_items));
+int get hashCode => Object.hash(runtimeType,id,storeId,receiptNumber,totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,syncedAt,discountType,discountValue,discountAmount,cashSessionId,const DeepCollectionEquality().hash(_items),performedByMemberId);
 
 @override
 String toString() {
-  return 'SaleDto(id: $id, storeId: $storeId, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, syncedAt: $syncedAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId, items: $items)';
+  return 'SaleDto(id: $id, storeId: $storeId, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, syncedAt: $syncedAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId, items: $items, performedByMemberId: $performedByMemberId)';
 }
 
 
@@ -563,7 +567,7 @@ abstract mixin class _$SaleDtoCopyWith<$Res> implements $SaleDtoCopyWith<$Res> {
   factory _$SaleDtoCopyWith(_SaleDto value, $Res Function(_SaleDto) _then) = __$SaleDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'receipt_number') int? receiptNumber,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') String paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'synced_at') String syncedAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId, List<SaleItemDto> items
+ String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'receipt_number') int? receiptNumber,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') String paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'synced_at') String syncedAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId, List<SaleItemDto> items,@JsonKey(name: 'performed_by_member_id') String? performedByMemberId
 });
 
 
@@ -580,7 +584,7 @@ class __$SaleDtoCopyWithImpl<$Res>
 
 /// Create a copy of SaleDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? storeId = null,Object? receiptNumber = freezed,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? syncedAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,Object? items = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? storeId = null,Object? receiptNumber = freezed,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? syncedAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,Object? items = null,Object? performedByMemberId = freezed,}) {
   return _then(_SaleDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,storeId: null == storeId ? _self.storeId : storeId // ignore: cast_nullable_to_non_nullable
@@ -597,7 +601,8 @@ as String?,discountValue: freezed == discountValue ? _self.discountValue : disco
 as String?,discountAmount: null == discountAmount ? _self.discountAmount : discountAmount // ignore: cast_nullable_to_non_nullable
 as String,cashSessionId: freezed == cashSessionId ? _self.cashSessionId : cashSessionId // ignore: cast_nullable_to_non_nullable
 as String?,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
-as List<SaleItemDto>,
+as List<SaleItemDto>,performedByMemberId: freezed == performedByMemberId ? _self.performedByMemberId : performedByMemberId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -898,7 +903,9 @@ as String,
 /// @nodoc
 mixin _$SaleCreateDto {
 
- String get id; List<SaleItemCreateDto> get items;@JsonKey(name: 'total_amount') String get totalAmount;@JsonKey(name: 'vat_amount') String get vatAmount;@JsonKey(name: 'payment_method') PaymentMethodDto get paymentMethod;@JsonKey(name: 'cash_amount') String? get cashAmount;@JsonKey(name: 'mobile_money_amount') String? get mobileMoneyAmount;@JsonKey(name: 'created_at') String get createdAt;@JsonKey(name: 'discount_type') String? get discountType;@JsonKey(name: 'discount_value') String? get discountValue;@JsonKey(name: 'discount_amount') String get discountAmount;@JsonKey(name: 'cash_session_id') String? get cashSessionId;
+ String get id; List<SaleItemCreateDto> get items;@JsonKey(name: 'total_amount') String get totalAmount;@JsonKey(name: 'vat_amount') String get vatAmount;@JsonKey(name: 'payment_method') PaymentMethodDto get paymentMethod;@JsonKey(name: 'cash_amount') String? get cashAmount;@JsonKey(name: 'mobile_money_amount') String? get mobileMoneyAmount;@JsonKey(name: 'created_at') String get createdAt;@JsonKey(name: 'discount_type') String? get discountType;@JsonKey(name: 'discount_value') String? get discountValue;@JsonKey(name: 'discount_amount') String get discountAmount;@JsonKey(name: 'cash_session_id') String? get cashSessionId;/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@JsonKey(includeIfNull: false) Map<String, Object?>? get author;
 /// Create a copy of SaleCreateDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -911,16 +918,16 @@ $SaleCreateDtoCopyWith<SaleCreateDto> get copyWith => _$SaleCreateDtoCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleCreateDto&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleCreateDto&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId)&&const DeepCollectionEquality().equals(other.author, author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,const DeepCollectionEquality().hash(items),totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,discountType,discountValue,discountAmount,cashSessionId);
+int get hashCode => Object.hash(runtimeType,id,const DeepCollectionEquality().hash(items),totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,discountType,discountValue,discountAmount,cashSessionId,const DeepCollectionEquality().hash(author));
 
 @override
 String toString() {
-  return 'SaleCreateDto(id: $id, items: $items, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId)';
+  return 'SaleCreateDto(id: $id, items: $items, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId, author: $author)';
 }
 
 
@@ -931,7 +938,7 @@ abstract mixin class $SaleCreateDtoCopyWith<$Res>  {
   factory $SaleCreateDtoCopyWith(SaleCreateDto value, $Res Function(SaleCreateDto) _then) = _$SaleCreateDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, List<SaleItemCreateDto> items,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') PaymentMethodDto paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId
+ String id, List<SaleItemCreateDto> items,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') PaymentMethodDto paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -948,7 +955,7 @@ class _$SaleCreateDtoCopyWithImpl<$Res>
 
 /// Create a copy of SaleCreateDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? items = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? items = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,Object? author = freezed,}) {
   return _then(SaleCreateDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
@@ -962,7 +969,8 @@ as String,discountType: freezed == discountType ? _self.discountType : discountT
 as String?,discountValue: freezed == discountValue ? _self.discountValue : discountValue // ignore: cast_nullable_to_non_nullable
 as String?,discountAmount: null == discountAmount ? _self.discountAmount : discountAmount // ignore: cast_nullable_to_non_nullable
 as String,cashSessionId: freezed == cashSessionId ? _self.cashSessionId : cashSessionId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,author: freezed == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 
@@ -1044,10 +1052,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  PaymentMethodDto paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  PaymentMethodDto paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SaleCreateDto() when $default != null:
-return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId);case _:
+return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.author);case _:
   return orElse();
 
 }
@@ -1065,10 +1073,10 @@ return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.pay
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  PaymentMethodDto paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  PaymentMethodDto paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)  $default,) {final _that = this;
 switch (_that) {
 case _SaleCreateDto():
-return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId);}
+return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.author);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -1082,10 +1090,10 @@ return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.pay
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  PaymentMethodDto paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount')  String totalAmount, @JsonKey(name: 'vat_amount')  String vatAmount, @JsonKey(name: 'payment_method')  PaymentMethodDto paymentMethod, @JsonKey(name: 'cash_amount')  String? cashAmount, @JsonKey(name: 'mobile_money_amount')  String? mobileMoneyAmount, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'discount_type')  String? discountType, @JsonKey(name: 'discount_value')  String? discountValue, @JsonKey(name: 'discount_amount')  String discountAmount, @JsonKey(name: 'cash_session_id')  String? cashSessionId, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,) {final _that = this;
 switch (_that) {
 case _SaleCreateDto() when $default != null:
-return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId);case _:
+return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.cashAmount,_that.mobileMoneyAmount,_that.createdAt,_that.discountType,_that.discountValue,_that.discountAmount,_that.cashSessionId,_that.author);case _:
   return null;
 
 }
@@ -1097,7 +1105,7 @@ return $default(_that.id,_that.items,_that.totalAmount,_that.vatAmount,_that.pay
 @JsonSerializable()
 
 class _SaleCreateDto implements SaleCreateDto {
-  const _SaleCreateDto({required this.id, required  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount') required this.totalAmount, @JsonKey(name: 'vat_amount') required this.vatAmount, @JsonKey(name: 'payment_method') required this.paymentMethod, @JsonKey(name: 'cash_amount') this.cashAmount, @JsonKey(name: 'mobile_money_amount') this.mobileMoneyAmount, @JsonKey(name: 'created_at') required this.createdAt, @JsonKey(name: 'discount_type') this.discountType, @JsonKey(name: 'discount_value') this.discountValue, @JsonKey(name: 'discount_amount') this.discountAmount = '0', @JsonKey(name: 'cash_session_id') this.cashSessionId}): _items = items;
+  const _SaleCreateDto({required this.id, required  List<SaleItemCreateDto> items, @JsonKey(name: 'total_amount') required this.totalAmount, @JsonKey(name: 'vat_amount') required this.vatAmount, @JsonKey(name: 'payment_method') required this.paymentMethod, @JsonKey(name: 'cash_amount') this.cashAmount, @JsonKey(name: 'mobile_money_amount') this.mobileMoneyAmount, @JsonKey(name: 'created_at') required this.createdAt, @JsonKey(name: 'discount_type') this.discountType, @JsonKey(name: 'discount_value') this.discountValue, @JsonKey(name: 'discount_amount') this.discountAmount = '0', @JsonKey(name: 'cash_session_id') this.cashSessionId, @JsonKey(includeIfNull: false)  Map<String, Object?>? author}): _items = items,_author = author;
   factory _SaleCreateDto.fromJson(Map<String, dynamic> json) => _$SaleCreateDtoFromJson(json);
 
 @override final  String id;
@@ -1118,6 +1126,19 @@ class _SaleCreateDto implements SaleCreateDto {
 @override@JsonKey(name: 'discount_value') final  String? discountValue;
 @override@JsonKey(name: 'discount_amount') final  String discountAmount;
 @override@JsonKey(name: 'cash_session_id') final  String? cashSessionId;
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+ final  Map<String, Object?>? _author;
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@override@JsonKey(includeIfNull: false) Map<String, Object?>? get author {
+  final value = _author;
+  if (value == null) return null;
+  if (_author is EqualUnmodifiableMapView) return _author;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of SaleCreateDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1132,16 +1153,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleCreateDto&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleCreateDto&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.mobileMoneyAmount, mobileMoneyAmount) || other.mobileMoneyAmount == mobileMoneyAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discountType, discountType) || other.discountType == discountType)&&(identical(other.discountValue, discountValue) || other.discountValue == discountValue)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.cashSessionId, cashSessionId) || other.cashSessionId == cashSessionId)&&const DeepCollectionEquality().equals(other._author, _author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,const DeepCollectionEquality().hash(_items),totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,discountType,discountValue,discountAmount,cashSessionId);
+int get hashCode => Object.hash(runtimeType,id,const DeepCollectionEquality().hash(_items),totalAmount,vatAmount,paymentMethod,cashAmount,mobileMoneyAmount,createdAt,discountType,discountValue,discountAmount,cashSessionId,const DeepCollectionEquality().hash(_author));
 
 @override
 String toString() {
-  return 'SaleCreateDto(id: $id, items: $items, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId)';
+  return 'SaleCreateDto(id: $id, items: $items, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, cashAmount: $cashAmount, mobileMoneyAmount: $mobileMoneyAmount, createdAt: $createdAt, discountType: $discountType, discountValue: $discountValue, discountAmount: $discountAmount, cashSessionId: $cashSessionId, author: $author)';
 }
 
 
@@ -1152,7 +1173,7 @@ abstract mixin class _$SaleCreateDtoCopyWith<$Res> implements $SaleCreateDtoCopy
   factory _$SaleCreateDtoCopyWith(_SaleCreateDto value, $Res Function(_SaleCreateDto) _then) = __$SaleCreateDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, List<SaleItemCreateDto> items,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') PaymentMethodDto paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId
+ String id, List<SaleItemCreateDto> items,@JsonKey(name: 'total_amount') String totalAmount,@JsonKey(name: 'vat_amount') String vatAmount,@JsonKey(name: 'payment_method') PaymentMethodDto paymentMethod,@JsonKey(name: 'cash_amount') String? cashAmount,@JsonKey(name: 'mobile_money_amount') String? mobileMoneyAmount,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'discount_type') String? discountType,@JsonKey(name: 'discount_value') String? discountValue,@JsonKey(name: 'discount_amount') String discountAmount,@JsonKey(name: 'cash_session_id') String? cashSessionId,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -1169,7 +1190,7 @@ class __$SaleCreateDtoCopyWithImpl<$Res>
 
 /// Create a copy of SaleCreateDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? items = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? items = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? cashAmount = freezed,Object? mobileMoneyAmount = freezed,Object? createdAt = null,Object? discountType = freezed,Object? discountValue = freezed,Object? discountAmount = null,Object? cashSessionId = freezed,Object? author = freezed,}) {
   return _then(_SaleCreateDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
@@ -1183,7 +1204,8 @@ as String,discountType: freezed == discountType ? _self.discountType : discountT
 as String?,discountValue: freezed == discountValue ? _self.discountValue : discountValue // ignore: cast_nullable_to_non_nullable
 as String?,discountAmount: null == discountAmount ? _self.discountAmount : discountAmount // ignore: cast_nullable_to_non_nullable
 as String,cashSessionId: freezed == cashSessionId ? _self.cashSessionId : cashSessionId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,author: freezed == author ? _self._author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 

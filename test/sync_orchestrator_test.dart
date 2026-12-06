@@ -49,19 +49,7 @@ void main() {
       when(() => mockRestorer.restore()).thenAnswer((_) async {});
 
       when(
-        () => mockPushService.pushPendingSales(),
-      ).thenAnswer((_) async => {});
-      when(
-        () => mockPushService.pushPendingReturns(),
-      ).thenAnswer((_) async => {});
-      when(
-        () => mockPushService.pushPendingCashSessionOpens(),
-      ).thenAnswer((_) async => {});
-      when(
-        () => mockPushService.pushPendingCashMovements(),
-      ).thenAnswer((_) async => {});
-      when(
-        () => mockPushService.pushPendingCashSessionCloses(),
+        () => mockPushService.pushPendingOperations(),
       ).thenAnswer((_) async => {});
       when(
         () => mockPushService.pushPendingCategoryChanges(),
@@ -104,49 +92,34 @@ void main() {
       return container;
     }
 
-    test(
-      'syncNow when called twice concurrently ignores second call',
-      () async {
-        when(() => mockPushService.pushPendingSales()).thenAnswer(
-          (_) => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        final container = await makeContainer();
-        final orchestrator = container.read(syncOrchestratorProvider.notifier);
+    test('syncNow when called twice concurrently ignores second call', () async {
+      when(() => mockPushService.pushPendingOperations()).thenAnswer(
+        (_) => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      final container = await makeContainer();
+      final orchestrator = container.read(syncOrchestratorProvider.notifier);
 
-        // Appelle syncNow deux fois sans attendre
-        final first = orchestrator.syncNow();
-        unawaited(orchestrator.syncNow());
+      // Appelle syncNow deux fois sans attendre
+      final first = orchestrator.syncNow();
+      unawaited(orchestrator.syncNow());
 
-        // Attend la fin de la première synchro (pas de délai fixe : sous
-        // charge, elle peut dépasser 200 ms et le container serait libéré
-        // avant sa fin).
-        await first;
+      // Attend la fin de la première synchro (pas de délai fixe : sous
+      // charge, elle peut dépasser 200 ms et le container serait libéré
+      // avant sa fin).
+      await first;
 
-        // Vérifie que pushPendingSales n'a été appelé qu'une fois (le second
-        // appel a été ignoré)
-        verify(() => mockPushService.pushPendingSales()).called(1);
-      },
-    );
+      // Vérifie que pushPendingOperations n'a été appelé qu'une fois (le second
+      // appel a été ignoré)
+      verify(() => mockPushService.pushPendingOperations()).called(1);
+    });
 
-    test('syncNow calls push before pull (cash opens, sales, returns, cash '
-        'movements, cash closes, categories, products, then pull)', () async {
+    test('syncNow calls push before pull (operations in creation order, '
+        'categories, products, then pull)', () async {
       final callOrder = <String>[];
 
-      when(() => mockPushService.pushPendingSales()).thenAnswer((_) async {
-        callOrder.add('pushSales');
-      });
       when(
-        () => mockPushService.pushPendingCashSessionOpens(),
-      ).thenAnswer((_) async => callOrder.add('pushCashOpens'));
-      when(() => mockPushService.pushPendingReturns()).thenAnswer((_) async {
-        callOrder.add('pushReturns');
-      });
-      when(
-        () => mockPushService.pushPendingCashMovements(),
-      ).thenAnswer((_) async => callOrder.add('pushCashMovements'));
-      when(
-        () => mockPushService.pushPendingCashSessionCloses(),
-      ).thenAnswer((_) async => callOrder.add('pushCashCloses'));
+        () => mockPushService.pushPendingOperations(),
+      ).thenAnswer((_) async => callOrder.add('pushOperations'));
       when(() => mockPushService.pushPendingCategoryChanges()).thenAnswer((
         _,
       ) async {
@@ -169,21 +142,12 @@ void main() {
       final container = await makeContainer();
       await container.read(syncOrchestratorProvider.notifier).syncNow();
 
-      // Retours après les ventes (un retour référence une vente connue du
-      // serveur) ; catégories avant produits : le serveur refuse un produit
-      // dont la catégorie lui est inconnue.
+      // Opérations (ventes, retours, caisse) dans l'ordre de création ;
+      // catégories avant produits : le serveur refuse un produit dont la
+      // catégorie lui est inconnue.
       expect(
         callOrder,
-        equals([
-          'pushCashOpens',
-          'pushSales',
-          'pushReturns',
-          'pushCashMovements',
-          'pushCashCloses',
-          'pushCategories',
-          'pushProducts',
-          'pull',
-        ]),
+        equals(['pushOperations', 'pushCategories', 'pushProducts', 'pull']),
       );
     });
 
@@ -196,7 +160,7 @@ void main() {
       () async {
         // Surcharge les mocks avec un délai pour être sûr de voir l'état de
         // synchro
-        when(() => mockPushService.pushPendingSales()).thenAnswer(
+        when(() => mockPushService.pushPendingOperations()).thenAnswer(
           (_) => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         final container = await makeContainer();
@@ -255,10 +219,7 @@ void main() {
     test('syncNow on error sets SyncStatusError', () async {
       final errorMockPushService = MockPushService();
       when(
-        errorMockPushService.pushPendingCashSessionOpens,
-      ).thenAnswer((_) async => {});
-      when(
-        errorMockPushService.pushPendingSales,
+        errorMockPushService.pushPendingOperations,
       ).thenThrow(Exception('Network error'));
       when(
         errorMockPushService.pushPendingCategoryChanges,
@@ -285,7 +246,9 @@ void main() {
         final lastSyncAt = (success as SyncStatusIdle).lastSyncAt;
         expect(lastSyncAt, isNotNull);
 
-        when(mockPushService.pushPendingSales).thenThrow(Exception('réseau'));
+        when(
+          mockPushService.pushPendingOperations,
+        ).thenThrow(Exception('réseau'));
         await orchestrator.syncNow();
 
         final error = container.read(syncOrchestratorProvider);
@@ -335,7 +298,7 @@ void main() {
 
       await container.read(syncOrchestratorProvider.notifier).syncNow();
 
-      verifyNever(() => mockPushService.pushPendingSales());
+      verifyNever(() => mockPushService.pushPendingOperations());
     });
   });
 }

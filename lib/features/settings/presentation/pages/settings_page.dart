@@ -71,6 +71,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final phone = auth is AuthAuthenticated ? auth.user.phoneNumber : null;
     final sellerName = ref.watch(sellerProfileProvider).value;
     final can = ref.watch(permissionsProvider).can;
+    final rejected = ref.watch(rejectedOperationsProvider).value?.length ?? 0;
     final storeAddress = store?.address;
     final footer = store?.receiptFooterText;
     final subscription =
@@ -177,6 +178,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   child: const Text('Relancer'),
                 ),
               ),
+              if (can(AppPermission.membersManage) && rejected > 0)
+                SettingsTile(
+                  title: 'Opérations refusées',
+                  subtitle: Text(
+                    rejected == 1
+                        ? '1 opération non enregistrée'
+                        : '$rejected opérations non enregistrées',
+                  ),
+                  showChevron: true,
+                  onTap: () => context.push(Routes.rejectedOperations),
+                ),
               SettingsTile(
                 title: 'Apparence',
                 below: SegmentedControl<ThemeMode>(

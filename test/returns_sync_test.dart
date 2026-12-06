@@ -140,7 +140,7 @@ void main() {
       const ReturnSyncResultDto(id: 'r1', status: 'created', returnNumber: 4),
     );
 
-    await push.pushPendingReturns();
+    await push.pushPendingOperations();
 
     final r = await stored();
     expect(r.returnNumber, 4);
@@ -154,7 +154,7 @@ void main() {
       DioException(requestOptions: RequestOptions(path: '/sync/returns')),
     );
 
-    await push.pushPendingReturns();
+    await push.pushPendingOperations();
 
     expect((await stored()).syncStatus, ReturnSyncStatus.pending);
     final entry = (await queue.getEntriesByType('sale_return')).single;
@@ -168,7 +168,7 @@ void main() {
         returnNumber: 4,
       ),
     );
-    await push.pushPendingReturns();
+    await push.pushPendingOperations();
 
     expect((await stored()).returnNumber, 4);
     expect(await db.select(db.saleReturns).get(), hasLength(1));
@@ -187,7 +187,7 @@ void main() {
       ),
     );
 
-    await push.pushPendingReturns();
+    await push.pushPendingOperations();
 
     final r = await stored();
     expect(r.syncStatus, ReturnSyncStatus.rejected);
@@ -211,7 +211,7 @@ void main() {
       ),
     );
 
-    await push.pushPendingReturns();
+    await push.pushPendingOperations();
 
     expect((await stored()).rejectionCode, 'invalid_payload');
     expect(await queue.getEntriesByType('sale_return'), isEmpty);
@@ -224,7 +224,7 @@ void main() {
       final stockAfterReturn = await stock();
       when(() => remote.pushReturns(any())).thenThrow(suspendedError());
 
-      await push.pushPendingReturns();
+      await push.pushPendingOperations();
 
       expect((await stored()).syncStatus, ReturnSyncStatus.pending);
       expect(await stock(), stockAfterReturn);
@@ -240,7 +240,7 @@ void main() {
       const ReturnSyncResultDto(id: 'r1', status: 'failed', error: 'boom'),
     );
 
-    await push.pushPendingReturns();
+    await push.pushPendingOperations();
 
     expect((await stored()).syncStatus, ReturnSyncStatus.pending);
     expect(await queue.getEntriesByType('sale_return'), hasLength(1));

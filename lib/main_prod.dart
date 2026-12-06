@@ -13,6 +13,8 @@ import 'app/theme/theme_mode_provider.dart';
 import 'core/storage/theme_mode_storage.dart';
 import 'core/config.dart';
 import 'core/network/network_providers.dart';
+import 'core/session/roster.dart';
+import 'features/auth/providers/auth_di_providers.dart';
 import 'core/storage/image_file_cache.dart';
 import 'core/storage/secure_token_storage.dart';
 
@@ -78,6 +80,9 @@ void main() {
               ),
               tokenStorageProvider.overrideWith(
                 (ref) => ref.watch(secureTokenStorageProvider),
+              ),
+              rosterStoreProvider.overrideWith(
+                (ref) => ref.watch(rosterStoreImplProvider),
               ),
             ],
             child: const PosMobileApp(),

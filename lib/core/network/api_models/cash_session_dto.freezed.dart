@@ -2043,7 +2043,9 @@ as bool,
 /// @nodoc
 mixin _$CashSessionOpenRequestDto {
 
- String get id;@JsonKey(name: 'device_id') String get deviceId;@JsonKey(name: 'opening_amount') String get openingAmount;@JsonKey(name: 'opening_note') String? get openingNote;@JsonKey(name: 'opened_at') String get openedAt;@JsonKey(name: 'opening_count', includeIfNull: false) List<CashCountLineRequestDto>? get openingCount;
+ String get id;@JsonKey(name: 'device_id') String get deviceId;@JsonKey(name: 'opening_amount') String get openingAmount;@JsonKey(name: 'opening_note') String? get openingNote;@JsonKey(name: 'opened_at') String get openedAt;@JsonKey(name: 'opening_count', includeIfNull: false) List<CashCountLineRequestDto>? get openingCount;/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@JsonKey(includeIfNull: false) Map<String, Object?>? get author;
 /// Create a copy of CashSessionOpenRequestDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2056,16 +2058,16 @@ $CashSessionOpenRequestDtoCopyWith<CashSessionOpenRequestDto> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashSessionOpenRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&const DeepCollectionEquality().equals(other.openingCount, openingCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashSessionOpenRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&const DeepCollectionEquality().equals(other.openingCount, openingCount)&&const DeepCollectionEquality().equals(other.author, author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,deviceId,openingAmount,openingNote,openedAt,const DeepCollectionEquality().hash(openingCount));
+int get hashCode => Object.hash(runtimeType,id,deviceId,openingAmount,openingNote,openedAt,const DeepCollectionEquality().hash(openingCount),const DeepCollectionEquality().hash(author));
 
 @override
 String toString() {
-  return 'CashSessionOpenRequestDto(id: $id, deviceId: $deviceId, openingAmount: $openingAmount, openingNote: $openingNote, openedAt: $openedAt, openingCount: $openingCount)';
+  return 'CashSessionOpenRequestDto(id: $id, deviceId: $deviceId, openingAmount: $openingAmount, openingNote: $openingNote, openedAt: $openedAt, openingCount: $openingCount, author: $author)';
 }
 
 
@@ -2076,7 +2078,7 @@ abstract mixin class $CashSessionOpenRequestDtoCopyWith<$Res>  {
   factory $CashSessionOpenRequestDtoCopyWith(CashSessionOpenRequestDto value, $Res Function(CashSessionOpenRequestDto) _then) = _$CashSessionOpenRequestDtoCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'device_id') String deviceId,@JsonKey(name: 'opening_amount') String openingAmount,@JsonKey(name: 'opening_note') String? openingNote,@JsonKey(name: 'opened_at') String openedAt,@JsonKey(name: 'opening_count', includeIfNull: false) List<CashCountLineRequestDto>? openingCount
+ String id,@JsonKey(name: 'device_id') String deviceId,@JsonKey(name: 'opening_amount') String openingAmount,@JsonKey(name: 'opening_note') String? openingNote,@JsonKey(name: 'opened_at') String openedAt,@JsonKey(name: 'opening_count', includeIfNull: false) List<CashCountLineRequestDto>? openingCount,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -2093,7 +2095,7 @@ class _$CashSessionOpenRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashSessionOpenRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? deviceId = null,Object? openingAmount = null,Object? openingNote = freezed,Object? openedAt = null,Object? openingCount = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? deviceId = null,Object? openingAmount = null,Object? openingNote = freezed,Object? openedAt = null,Object? openingCount = freezed,Object? author = freezed,}) {
   return _then(CashSessionOpenRequestDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
@@ -2101,7 +2103,8 @@ as String,openingAmount: null == openingAmount ? _self.openingAmount : openingAm
 as String,openingNote: freezed == openingNote ? _self.openingNote : openingNote // ignore: cast_nullable_to_non_nullable
 as String?,openedAt: null == openedAt ? _self.openedAt : openedAt // ignore: cast_nullable_to_non_nullable
 as String,openingCount: freezed == openingCount ? _self.openingCount : openingCount // ignore: cast_nullable_to_non_nullable
-as List<CashCountLineRequestDto>?,
+as List<CashCountLineRequestDto>?,author: freezed == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 
@@ -2183,10 +2186,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'device_id')  String deviceId, @JsonKey(name: 'opening_amount')  String openingAmount, @JsonKey(name: 'opening_note')  String? openingNote, @JsonKey(name: 'opened_at')  String openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'device_id')  String deviceId, @JsonKey(name: 'opening_amount')  String openingAmount, @JsonKey(name: 'opening_note')  String? openingNote, @JsonKey(name: 'opened_at')  String openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CashSessionOpenRequestDto() when $default != null:
-return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_that.openedAt,_that.openingCount);case _:
+return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_that.openedAt,_that.openingCount,_that.author);case _:
   return orElse();
 
 }
@@ -2204,10 +2207,10 @@ return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'device_id')  String deviceId, @JsonKey(name: 'opening_amount')  String openingAmount, @JsonKey(name: 'opening_note')  String? openingNote, @JsonKey(name: 'opened_at')  String openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'device_id')  String deviceId, @JsonKey(name: 'opening_amount')  String openingAmount, @JsonKey(name: 'opening_note')  String? openingNote, @JsonKey(name: 'opened_at')  String openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)  $default,) {final _that = this;
 switch (_that) {
 case _CashSessionOpenRequestDto():
-return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_that.openedAt,_that.openingCount);}
+return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_that.openedAt,_that.openingCount,_that.author);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -2221,10 +2224,10 @@ return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'device_id')  String deviceId, @JsonKey(name: 'opening_amount')  String openingAmount, @JsonKey(name: 'opening_note')  String? openingNote, @JsonKey(name: 'opened_at')  String openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'device_id')  String deviceId, @JsonKey(name: 'opening_amount')  String openingAmount, @JsonKey(name: 'opening_note')  String? openingNote, @JsonKey(name: 'opened_at')  String openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,) {final _that = this;
 switch (_that) {
 case _CashSessionOpenRequestDto() when $default != null:
-return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_that.openedAt,_that.openingCount);case _:
+return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_that.openedAt,_that.openingCount,_that.author);case _:
   return null;
 
 }
@@ -2236,7 +2239,7 @@ return $default(_that.id,_that.deviceId,_that.openingAmount,_that.openingNote,_t
 @JsonSerializable()
 
 class _CashSessionOpenRequestDto implements CashSessionOpenRequestDto {
-  const _CashSessionOpenRequestDto({required this.id, @JsonKey(name: 'device_id') required this.deviceId, @JsonKey(name: 'opening_amount') required this.openingAmount, @JsonKey(name: 'opening_note') this.openingNote, @JsonKey(name: 'opened_at') required this.openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount}): _openingCount = openingCount;
+  const _CashSessionOpenRequestDto({required this.id, @JsonKey(name: 'device_id') required this.deviceId, @JsonKey(name: 'opening_amount') required this.openingAmount, @JsonKey(name: 'opening_note') this.openingNote, @JsonKey(name: 'opened_at') required this.openedAt, @JsonKey(name: 'opening_count', includeIfNull: false)  List<CashCountLineRequestDto>? openingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author}): _openingCount = openingCount,_author = author;
   factory _CashSessionOpenRequestDto.fromJson(Map<String, dynamic> json) => _$CashSessionOpenRequestDtoFromJson(json);
 
 @override final  String id;
@@ -2253,6 +2256,19 @@ class _CashSessionOpenRequestDto implements CashSessionOpenRequestDto {
   return EqualUnmodifiableListView(value);
 }
 
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+ final  Map<String, Object?>? _author;
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@override@JsonKey(includeIfNull: false) Map<String, Object?>? get author {
+  final value = _author;
+  if (value == null) return null;
+  if (_author is EqualUnmodifiableMapView) return _author;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of CashSessionOpenRequestDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2267,16 +2283,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashSessionOpenRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&const DeepCollectionEquality().equals(other._openingCount, _openingCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashSessionOpenRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&const DeepCollectionEquality().equals(other._openingCount, _openingCount)&&const DeepCollectionEquality().equals(other._author, _author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,deviceId,openingAmount,openingNote,openedAt,const DeepCollectionEquality().hash(_openingCount));
+int get hashCode => Object.hash(runtimeType,id,deviceId,openingAmount,openingNote,openedAt,const DeepCollectionEquality().hash(_openingCount),const DeepCollectionEquality().hash(_author));
 
 @override
 String toString() {
-  return 'CashSessionOpenRequestDto(id: $id, deviceId: $deviceId, openingAmount: $openingAmount, openingNote: $openingNote, openedAt: $openedAt, openingCount: $openingCount)';
+  return 'CashSessionOpenRequestDto(id: $id, deviceId: $deviceId, openingAmount: $openingAmount, openingNote: $openingNote, openedAt: $openedAt, openingCount: $openingCount, author: $author)';
 }
 
 
@@ -2287,7 +2303,7 @@ abstract mixin class _$CashSessionOpenRequestDtoCopyWith<$Res> implements $CashS
   factory _$CashSessionOpenRequestDtoCopyWith(_CashSessionOpenRequestDto value, $Res Function(_CashSessionOpenRequestDto) _then) = __$CashSessionOpenRequestDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'device_id') String deviceId,@JsonKey(name: 'opening_amount') String openingAmount,@JsonKey(name: 'opening_note') String? openingNote,@JsonKey(name: 'opened_at') String openedAt,@JsonKey(name: 'opening_count', includeIfNull: false) List<CashCountLineRequestDto>? openingCount
+ String id,@JsonKey(name: 'device_id') String deviceId,@JsonKey(name: 'opening_amount') String openingAmount,@JsonKey(name: 'opening_note') String? openingNote,@JsonKey(name: 'opened_at') String openedAt,@JsonKey(name: 'opening_count', includeIfNull: false) List<CashCountLineRequestDto>? openingCount,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -2304,7 +2320,7 @@ class __$CashSessionOpenRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashSessionOpenRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? deviceId = null,Object? openingAmount = null,Object? openingNote = freezed,Object? openedAt = null,Object? openingCount = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? deviceId = null,Object? openingAmount = null,Object? openingNote = freezed,Object? openedAt = null,Object? openingCount = freezed,Object? author = freezed,}) {
   return _then(_CashSessionOpenRequestDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
@@ -2312,7 +2328,8 @@ as String,openingAmount: null == openingAmount ? _self.openingAmount : openingAm
 as String,openingNote: freezed == openingNote ? _self.openingNote : openingNote // ignore: cast_nullable_to_non_nullable
 as String?,openedAt: null == openedAt ? _self.openedAt : openedAt // ignore: cast_nullable_to_non_nullable
 as String,openingCount: freezed == openingCount ? _self._openingCount : openingCount // ignore: cast_nullable_to_non_nullable
-as List<CashCountLineRequestDto>?,
+as List<CashCountLineRequestDto>?,author: freezed == author ? _self._author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 
@@ -2323,7 +2340,9 @@ as List<CashCountLineRequestDto>?,
 /// @nodoc
 mixin _$CashMovementCreateRequestDto {
 
- String get id; String get type; String get reason; String get amount; String? get note;@JsonKey(name: 'created_at') String get createdAt;
+ String get id; String get type; String get reason; String get amount; String? get note;@JsonKey(name: 'created_at') String get createdAt;/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@JsonKey(includeIfNull: false) Map<String, Object?>? get author;
 /// Create a copy of CashMovementCreateRequestDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2336,16 +2355,16 @@ $CashMovementCreateRequestDtoCopyWith<CashMovementCreateRequestDto> get copyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashMovementCreateRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashMovementCreateRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other.author, author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,reason,amount,note,createdAt);
+int get hashCode => Object.hash(runtimeType,id,type,reason,amount,note,createdAt,const DeepCollectionEquality().hash(author));
 
 @override
 String toString() {
-  return 'CashMovementCreateRequestDto(id: $id, type: $type, reason: $reason, amount: $amount, note: $note, createdAt: $createdAt)';
+  return 'CashMovementCreateRequestDto(id: $id, type: $type, reason: $reason, amount: $amount, note: $note, createdAt: $createdAt, author: $author)';
 }
 
 
@@ -2356,7 +2375,7 @@ abstract mixin class $CashMovementCreateRequestDtoCopyWith<$Res>  {
   factory $CashMovementCreateRequestDtoCopyWith(CashMovementCreateRequestDto value, $Res Function(CashMovementCreateRequestDto) _then) = _$CashMovementCreateRequestDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String type, String reason, String amount, String? note,@JsonKey(name: 'created_at') String createdAt
+ String id, String type, String reason, String amount, String? note,@JsonKey(name: 'created_at') String createdAt,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -2373,7 +2392,7 @@ class _$CashMovementCreateRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashMovementCreateRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? reason = null,Object? amount = null,Object? note = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? reason = null,Object? amount = null,Object? note = freezed,Object? createdAt = null,Object? author = freezed,}) {
   return _then(CashMovementCreateRequestDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -2381,7 +2400,8 @@ as String,reason: null == reason ? _self.reason : reason // ignore: cast_nullabl
 as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as String,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as String,
+as String,author: freezed == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 
@@ -2463,10 +2483,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String reason,  String amount,  String? note, @JsonKey(name: 'created_at')  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String reason,  String amount,  String? note, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CashMovementCreateRequestDto() when $default != null:
-return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.createdAt);case _:
+return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.createdAt,_that.author);case _:
   return orElse();
 
 }
@@ -2484,10 +2504,10 @@ return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String reason,  String amount,  String? note, @JsonKey(name: 'created_at')  String createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String reason,  String amount,  String? note, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)  $default,) {final _that = this;
 switch (_that) {
 case _CashMovementCreateRequestDto():
-return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.createdAt);}
+return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.createdAt,_that.author);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -2501,10 +2521,10 @@ return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String reason,  String amount,  String? note, @JsonKey(name: 'created_at')  String createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String reason,  String amount,  String? note, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,) {final _that = this;
 switch (_that) {
 case _CashMovementCreateRequestDto() when $default != null:
-return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.createdAt);case _:
+return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.createdAt,_that.author);case _:
   return null;
 
 }
@@ -2516,7 +2536,7 @@ return $default(_that.id,_that.type,_that.reason,_that.amount,_that.note,_that.c
 @JsonSerializable()
 
 class _CashMovementCreateRequestDto implements CashMovementCreateRequestDto {
-  const _CashMovementCreateRequestDto({required this.id, required this.type, required this.reason, required this.amount, this.note, @JsonKey(name: 'created_at') required this.createdAt});
+  const _CashMovementCreateRequestDto({required this.id, required this.type, required this.reason, required this.amount, this.note, @JsonKey(name: 'created_at') required this.createdAt, @JsonKey(includeIfNull: false)  Map<String, Object?>? author}): _author = author;
   factory _CashMovementCreateRequestDto.fromJson(Map<String, dynamic> json) => _$CashMovementCreateRequestDtoFromJson(json);
 
 @override final  String id;
@@ -2525,6 +2545,19 @@ class _CashMovementCreateRequestDto implements CashMovementCreateRequestDto {
 @override final  String amount;
 @override final  String? note;
 @override@JsonKey(name: 'created_at') final  String createdAt;
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+ final  Map<String, Object?>? _author;
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@override@JsonKey(includeIfNull: false) Map<String, Object?>? get author {
+  final value = _author;
+  if (value == null) return null;
+  if (_author is EqualUnmodifiableMapView) return _author;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of CashMovementCreateRequestDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2539,16 +2572,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashMovementCreateRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashMovementCreateRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other._author, _author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,reason,amount,note,createdAt);
+int get hashCode => Object.hash(runtimeType,id,type,reason,amount,note,createdAt,const DeepCollectionEquality().hash(_author));
 
 @override
 String toString() {
-  return 'CashMovementCreateRequestDto(id: $id, type: $type, reason: $reason, amount: $amount, note: $note, createdAt: $createdAt)';
+  return 'CashMovementCreateRequestDto(id: $id, type: $type, reason: $reason, amount: $amount, note: $note, createdAt: $createdAt, author: $author)';
 }
 
 
@@ -2559,7 +2592,7 @@ abstract mixin class _$CashMovementCreateRequestDtoCopyWith<$Res> implements $Ca
   factory _$CashMovementCreateRequestDtoCopyWith(_CashMovementCreateRequestDto value, $Res Function(_CashMovementCreateRequestDto) _then) = __$CashMovementCreateRequestDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String type, String reason, String amount, String? note,@JsonKey(name: 'created_at') String createdAt
+ String id, String type, String reason, String amount, String? note,@JsonKey(name: 'created_at') String createdAt,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -2576,7 +2609,7 @@ class __$CashMovementCreateRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashMovementCreateRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? reason = null,Object? amount = null,Object? note = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? reason = null,Object? amount = null,Object? note = freezed,Object? createdAt = null,Object? author = freezed,}) {
   return _then(_CashMovementCreateRequestDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -2584,7 +2617,8 @@ as String,reason: null == reason ? _self.reason : reason // ignore: cast_nullabl
 as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as String,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as String,
+as String,author: freezed == author ? _self._author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 
@@ -2595,7 +2629,9 @@ as String,
 /// @nodoc
 mixin _$CashSessionCloseRequestDto {
 
-@JsonKey(name: 'counted_amount') String get countedAmount;@JsonKey(name: 'client_expected_amount') String get clientExpectedAmount;@JsonKey(name: 'closing_note') String? get closingNote;@JsonKey(name: 'closed_at') String get closedAt;@JsonKey(name: 'closing_count', includeIfNull: false) List<CashCountLineRequestDto>? get closingCount;
+@JsonKey(name: 'counted_amount') String get countedAmount;@JsonKey(name: 'client_expected_amount') String get clientExpectedAmount;@JsonKey(name: 'closing_note') String? get closingNote;@JsonKey(name: 'closed_at') String get closedAt;@JsonKey(name: 'closing_count', includeIfNull: false) List<CashCountLineRequestDto>? get closingCount;/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@JsonKey(includeIfNull: false) Map<String, Object?>? get author;
 /// Create a copy of CashSessionCloseRequestDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2608,16 +2644,16 @@ $CashSessionCloseRequestDtoCopyWith<CashSessionCloseRequestDto> get copyWith => 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashSessionCloseRequestDto&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&const DeepCollectionEquality().equals(other.closingCount, closingCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashSessionCloseRequestDto&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&const DeepCollectionEquality().equals(other.closingCount, closingCount)&&const DeepCollectionEquality().equals(other.author, author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,countedAmount,clientExpectedAmount,closingNote,closedAt,const DeepCollectionEquality().hash(closingCount));
+int get hashCode => Object.hash(runtimeType,countedAmount,clientExpectedAmount,closingNote,closedAt,const DeepCollectionEquality().hash(closingCount),const DeepCollectionEquality().hash(author));
 
 @override
 String toString() {
-  return 'CashSessionCloseRequestDto(countedAmount: $countedAmount, clientExpectedAmount: $clientExpectedAmount, closingNote: $closingNote, closedAt: $closedAt, closingCount: $closingCount)';
+  return 'CashSessionCloseRequestDto(countedAmount: $countedAmount, clientExpectedAmount: $clientExpectedAmount, closingNote: $closingNote, closedAt: $closedAt, closingCount: $closingCount, author: $author)';
 }
 
 
@@ -2628,7 +2664,7 @@ abstract mixin class $CashSessionCloseRequestDtoCopyWith<$Res>  {
   factory $CashSessionCloseRequestDtoCopyWith(CashSessionCloseRequestDto value, $Res Function(CashSessionCloseRequestDto) _then) = _$CashSessionCloseRequestDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'counted_amount') String countedAmount,@JsonKey(name: 'client_expected_amount') String clientExpectedAmount,@JsonKey(name: 'closing_note') String? closingNote,@JsonKey(name: 'closed_at') String closedAt,@JsonKey(name: 'closing_count', includeIfNull: false) List<CashCountLineRequestDto>? closingCount
+@JsonKey(name: 'counted_amount') String countedAmount,@JsonKey(name: 'client_expected_amount') String clientExpectedAmount,@JsonKey(name: 'closing_note') String? closingNote,@JsonKey(name: 'closed_at') String closedAt,@JsonKey(name: 'closing_count', includeIfNull: false) List<CashCountLineRequestDto>? closingCount,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -2645,14 +2681,15 @@ class _$CashSessionCloseRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashSessionCloseRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? countedAmount = null,Object? clientExpectedAmount = null,Object? closingNote = freezed,Object? closedAt = null,Object? closingCount = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? countedAmount = null,Object? clientExpectedAmount = null,Object? closingNote = freezed,Object? closedAt = null,Object? closingCount = freezed,Object? author = freezed,}) {
   return _then(CashSessionCloseRequestDto(
 countedAmount: null == countedAmount ? _self.countedAmount : countedAmount // ignore: cast_nullable_to_non_nullable
 as String,clientExpectedAmount: null == clientExpectedAmount ? _self.clientExpectedAmount : clientExpectedAmount // ignore: cast_nullable_to_non_nullable
 as String,closingNote: freezed == closingNote ? _self.closingNote : closingNote // ignore: cast_nullable_to_non_nullable
 as String?,closedAt: null == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
 as String,closingCount: freezed == closingCount ? _self.closingCount : closingCount // ignore: cast_nullable_to_non_nullable
-as List<CashCountLineRequestDto>?,
+as List<CashCountLineRequestDto>?,author: freezed == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 
@@ -2734,10 +2771,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'counted_amount')  String countedAmount, @JsonKey(name: 'client_expected_amount')  String clientExpectedAmount, @JsonKey(name: 'closing_note')  String? closingNote, @JsonKey(name: 'closed_at')  String closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'counted_amount')  String countedAmount, @JsonKey(name: 'client_expected_amount')  String clientExpectedAmount, @JsonKey(name: 'closing_note')  String? closingNote, @JsonKey(name: 'closed_at')  String closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CashSessionCloseRequestDto() when $default != null:
-return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote,_that.closedAt,_that.closingCount);case _:
+return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote,_that.closedAt,_that.closingCount,_that.author);case _:
   return orElse();
 
 }
@@ -2755,10 +2792,10 @@ return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'counted_amount')  String countedAmount, @JsonKey(name: 'client_expected_amount')  String clientExpectedAmount, @JsonKey(name: 'closing_note')  String? closingNote, @JsonKey(name: 'closed_at')  String closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'counted_amount')  String countedAmount, @JsonKey(name: 'client_expected_amount')  String clientExpectedAmount, @JsonKey(name: 'closing_note')  String? closingNote, @JsonKey(name: 'closed_at')  String closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)  $default,) {final _that = this;
 switch (_that) {
 case _CashSessionCloseRequestDto():
-return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote,_that.closedAt,_that.closingCount);}
+return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote,_that.closedAt,_that.closingCount,_that.author);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -2772,10 +2809,10 @@ return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'counted_amount')  String countedAmount, @JsonKey(name: 'client_expected_amount')  String clientExpectedAmount, @JsonKey(name: 'closing_note')  String? closingNote, @JsonKey(name: 'closed_at')  String closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'counted_amount')  String countedAmount, @JsonKey(name: 'client_expected_amount')  String clientExpectedAmount, @JsonKey(name: 'closing_note')  String? closingNote, @JsonKey(name: 'closed_at')  String closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author)?  $default,) {final _that = this;
 switch (_that) {
 case _CashSessionCloseRequestDto() when $default != null:
-return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote,_that.closedAt,_that.closingCount);case _:
+return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote,_that.closedAt,_that.closingCount,_that.author);case _:
   return null;
 
 }
@@ -2787,7 +2824,7 @@ return $default(_that.countedAmount,_that.clientExpectedAmount,_that.closingNote
 @JsonSerializable()
 
 class _CashSessionCloseRequestDto implements CashSessionCloseRequestDto {
-  const _CashSessionCloseRequestDto({@JsonKey(name: 'counted_amount') required this.countedAmount, @JsonKey(name: 'client_expected_amount') required this.clientExpectedAmount, @JsonKey(name: 'closing_note') this.closingNote, @JsonKey(name: 'closed_at') required this.closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount}): _closingCount = closingCount;
+  const _CashSessionCloseRequestDto({@JsonKey(name: 'counted_amount') required this.countedAmount, @JsonKey(name: 'client_expected_amount') required this.clientExpectedAmount, @JsonKey(name: 'closing_note') this.closingNote, @JsonKey(name: 'closed_at') required this.closedAt, @JsonKey(name: 'closing_count', includeIfNull: false)  List<CashCountLineRequestDto>? closingCount, @JsonKey(includeIfNull: false)  Map<String, Object?>? author}): _closingCount = closingCount,_author = author;
   factory _CashSessionCloseRequestDto.fromJson(Map<String, dynamic> json) => _$CashSessionCloseRequestDtoFromJson(json);
 
 @override@JsonKey(name: 'counted_amount') final  String countedAmount;
@@ -2801,6 +2838,19 @@ class _CashSessionCloseRequestDto implements CashSessionCloseRequestDto {
   if (_closingCount is EqualUnmodifiableListView) return _closingCount;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(value);
+}
+
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+ final  Map<String, Object?>? _author;
+/// Auteur figé à la création (phase 6a du backend), absent pour une
+/// opération antérieure à l'attribution.
+@override@JsonKey(includeIfNull: false) Map<String, Object?>? get author {
+  final value = _author;
+  if (value == null) return null;
+  if (_author is EqualUnmodifiableMapView) return _author;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
 }
 
 
@@ -2817,16 +2867,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashSessionCloseRequestDto&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&const DeepCollectionEquality().equals(other._closingCount, _closingCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashSessionCloseRequestDto&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&const DeepCollectionEquality().equals(other._closingCount, _closingCount)&&const DeepCollectionEquality().equals(other._author, _author));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,countedAmount,clientExpectedAmount,closingNote,closedAt,const DeepCollectionEquality().hash(_closingCount));
+int get hashCode => Object.hash(runtimeType,countedAmount,clientExpectedAmount,closingNote,closedAt,const DeepCollectionEquality().hash(_closingCount),const DeepCollectionEquality().hash(_author));
 
 @override
 String toString() {
-  return 'CashSessionCloseRequestDto(countedAmount: $countedAmount, clientExpectedAmount: $clientExpectedAmount, closingNote: $closingNote, closedAt: $closedAt, closingCount: $closingCount)';
+  return 'CashSessionCloseRequestDto(countedAmount: $countedAmount, clientExpectedAmount: $clientExpectedAmount, closingNote: $closingNote, closedAt: $closedAt, closingCount: $closingCount, author: $author)';
 }
 
 
@@ -2837,7 +2887,7 @@ abstract mixin class _$CashSessionCloseRequestDtoCopyWith<$Res> implements $Cash
   factory _$CashSessionCloseRequestDtoCopyWith(_CashSessionCloseRequestDto value, $Res Function(_CashSessionCloseRequestDto) _then) = __$CashSessionCloseRequestDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'counted_amount') String countedAmount,@JsonKey(name: 'client_expected_amount') String clientExpectedAmount,@JsonKey(name: 'closing_note') String? closingNote,@JsonKey(name: 'closed_at') String closedAt,@JsonKey(name: 'closing_count', includeIfNull: false) List<CashCountLineRequestDto>? closingCount
+@JsonKey(name: 'counted_amount') String countedAmount,@JsonKey(name: 'client_expected_amount') String clientExpectedAmount,@JsonKey(name: 'closing_note') String? closingNote,@JsonKey(name: 'closed_at') String closedAt,@JsonKey(name: 'closing_count', includeIfNull: false) List<CashCountLineRequestDto>? closingCount,@JsonKey(includeIfNull: false) Map<String, Object?>? author
 });
 
 
@@ -2854,14 +2904,15 @@ class __$CashSessionCloseRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashSessionCloseRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? countedAmount = null,Object? clientExpectedAmount = null,Object? closingNote = freezed,Object? closedAt = null,Object? closingCount = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? countedAmount = null,Object? clientExpectedAmount = null,Object? closingNote = freezed,Object? closedAt = null,Object? closingCount = freezed,Object? author = freezed,}) {
   return _then(_CashSessionCloseRequestDto(
 countedAmount: null == countedAmount ? _self.countedAmount : countedAmount // ignore: cast_nullable_to_non_nullable
 as String,clientExpectedAmount: null == clientExpectedAmount ? _self.clientExpectedAmount : clientExpectedAmount // ignore: cast_nullable_to_non_nullable
 as String,closingNote: freezed == closingNote ? _self.closingNote : closingNote // ignore: cast_nullable_to_non_nullable
 as String?,closedAt: null == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
 as String,closingCount: freezed == closingCount ? _self._closingCount : closingCount // ignore: cast_nullable_to_non_nullable
-as List<CashCountLineRequestDto>?,
+as List<CashCountLineRequestDto>?,author: freezed == author ? _self._author : author // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>?,
   ));
 }
 

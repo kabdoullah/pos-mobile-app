@@ -6,6 +6,7 @@ import '../../database/app_database.dart';
 import '../utils/barcode_utils.dart';
 import 'sync_queue_repository.dart';
 import 'sync_remote_datasource.dart';
+import '../session/roster.dart';
 
 /// Service qui récupère les changements du serveur et les écrit dans la base
 /// drift locale.
@@ -16,15 +17,18 @@ class PullService {
     required AppDatabase db,
     required SyncQueueRepository queueRepository,
     Logger? logger,
+    RosterStore? rosterStore,
   }) : _remoteDataSource = remoteDataSource,
        _db = db,
        _queueRepository = queueRepository,
-       _logger = logger;
+       _logger = logger,
+       _rosterStore = rosterStore;
 
   final SyncRemoteDataSource _remoteDataSource;
   final AppDatabase _db;
   final SyncQueueRepository _queueRepository;
   final Logger? _logger;
+  final RosterStore? _rosterStore;
 
   static const int _defaultLimit = 100;
 
@@ -61,6 +65,13 @@ class PullService {
         );
 
         serverTime = response.serverTime;
+
+        // Membres changés : appliqués avant tout le reste (phase 7a).
+        if (cursor == null) {
+          if (RosterDelta.fromJson(response.roster) case final delta?) {
+            await _rosterStore?.apply(delta);
+          }
+        }
 
         // Catégories d'abord : un produit n'arrive jamais avant sa catégorie.
         if (response.categories.isNotEmpty) {
@@ -156,6 +167,7 @@ class PullService {
                   cashSessionId: drift.Value(
                     saleDto.cashSessionId ?? saleOrigins[saleDto.id],
                   ),
+                  performedByMemberId: drift.Value(saleDto.performedByMemberId),
                 ),
                 mode: drift.InsertMode.insertOrReplace,
               );

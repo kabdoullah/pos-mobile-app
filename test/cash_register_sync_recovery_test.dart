@@ -196,7 +196,7 @@ void main() {
   Future<CashSession> openWithServer(void Function() stub) async {
     final session = await open();
     stub();
-    await push.pushPendingCashSessionOpens();
+    await push.pushPendingOperations();
     return session;
   }
 
@@ -319,7 +319,7 @@ void main() {
       final saleId = await sell(session.id);
       salesAccepted();
 
-      await push.pushPendingSales();
+      await push.pushPendingOperations();
 
       expect(sentSales().single.cashSessionId, session.id);
       expect((await entryOf('sale', saleId)).status, 'synced');
@@ -339,7 +339,7 @@ void main() {
       ];
       salesFailOnUnknownSession();
 
-      await push.pushPendingSales();
+      await push.pushPendingOperations();
 
       final sent = sentSales();
       expect(sent.map((s) => s.id), unorderedEquals(ids));
@@ -363,16 +363,14 @@ void main() {
       when(() => cashRemote.openSession(any())).thenThrow(_networkError());
       salesFailOnUnknownSession();
       for (var i = 0; i < 5; i++) {
-        await push.pushPendingCashSessionOpens();
-        await push.pushPendingSales();
+        await push.pushPendingOperations();
       }
       expect((await entryOf('sale', saleId)).status, 'failed');
 
       when(
         () => cashRemote.openSession(any()),
       ).thenThrow(_apiError(409, 'IDEMPOTENCY_CONFLICT', field: 'id'));
-      await push.pushPendingCashSessionOpens();
-      await push.pushPendingSales();
+      await push.pushPendingOperations();
 
       final sent = sentSales();
       expect(sent.every((s) => s.id == saleId), isTrue);
@@ -389,8 +387,7 @@ void main() {
         salesFailOnUnknownSession();
         returnsAccepted();
 
-        await push.pushPendingSales();
-        await push.pushPendingReturns();
+        await push.pushPendingOperations();
 
         final body =
             verify(() => syncRemote.pushReturns(captureAny())).captured.single
@@ -412,13 +409,14 @@ void main() {
         await db
             .update(db.cashSessions)
             .write(const CashSessionsCompanion(status: drift.Value('closed')));
-        final valid = await openAccepted();
-        await refund(saleId, valid.id);
+        // Envoi dans l'ordre de création : la vente part (détachée) avec
+        // l'ouverture de la nouvelle caisse, le retour au passage suivant.
         salesFailOnUnknownSession();
         returnsAccepted();
+        final valid = await openAccepted();
+        await refund(saleId, valid.id);
 
-        await push.pushPendingSales();
-        await push.pushPendingReturns();
+        await push.pushPendingOperations();
 
         expect(sentSales().single.cashSessionId, isNull);
         final body =
@@ -439,7 +437,7 @@ void main() {
         final saleId = await sell(session.id);
         salesFailOnUnknownSession();
 
-        await push.pushPendingSales();
+        await push.pushPendingOperations();
 
         expect(sentSales().single.cashSessionId, session.id);
         final entry = await entryOf('sale', saleId);
@@ -457,7 +455,7 @@ void main() {
       await sell(session.id);
       salesFailOnUnknownSession();
 
-      await push.pushPendingSales();
+      await push.pushPendingOperations();
 
       expect(sentSales().single.cashSessionId, session.id);
     });
@@ -469,8 +467,7 @@ void main() {
         final saleId = await sell(session.id);
         salesAccepted(status: 'already_exists');
 
-        await push.pushPendingSales();
-        await push.pushPendingSales();
+        await push.pushPendingOperations();
 
         expect(sentSales(), hasLength(1));
         expect((await entryOf('sale', saleId)).status, 'synced');
@@ -498,11 +495,7 @@ void main() {
         returnsAccepted();
 
         // Cycle complet, dans l'ordre de l'orchestrateur.
-        await push.pushPendingCashSessionOpens();
-        await push.pushPendingSales();
-        await push.pushPendingReturns();
-        await push.pushPendingCashMovements();
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         verifyNever(() => cashRemote.createMovement(any(), any()));
         verifyNever(() => cashRemote.closeSession(any(), any()));
@@ -654,7 +647,7 @@ void main() {
         _openedAt.toIso8601String(),
       );
       closeAccepted();
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
       expect(
         (await entryOf('cash_session_close', session.id)).status,
         'synced',
@@ -677,7 +670,7 @@ void main() {
         );
         closeAccepted();
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         final captured = verify(
           () => cashRemote.closeSession(captureAny(), captureAny()),
@@ -709,7 +702,7 @@ void main() {
       final entry = await entryOf('cash_session_close', session.id);
       closeAccepted();
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       expect(
         (await entryOf('cash_session_close', session.id)).payload,
@@ -724,7 +717,7 @@ void main() {
         await (db.update(db.syncQueue)..where((q) => q.id.equals(entry.id)))
             .write(SyncQueueCompanion(status: drift.Value(status)));
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         final after = await entryOf('cash_session_close', session.id);
         expect(after.payload, entry.payload);
@@ -751,8 +744,7 @@ void main() {
         ),
       );
 
-      await push.pushPendingCashSessionCloses();
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verify(() => cashRemote.closeSession(any(), any())).called(1);
       final entry = await entryOf('cash_session_close', session.id);
@@ -776,7 +768,7 @@ void main() {
         ),
       );
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       expectRetried(await entryOf('cash_session_close', session.id));
       expect((await sessionOf(session.id)).rejectionCode, isNull);
@@ -792,7 +784,7 @@ void main() {
         ).thenThrow(_apiError(422, 'VALIDATION_ERROR', field: 'closed_at'));
         when(() => cashRemote.getSession(any())).thenThrow(_networkError());
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         expectRetried(await entryOf('cash_session_close', session.id));
       },
@@ -808,7 +800,7 @@ void main() {
         await closeAt(session.id, _openedAt.add(const Duration(hours: 2)));
         when(() => cashRemote.closeSession(any(), any())).thenThrow(error);
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         expectRetried(await entryOf('cash_session_close', session.id));
         verifyNever(() => cashRemote.getSession(any()));
@@ -826,7 +818,7 @@ void main() {
           () => cashRemote.closeSession(any(), any()),
         ).thenThrow(_apiError(422, 'VALIDATION_ERROR', field: field));
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         expect(
           (await entryOf('cash_session_close', session.id)).status,
@@ -842,8 +834,7 @@ void main() {
       await closeAt(session.id, _openedAt.add(const Duration(hours: 2)));
       closeAccepted();
 
-      await push.pushPendingCashSessionCloses();
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verify(() => cashRemote.closeSession(any(), any())).called(1);
       expect(

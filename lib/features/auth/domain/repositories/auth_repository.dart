@@ -69,6 +69,10 @@ abstract class AuthRepository {
   /// repartent avec le jeton de l'appareil.
   Future<void> endOperatorSession();
 
+  /// True si une session d'opérateur ouverte par le serveur est en cours
+  /// (jeton d'opérateur présent).
+  Future<bool> hasOperatorSession();
+
   /// Demande un email de réinitialisation de mot de passe.
   Future<void> sendPasswordReset(String email);
 

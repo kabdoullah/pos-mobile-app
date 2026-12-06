@@ -38,6 +38,7 @@ import '../../features/returns/presentation/pages/sale_return_page.dart';
 import '../../features/sales/presentation/pages/sale_detail_page.dart';
 import '../../features/sales/domain/entities/sale.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/settings/presentation/pages/rejected_operations_page.dart';
 import '../../features/settings/presentation/pages/sync_status_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/subscription/domain/entities/subscription.dart';
@@ -152,6 +153,9 @@ abstract class Routes {
   /// Appareils enregistrés de la boutique (propriétaire).
   static const String devices = '/settings/devices';
 
+  /// Opérations refusées définitivement par le serveur (propriétaire).
+  static const String rejectedOperations = '/settings/rejected';
+
   /// « Mon abonnement » : formule, statut, formules disponibles (ADR-0017).
   static const String subscription = '/settings/subscription';
 
@@ -246,6 +250,8 @@ const _routePermissions = <String, AppPermission>{
   Routes.subscription: AppPermission.subscriptionManage,
   Routes.subscriptionPayment: AppPermission.subscriptionManage,
   Routes.devices: AppPermission.devicesRevoke,
+  // Propriétaire : les refus portent sur les membres et leurs rôles.
+  Routes.rejectedOperations: AppPermission.membersManage,
 };
 
 /// Garde des pages protégées : sans la permission de la page [location]
@@ -440,6 +446,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.syncStatus,
         builder: (context, state) => const SyncStatusPage(),
+      ),
+      GoRoute(
+        path: Routes.rejectedOperations,
+        builder: (context, state) => const RejectedOperationsPage(),
       ),
       GoRoute(
         path: Routes.devices,

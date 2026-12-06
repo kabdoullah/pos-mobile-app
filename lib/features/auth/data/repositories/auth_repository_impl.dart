@@ -290,6 +290,10 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> endOperatorSession() => tokenStorage.clearOperatorToken();
 
+  @override
+  Future<bool> hasOperatorSession() async =>
+      await tokenStorage.getOperatorToken() != null;
+
   /// PIN accepté par le serveur : jeton d'opérateur, vérificateur recalculé
   /// avec le PIN tapé, barème local remis à zéro, membre en cache, ancien
   /// PIN à 4 chiffres effacé (refusé désormais).

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../network/api_models/cash_session_dto.dart';
+import '../network/auth_interceptor.dart';
 
 part 'cash_sync_remote_datasource.g.dart';
 
@@ -16,6 +17,7 @@ abstract class CashRegisterRemoteDataSource {
 
   /// Ouvre une session (201, ou 200 pour un retry du même id).
   /// Endpoint : POST /api/v1/cash-sessions
+  @Extra(deviceTokenExtra)
   @POST('/api/v1/cash-sessions')
   Future<CashSessionDto> openSession(@Body() CashSessionOpenRequestDto body);
 
@@ -43,6 +45,7 @@ abstract class CashRegisterRemoteDataSource {
   /// Enregistre une entrée ou une sortie d'espèces (201, ou 200 pour un
   /// retry du même id).
   /// Endpoint : POST /api/v1/cash-sessions/{id}/movements
+  @Extra(deviceTokenExtra)
   @POST('/api/v1/cash-sessions/{id}/movements')
   Future<CashMovementDto> createMovement(
     @Path('id') String sessionId,
@@ -51,6 +54,7 @@ abstract class CashRegisterRemoteDataSource {
 
   /// Clôture la session (200, y compris pour un retry identique).
   /// Endpoint : POST /api/v1/cash-sessions/{id}/close
+  @Extra(deviceTokenExtra)
   @POST('/api/v1/cash-sessions/{id}/close')
   Future<CashSessionDetailDto> closeSession(
     @Path('id') String sessionId,
