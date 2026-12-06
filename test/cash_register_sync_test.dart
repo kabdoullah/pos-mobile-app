@@ -168,7 +168,7 @@ void main() {
     when(() => cashRemote.openSession(any())).thenAnswer(
       (_) async => sessionDto(id: session.id, status: 'open', closedAt: null),
     );
-    await push.pushPendingCashSessionOpens();
+    await push.pushPendingOperations();
     return session;
   }
 
@@ -198,7 +198,7 @@ void main() {
         () => cashRemote.openSession(any()),
       ).thenThrow(apiError(409, 'CASH_SESSION_ALREADY_OPEN'));
 
-      await push.pushPendingCashSessionOpens();
+      await push.pushPendingOperations();
 
       final local = await sessionOf(session.id);
       expect(local.syncStatus, CashSyncStatus.rejected);
@@ -213,7 +213,7 @@ void main() {
       final session = await repository.openSession(openingAmount: d('0'));
       when(() => cashRemote.openSession(any())).thenThrow(networkError());
 
-      await push.pushPendingCashSessionOpens();
+      await push.pushPendingOperations();
 
       final entry = await entryOf('cash_session_open', session.id);
       expect(entry.status, 'pending');
@@ -243,7 +243,7 @@ void main() {
         ),
       );
 
-      await push.pushPendingCashMovements();
+      await push.pushPendingOperations();
 
       final captured = verify(
         () => cashRemote.createMovement(captureAny(), captureAny()),
@@ -269,7 +269,7 @@ void main() {
         () => cashRemote.createMovement(any(), any()),
       ).thenThrow(apiError(422, 'INSUFFICIENT_CASH'));
 
-      await push.pushPendingCashMovements();
+      await push.pushPendingOperations();
 
       final local = await movementOf(session.id);
       expect(local.syncStatus, CashSyncStatus.rejected);
@@ -283,7 +283,7 @@ void main() {
     });
 
     test('movement 404 is retried', () async {
-      final session = await repository.openSession(openingAmount: d('1000'));
+      final session = await openSynced();
       final movement = await repository.recordMovement(
         sessionId: session.id,
         type: CashMovementType.cashIn,
@@ -294,7 +294,7 @@ void main() {
         () => cashRemote.createMovement(any(), any()),
       ).thenThrow(apiError(404, 'NOT_FOUND'));
 
-      await push.pushPendingCashMovements();
+      await push.pushPendingOperations();
 
       final entry = await entryOf('cash_movement', movement.id);
       expect(entry.status, 'pending');
@@ -342,7 +342,7 @@ void main() {
           ),
         );
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         verifyNever(() => cashRemote.closeSession(any(), any()));
         final held = await entryOf('cash_session_close', session.id);
@@ -350,7 +350,7 @@ void main() {
         expect(held.retryCount, 0);
 
         await queue.markSynced(saleEntryId);
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         verify(() => cashRemote.closeSession(session.id, any())).called(1);
         expect(
@@ -368,7 +368,7 @@ void main() {
         countedAmount: d('1000'),
       );
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verifyNever(() => cashRemote.closeSession(any(), any()));
       expect(
@@ -399,12 +399,12 @@ void main() {
         );
       });
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
       final afterFailure = await entryOf('cash_session_close', session.id);
       expect(afterFailure.status, 'pending');
       expect(afterFailure.retryCount, 1);
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       final bodies = verify(
         () => cashRemote.closeSession(session.id, captureAny()),
@@ -444,7 +444,7 @@ void main() {
           ),
         );
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         final local = await sessionOf(session.id);
         expect(local.expectedAmount, d('27000'));
@@ -483,7 +483,7 @@ void main() {
           ),
         );
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         verify(() => cashRemote.getSession(session.id)).called(1);
         final local = await sessionOf(session.id);
@@ -511,8 +511,7 @@ void main() {
           () => cashRemote.closeSession(any(), any()),
         ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'closing_note'));
 
-        await push.pushPendingCashSessionCloses();
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         verify(() => cashRemote.closeSession(any(), any())).called(1);
         final local = await sessionOf(session.id);
@@ -536,7 +535,7 @@ void main() {
         () => cashRemote.closeSession(any(), any()),
       ).thenThrow(apiError(404, 'NOT_FOUND'));
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       final entry = await entryOf('cash_session_close', session.id);
       expect(entry.status, 'pending');
@@ -618,7 +617,7 @@ void main() {
               sessionDto(id: session.id, status: 'open', closedAt: null),
         );
 
-        await push.pushPendingCashSessionOpens();
+        await push.pushPendingOperations();
 
         expect(
           (await entryOf('cash_session_open', session.id)).status,
@@ -630,7 +629,7 @@ void main() {
         );
 
         closeAccepted(session.id, '1000.00');
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         expect((await sessionOf(session.id)).syncStatus, CashSyncStatus.synced);
       },
@@ -685,9 +684,7 @@ void main() {
         () => cashRemote.openSession(any()),
       ).thenThrow(apiError(409, 'CASH_SESSION_ALREADY_OPEN'));
 
-      await push.pushPendingCashSessionOpens();
-      await push.pushPendingCashMovements();
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verifyNever(() => cashRemote.createMovement(any(), any()));
       verifyNever(() => cashRemote.closeSession(any(), any()));
@@ -716,7 +713,7 @@ void main() {
         when(
           () => cashRemote.closeSession(any(), any()),
         ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'closing_note'));
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
         final firstBody =
             verify(
                   () => cashRemote.closeSession(session.id, captureAny()),
@@ -739,7 +736,7 @@ void main() {
         expect(entries.single.status, 'pending');
 
         closeAccepted(session.id, '25000.00');
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         final resent =
             verify(
@@ -840,7 +837,7 @@ void main() {
         countedAmount: d('25500'),
       );
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verifyNever(() => cashRemote.closeSession(any(), any()));
     });
@@ -862,7 +859,7 @@ void main() {
           );
       await queue.enqueueReturn(returnId: 'r1', returnPayload: {'id': 'r1'});
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verifyNever(() => cashRemote.closeSession(any(), any()));
     });
@@ -875,7 +872,7 @@ void main() {
       }
       expect((await entryOf('sale', 'sale-1')).status, 'failed');
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verifyNever(() => cashRemote.closeSession(any(), any()));
     });
@@ -885,7 +882,7 @@ void main() {
       final saleEntry = await enqueueSessionSale(session.id);
       await queue.markRejected(saleEntry, 'invalid');
 
-      await push.pushPendingCashSessionCloses();
+      await push.pushPendingOperations();
 
       verify(() => cashRemote.closeSession(session.id, any())).called(1);
     });
@@ -948,8 +945,7 @@ void main() {
         when(() => syncRemote.pushSales(any())).thenThrow(networkError());
         movementAccepted();
 
-        await push.pushPendingSales();
-        await push.pushPendingCashMovements();
+        await push.pushPendingOperations();
 
         verifyNever(() => cashRemote.createMovement(any(), any()));
         final held = await entryOf('cash_movement', cashOut.id);
@@ -972,8 +968,7 @@ void main() {
             ],
           ),
         );
-        await push.pushPendingSales();
-        await push.pushPendingCashMovements();
+        await push.pushPendingOperations();
 
         verify(() => cashRemote.createMovement(session.id, any())).called(1);
         expect((await entryOf('cash_movement', cashOut.id)).status, 'synced');
@@ -1002,7 +997,7 @@ void main() {
         () => cashRemote.createMovement(any(), any()),
       ).thenThrow(networkError());
 
-      await push.pushPendingCashMovements();
+      await push.pushPendingOperations();
 
       final sent = verify(
         () => cashRemote.createMovement(any(), captureAny()),
@@ -1024,7 +1019,7 @@ void main() {
       );
       movementAccepted();
 
-      await push.pushPendingCashMovements();
+      await push.pushPendingOperations();
 
       expect((await entryOf('cash_movement', cashIn.id)).status, 'synced');
     });
@@ -1039,7 +1034,7 @@ void main() {
           () => cashRemote.openSession(any()),
         ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'opened_at'));
 
-        await push.pushPendingCashSessionOpens();
+        await push.pushPendingOperations();
 
         final entry = await entryOf('cash_session_open', session.id);
         expect(entry.status, 'pending');
@@ -1052,7 +1047,7 @@ void main() {
           (_) async =>
               sessionDto(id: session.id, status: 'open', closedAt: null),
         );
-        await push.pushPendingCashSessionOpens();
+        await push.pushPendingOperations();
 
         final bodies = verify(
           () => cashRemote.openSession(captureAny()),
@@ -1077,7 +1072,7 @@ void main() {
           () => cashRemote.createMovement(any(), any()),
         ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'created_at'));
 
-        await push.pushPendingCashMovements();
+        await push.pushPendingOperations();
 
         final entry = await entryOf('cash_movement', movement.id);
         expect(entry.status, 'pending');
@@ -1100,7 +1095,7 @@ void main() {
           () => cashRemote.closeSession(any(), any()),
         ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'closed_at'));
 
-        await push.pushPendingCashSessionCloses();
+        await push.pushPendingOperations();
 
         final entry = await entryOf('cash_session_close', session.id);
         expect(entry.status, 'pending');
@@ -1123,9 +1118,129 @@ void main() {
         () => cashRemote.createMovement(any(), any()),
       ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'amount'));
 
-      await push.pushPendingCashMovements();
+      await push.pushPendingOperations();
 
       expect((await entryOf('cash_movement', movement.id)).status, 'rejected');
+    });
+  });
+
+  group('ordre de création (device_seq)', () {
+    Future<String> sale(String sessionId) async =>
+        (await SalesRepositoryImpl(
+              db: db,
+              syncQueue: queue,
+              dio: Dio(),
+            ).createSale(
+              items: [
+                CartItem(
+                  productId: 'p1',
+                  productName: 'Riz 5kg',
+                  unitPrice: d('5000'),
+                  quantity: 1,
+                ),
+              ],
+              totalAmount: d('5000'),
+              vatAmount: Decimal.zero,
+              paymentMethod: sale_entity.PaymentMethod.cash,
+              cashSessionId: sessionId,
+            ))
+            .id;
+
+    void serverAccepts(List<String> calls) {
+      when(() => cashRemote.openSession(any())).thenAnswer((inv) async {
+        final id =
+            (inv.positionalArguments.single as CashSessionOpenRequestDto).id;
+        calls.add('open $id');
+        return sessionDto(id: id, status: 'open', closedAt: null);
+      });
+      when(() => cashRemote.closeSession(any(), any())).thenAnswer((inv) async {
+        final id = inv.positionalArguments.first as String;
+        calls.add('close $id');
+        return detailDto(sessionDto(id: id), expected: '30000');
+      });
+      when(() => syncRemote.pushSales(any())).thenAnswer((inv) async {
+        final batch =
+            inv.positionalArguments.single as SalesSyncBatchRequestDto;
+        calls.add('sales ${batch.sales.length}');
+        return SalesSyncBatchResponseDto(
+          processed: batch.sales.length,
+          results: [
+            for (final s in batch.sales)
+              SaleSyncResultDto(id: s.id, status: 'created', receiptNumber: 1),
+          ],
+        );
+      });
+    }
+
+    test('ouverture 1, vente, clôture 1, ouverture 2 : envoyées dans cet '
+        'ordre', () async {
+      final first = await repository.openSession(openingAmount: d('25000'));
+      await sale(first.id);
+      await repository.closeSession(
+        sessionId: first.id,
+        countedAmount: d('30000'),
+      );
+      final second = await repository.openSession(openingAmount: d('0'));
+      final calls = <String>[];
+      serverAccepts(calls);
+
+      await push.pushPendingOperations();
+
+      expect(calls, [
+        'open ${first.id}',
+        'sales 1',
+        'close ${first.id}',
+        'open ${second.id}',
+      ]);
+    });
+
+    test('clôture 1 non envoyée : ouverture 2 retenue, ventes '
+        'envoyées', () async {
+      final first = await openSynced();
+      await repository.closeSession(
+        sessionId: first.id,
+        countedAmount: d('25000'),
+      );
+      final second = await repository.openSession(openingAmount: d('0'));
+      await sale(second.id);
+      final calls = <String>[];
+      serverAccepts(calls);
+      when(
+        () => cashRemote.closeSession(any(), any()),
+      ).thenThrow(networkError());
+
+      await push.pushPendingOperations();
+
+      expect(calls, ['sales 1']);
+      expect((await entryOf('cash_session_open', second.id)).status, 'pending');
+    });
+
+    test('vente refusée (rejected) : jamais renvoyée, visible', () async {
+      final session = await openSynced();
+      final saleId = await sale(session.id);
+      when(() => syncRemote.pushSales(any())).thenAnswer(
+        (_) async => SalesSyncBatchResponseDto(
+          processed: 1,
+          results: [
+            SaleSyncResultDto(
+              id: saleId,
+              status: 'rejected',
+              errorCode: 'member_disabled',
+            ),
+          ],
+        ),
+      );
+
+      await push.pushPendingOperations();
+      await push.pushPendingOperations();
+
+      verify(() => syncRemote.pushSales(any())).called(1);
+      final entry = await entryOf('sale', saleId);
+      expect(entry.status, 'rejected');
+      final rejected = await queue.watchRejectedOperations().first;
+      expect(rejected.single.reasonLabel, 'Membre désactivé');
+      expect(rejected.single.amount, d('5000'));
+      expect(await db.select(db.sales).get(), hasLength(1));
     });
   });
 }

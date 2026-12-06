@@ -22,6 +22,8 @@ sealed class SyncChangesDto with _$SyncChangesDto {
     @JsonKey(name: 'next_cursor') String? nextCursor,
     @JsonKey(name: 'has_more') required bool hasMore,
     @JsonKey(name: 'server_time') required String serverTime,
+    // Membres changés (phase 7a) : première page seulement, null ensuite.
+    Map<String, Object?>? roster,
   }) = _SyncChangesDto;
 
   factory SyncChangesDto.fromJson(Map<String, dynamic> json) =>

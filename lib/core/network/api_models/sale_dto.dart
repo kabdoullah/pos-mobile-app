@@ -72,6 +72,9 @@ sealed class SaleDto with _$SaleDto {
     // Session de caisse ; absente d'une vente hors session ou antérieure.
     @JsonKey(name: 'cash_session_id') String? cashSessionId,
     required List<SaleItemDto> items,
+
+    /// Membre auteur (phase 6a), null pour une vente antérieure.
+    @JsonKey(name: 'performed_by_member_id') String? performedByMemberId,
   }) = _SaleDto;
 
   factory SaleDto.fromJson(Map<String, dynamic> json) =>
@@ -119,6 +122,10 @@ sealed class SaleCreateDto with _$SaleCreateDto {
     @JsonKey(name: 'discount_value') String? discountValue,
     @JsonKey(name: 'discount_amount') @Default('0') String discountAmount,
     @JsonKey(name: 'cash_session_id') String? cashSessionId,
+
+    /// Auteur figé à la création (phase 6a du backend), absent pour une
+    /// opération antérieure à l'attribution.
+    @JsonKey(includeIfNull: false) Map<String, Object?>? author,
   }) = _SaleCreateDto;
 
   factory SaleCreateDto.fromJson(Map<String, dynamic> json) =>

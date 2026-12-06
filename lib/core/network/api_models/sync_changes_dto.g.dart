@@ -27,6 +27,7 @@ _SyncChangesDto _$SyncChangesDtoFromJson(Map<String, dynamic> json) =>
       nextCursor: json['next_cursor'] as String?,
       hasMore: json['has_more'] as bool,
       serverTime: json['server_time'] as String,
+      roster: json['roster'] as Map<String, dynamic>?,
     );
 
 Map<String, dynamic> _$SyncChangesDtoToJson(_SyncChangesDto instance) =>
@@ -38,6 +39,7 @@ Map<String, dynamic> _$SyncChangesDtoToJson(_SyncChangesDto instance) =>
       'next_cursor': instance.nextCursor,
       'has_more': instance.hasMore,
       'server_time': instance.serverTime,
+      'roster': instance.roster,
     };
 
 _ProductSyncBatchDto _$ProductSyncBatchDtoFromJson(Map<String, dynamic> json) =>

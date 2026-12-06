@@ -215,7 +215,13 @@ PUT    /api/v1/sync/products             Push état produit
 GET    /api/v1/sync/changes              Pull des changements depuis un timestamp
 ```
 
-Ordre de push côté app : ventes → retours → catégories → produits.
+Ordre de push côté app : ventes, retours et opérations de caisse **dans l'ordre de leur création** (`device_seq`), puis catégories → produits. La caisse s'arrête à sa première entrée non envoyée (pas de 2e ouverture avant la 1re clôture) ; ventes et retours continuent.
+
+**Attribution (Business phase 6a).** Chaque vente, retour et opération de caisse porte, figée à sa création (même hors ligne), une enveloppe `author` : `member_id`, `device_id` (`store_devices.id`), `device_seq` (compteur de l'appareil, table drift `DeviceState`, jamais remis à zéro) et `auth_level` (`server` si le PIN a été vérifié par `POST /auth/operator`, `device` s'il l'a été hors ligne). Absente tant qu'aucun opérateur ni appareil enregistré n'est connu (ancien PIN sans profil). La file part avec le **jeton de l'appareil** (`@Extra(deviceTokenExtra)`), jamais celui de l'opérateur. Un résultat `rejected` (`error_code` : `member_disabled`, `member_not_in_store`, `permission_denied`, `device_mismatch`, `author_device_revoked`, `author_not_seen_on_device`…) n'est jamais renvoyé : l'entrée reste en file au statut `rejected` et le propriétaire la voit dans Réglages › « Opérations refusées ».
+
+**En-têtes de contact (phases 6a, 6b).** Sur `/sync/*`, `/cash-sessions*`, `POST /sales` et `POST /auth/device/refresh` : `X-Device-Seq-Head` (dernière séquence allouée) et `X-Roster-Version` (version des membres appliquée). En réponse, `X-Min-Next-Seq` relève le compteur local (`DeviceContactInterceptor`). Le refresh envoie aussi `app_build` et applique `min_next_seq` et `roster`.
+
+**Membres (phase 7a).** Le delta `roster` (refresh, première page de `/sync/changes`) met à jour le miroir drift `Members` (effacé au changement de compte) : vérificateur de PIN effacé pour un membre désactivé ou dont le PIN a changé ailleurs ; membre de l'appareil désactivé ou PIN changé → session d'opérateur terminée ; rôle changé → permissions relues. La version n'est enregistrée qu'après.
 
 `POST /sync/returns` (ADR-0010) renvoie un résultat par retour : `created`, `already_exists` (renvoi du même UUID), `rejected` avec un `error_code` définitif (`sale_not_found`, `item_not_in_sale`, `quantity_exceeded`, `amount_mismatch`) — à ne pas renvoyer — ou `failed` (erreur inattendue, à renvoyer). Le serveur verrouille la vente, recalcule le montant remboursé et refuse tout écart avec celui de l'app.
 

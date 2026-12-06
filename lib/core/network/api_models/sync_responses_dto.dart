@@ -23,8 +23,10 @@ sealed class SaleSyncResultDto with _$SaleSyncResultDto {
   /// Crée un [SaleSyncResultDto].
   const factory SaleSyncResultDto({
     required String id,
-    required String status, // 'created', 'already_exists', 'failed'
+    required String status, // 'created', 'already_exists', 'rejected', 'failed'
     @JsonKey(name: 'receipt_number') int? receiptNumber,
+    // Motif d'un refus définitif (`rejected`, phase 6a).
+    @JsonKey(name: 'error_code') String? errorCode,
     String? error,
   }) = _SaleSyncResultDto;
 

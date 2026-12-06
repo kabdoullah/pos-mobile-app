@@ -279,7 +279,7 @@ as List<SaleCreateDto>,
 /// @nodoc
 mixin _$SaleSyncResultDto {
 
- String get id; String get status;@JsonKey(name: 'receipt_number') int? get receiptNumber; String? get error;
+ String get id; String get status;@JsonKey(name: 'receipt_number') int? get receiptNumber;@JsonKey(name: 'error_code') String? get errorCode; String? get error;
 /// Create a copy of SaleSyncResultDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -292,16 +292,16 @@ $SaleSyncResultDtoCopyWith<SaleSyncResultDto> get copyWith => _$SaleSyncResultDt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleSyncResultDto&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.error, error) || other.error == error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleSyncResultDto&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.errorCode, errorCode) || other.errorCode == errorCode)&&(identical(other.error, error) || other.error == error));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,status,receiptNumber,error);
+int get hashCode => Object.hash(runtimeType,id,status,receiptNumber,errorCode,error);
 
 @override
 String toString() {
-  return 'SaleSyncResultDto(id: $id, status: $status, receiptNumber: $receiptNumber, error: $error)';
+  return 'SaleSyncResultDto(id: $id, status: $status, receiptNumber: $receiptNumber, errorCode: $errorCode, error: $error)';
 }
 
 
@@ -312,7 +312,7 @@ abstract mixin class $SaleSyncResultDtoCopyWith<$Res>  {
   factory $SaleSyncResultDtoCopyWith(SaleSyncResultDto value, $Res Function(SaleSyncResultDto) _then) = _$SaleSyncResultDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String status,@JsonKey(name: 'receipt_number') int? receiptNumber, String? error
+ String id, String status,@JsonKey(name: 'receipt_number') int? receiptNumber,@JsonKey(name: 'error_code') String? errorCode, String? error
 });
 
 
@@ -329,12 +329,13 @@ class _$SaleSyncResultDtoCopyWithImpl<$Res>
 
 /// Create a copy of SaleSyncResultDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? status = null,Object? receiptNumber = freezed,Object? error = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? status = null,Object? receiptNumber = freezed,Object? errorCode = freezed,Object? error = freezed,}) {
   return _then(SaleSyncResultDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,receiptNumber: freezed == receiptNumber ? _self.receiptNumber : receiptNumber // ignore: cast_nullable_to_non_nullable
-as int?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as int?,errorCode: freezed == errorCode ? _self.errorCode : errorCode // ignore: cast_nullable_to_non_nullable
+as String?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -417,10 +418,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String status, @JsonKey(name: 'receipt_number')  int? receiptNumber,  String? error)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String status, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'error_code')  String? errorCode,  String? error)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SaleSyncResultDto() when $default != null:
-return $default(_that.id,_that.status,_that.receiptNumber,_that.error);case _:
+return $default(_that.id,_that.status,_that.receiptNumber,_that.errorCode,_that.error);case _:
   return orElse();
 
 }
@@ -438,10 +439,10 @@ return $default(_that.id,_that.status,_that.receiptNumber,_that.error);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String status, @JsonKey(name: 'receipt_number')  int? receiptNumber,  String? error)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String status, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'error_code')  String? errorCode,  String? error)  $default,) {final _that = this;
 switch (_that) {
 case _SaleSyncResultDto():
-return $default(_that.id,_that.status,_that.receiptNumber,_that.error);}
+return $default(_that.id,_that.status,_that.receiptNumber,_that.errorCode,_that.error);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -455,10 +456,10 @@ return $default(_that.id,_that.status,_that.receiptNumber,_that.error);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String status, @JsonKey(name: 'receipt_number')  int? receiptNumber,  String? error)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String status, @JsonKey(name: 'receipt_number')  int? receiptNumber, @JsonKey(name: 'error_code')  String? errorCode,  String? error)?  $default,) {final _that = this;
 switch (_that) {
 case _SaleSyncResultDto() when $default != null:
-return $default(_that.id,_that.status,_that.receiptNumber,_that.error);case _:
+return $default(_that.id,_that.status,_that.receiptNumber,_that.errorCode,_that.error);case _:
   return null;
 
 }
@@ -470,12 +471,13 @@ return $default(_that.id,_that.status,_that.receiptNumber,_that.error);case _:
 @JsonSerializable()
 
 class _SaleSyncResultDto implements SaleSyncResultDto {
-  const _SaleSyncResultDto({required this.id, required this.status, @JsonKey(name: 'receipt_number') this.receiptNumber, this.error});
+  const _SaleSyncResultDto({required this.id, required this.status, @JsonKey(name: 'receipt_number') this.receiptNumber, @JsonKey(name: 'error_code') this.errorCode, this.error});
   factory _SaleSyncResultDto.fromJson(Map<String, dynamic> json) => _$SaleSyncResultDtoFromJson(json);
 
 @override final  String id;
 @override final  String status;
 @override@JsonKey(name: 'receipt_number') final  int? receiptNumber;
+@override@JsonKey(name: 'error_code') final  String? errorCode;
 @override final  String? error;
 
 /// Create a copy of SaleSyncResultDto
@@ -491,16 +493,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleSyncResultDto&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.error, error) || other.error == error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleSyncResultDto&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.errorCode, errorCode) || other.errorCode == errorCode)&&(identical(other.error, error) || other.error == error));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,status,receiptNumber,error);
+int get hashCode => Object.hash(runtimeType,id,status,receiptNumber,errorCode,error);
 
 @override
 String toString() {
-  return 'SaleSyncResultDto(id: $id, status: $status, receiptNumber: $receiptNumber, error: $error)';
+  return 'SaleSyncResultDto(id: $id, status: $status, receiptNumber: $receiptNumber, errorCode: $errorCode, error: $error)';
 }
 
 
@@ -511,7 +513,7 @@ abstract mixin class _$SaleSyncResultDtoCopyWith<$Res> implements $SaleSyncResul
   factory _$SaleSyncResultDtoCopyWith(_SaleSyncResultDto value, $Res Function(_SaleSyncResultDto) _then) = __$SaleSyncResultDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String status,@JsonKey(name: 'receipt_number') int? receiptNumber, String? error
+ String id, String status,@JsonKey(name: 'receipt_number') int? receiptNumber,@JsonKey(name: 'error_code') String? errorCode, String? error
 });
 
 
@@ -528,12 +530,13 @@ class __$SaleSyncResultDtoCopyWithImpl<$Res>
 
 /// Create a copy of SaleSyncResultDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? status = null,Object? receiptNumber = freezed,Object? error = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? status = null,Object? receiptNumber = freezed,Object? errorCode = freezed,Object? error = freezed,}) {
   return _then(_SaleSyncResultDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,receiptNumber: freezed == receiptNumber ? _self.receiptNumber : receiptNumber // ignore: cast_nullable_to_non_nullable
-as int?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as int?,errorCode: freezed == errorCode ? _self.errorCode : errorCode // ignore: cast_nullable_to_non_nullable
+as String?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

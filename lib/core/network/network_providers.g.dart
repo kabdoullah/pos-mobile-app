@@ -233,6 +233,62 @@ final class StoreSuspensionStorageProvider
 String _$storeSuspensionStorageHash() =>
     r'e92e7b9e20d7548ade3d622e980465456d82cad3';
 
+/// En-têtes de contact de l'appareil (séquence, version des membres) et
+/// `X-Min-Next-Seq` (phases 6a et 6b du backend).
+
+@ProviderFor(deviceContactInterceptor)
+final deviceContactInterceptorProvider = DeviceContactInterceptorProvider._();
+
+/// En-têtes de contact de l'appareil (séquence, version des membres) et
+/// `X-Min-Next-Seq` (phases 6a et 6b du backend).
+
+final class DeviceContactInterceptorProvider
+    extends
+        $FunctionalProvider<
+          DeviceContactInterceptor,
+          DeviceContactInterceptor,
+          DeviceContactInterceptor
+        >
+    with $Provider<DeviceContactInterceptor> {
+  /// En-têtes de contact de l'appareil (séquence, version des membres) et
+  /// `X-Min-Next-Seq` (phases 6a et 6b du backend).
+  DeviceContactInterceptorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deviceContactInterceptorProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deviceContactInterceptorHash();
+
+  @$internal
+  @override
+  $ProviderElement<DeviceContactInterceptor> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DeviceContactInterceptor create(Ref ref) {
+    return deviceContactInterceptor(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DeviceContactInterceptor value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DeviceContactInterceptor>(value),
+    );
+  }
+}
+
+String _$deviceContactInterceptorHash() =>
+    r'7ae60fe69bd009a4983bfd529940206147c961aa';
+
 /// Seul point de renouvellement de la session (secret d'appareil, ancien
 /// refresh token, transition vers l'enregistrement de l'appareil).
 
@@ -285,7 +341,7 @@ final class SessionRefresherProvider
   }
 }
 
-String _$sessionRefresherHash() => r'67525161daf57883cb2b66f4c98e42372610d6e1';
+String _$sessionRefresherHash() => r'2d2c2ddeea0a0b72d26df23afa64255ccc6edd83';
 
 /// Fournit une instance Dio configurée avec auth JWT, rafraîchissement et
 /// gestion des erreurs.
@@ -333,7 +389,7 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$dioHash() => r'164370b15b488a7050cd3448644027ee6779cc32';
+String _$dioHash() => r'9a7652eb900b702bc76c59792936df9546b9e4a7';
 
 /// Cache disque et mémoire des photos produit (`cached_network_image`),
 /// téléchargées via le [Dio] authentifié. Clé = `product_<id>_<version>`.

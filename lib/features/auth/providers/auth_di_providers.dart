@@ -2,11 +2,14 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/device/device_descriptor.dart';
 import '../../../core/network/network_providers.dart';
+import '../../../core/session/roster.dart';
+import '../../../database/database_provider.dart';
 import '../../../core/time/monotonic_clock.dart';
 import '../data/datasources/member_pin_verifier_storage.dart';
 import '../data/datasources/auth_remote_datasource.dart';
 import '../data/datasources/stores_remote_datasource.dart';
 import '../data/repositories/auth_repository_impl.dart';
+import '../data/repositories/roster_store_impl.dart';
 import '../data/repositories/store_repository_impl.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/store_repository.dart';
@@ -39,6 +42,20 @@ AuthRepository authRepository(Ref ref) {
     deviceDescriptor: loadDeviceDescriptor,
     verifiers: MemberPinVerifierStorage(),
     monotonicClock: ref.read(monotonicClockProvider),
+  );
+}
+
+/// `ApplyRosterDelta` : membres reçus au refresh et au pull (phase 7a).
+/// Surcharge `rosterStoreProvider` (core) dans `main.dart`.
+@Riverpod(keepAlive: true)
+RosterStore rosterStoreImpl(Ref ref) {
+  // ignore: close_sinks — cycle de vie géré par authExpiredControllerProvider
+  final ended = ref.watch(authExpiredControllerProvider);
+  return RosterStoreImpl(
+    db: ref.watch(databaseProvider),
+    tokenStorage: ref.watch(tokenStorageProvider),
+    verifiers: MemberPinVerifierStorage(),
+    onSessionEnded: ended.add,
   );
 }
 

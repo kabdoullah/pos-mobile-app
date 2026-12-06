@@ -60,7 +60,7 @@ class _SyncRemoteDataSource implements SyncRemoteDataSource {
   Future<SalesSyncBatchResponseDto> pushSales(
     SalesSyncBatchRequestDto batch,
   ) async {
-    final _extra = <String, dynamic>{};
+    final _extra = <String, dynamic>{'device_token': true};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
@@ -90,7 +90,7 @@ class _SyncRemoteDataSource implements SyncRemoteDataSource {
   Future<ReturnsSyncBatchResponseDto> pushReturns(
     ReturnsSyncBatchRequestDto batch,
   ) async {
-    final _extra = <String, dynamic>{};
+    final _extra = <String, dynamic>{'device_token': true};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};

@@ -99,7 +99,7 @@ void main() {
     );
     when(() => remote.pushSales(any())).thenThrow(suspendedError());
 
-    await push.pushPendingSales();
+    await push.pushPendingOperations();
 
     expectKeptForLater(await entry());
   });

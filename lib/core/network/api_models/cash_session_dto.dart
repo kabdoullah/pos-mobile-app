@@ -157,6 +157,10 @@ sealed class CashSessionOpenRequestDto with _$CashSessionOpenRequestDto {
     // entrées mises en file par une version antérieure.
     @JsonKey(name: 'opening_count', includeIfNull: false)
     List<CashCountLineRequestDto>? openingCount,
+
+    /// Auteur figé à la création (phase 6a du backend), absent pour une
+    /// opération antérieure à l'attribution.
+    @JsonKey(includeIfNull: false) Map<String, Object?>? author,
   }) = _CashSessionOpenRequestDto;
 
   factory CashSessionOpenRequestDto.fromJson(Map<String, dynamic> json) =>
@@ -175,6 +179,10 @@ sealed class CashMovementCreateRequestDto with _$CashMovementCreateRequestDto {
     required String amount,
     String? note,
     @JsonKey(name: 'created_at') required String createdAt,
+
+    /// Auteur figé à la création (phase 6a du backend), absent pour une
+    /// opération antérieure à l'attribution.
+    @JsonKey(includeIfNull: false) Map<String, Object?>? author,
   }) = _CashMovementCreateRequestDto;
 
   factory CashMovementCreateRequestDto.fromJson(Map<String, dynamic> json) =>
@@ -196,6 +204,10 @@ sealed class CashSessionCloseRequestDto with _$CashSessionCloseRequestDto {
     // Billetterie (ADR-0016), facultative comme à l'ouverture.
     @JsonKey(name: 'closing_count', includeIfNull: false)
     List<CashCountLineRequestDto>? closingCount,
+
+    /// Auteur figé à la création (phase 6a du backend), absent pour une
+    /// opération antérieure à l'attribution.
+    @JsonKey(includeIfNull: false) Map<String, Object?>? author,
   }) = _CashSessionCloseRequestDto;
 
   factory CashSessionCloseRequestDto.fromJson(Map<String, dynamic> json) =>

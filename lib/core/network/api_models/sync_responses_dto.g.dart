@@ -23,6 +23,7 @@ _SaleSyncResultDto _$SaleSyncResultDtoFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       status: json['status'] as String,
       receiptNumber: (json['receipt_number'] as num?)?.toInt(),
+      errorCode: json['error_code'] as String?,
       error: json['error'] as String?,
     );
 
@@ -31,6 +32,7 @@ Map<String, dynamic> _$SaleSyncResultDtoToJson(_SaleSyncResultDto instance) =>
       'id': instance.id,
       'status': instance.status,
       'receipt_number': instance.receiptNumber,
+      'error_code': instance.errorCode,
       'error': instance.error,
     };
 

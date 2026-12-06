@@ -50,7 +50,7 @@ final class SyncOrchestratorProvider
   }
 }
 
-String _$syncOrchestratorHash() => r'e8cc900a8f30053123abe7e66da4eb98a6da679f';
+String _$syncOrchestratorHash() => r'48c4fe80923e41f6ced0986f78f9f4bb574504fb';
 
 /// Orchestre la synchro bidirectionnelle : surveille la connectivité, déclenche
 /// des synchros périodiques et enchaîne l'envoi avant la récupération pour

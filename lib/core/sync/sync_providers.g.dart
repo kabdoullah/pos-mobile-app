@@ -108,7 +108,7 @@ final class PullServiceProvider
   }
 }
 
-String _$pullServiceHash() => r'd323e78fd07a6329b9265c7e527fbee4c7bee7a7';
+String _$pullServiceHash() => r'3948c12e683483388a70a934ed5c1d4716cbb247';
 
 /// Fournit le repository de la file de synchro pour gérer les synchros en
 /// attente.
@@ -164,7 +164,7 @@ final class SyncQueueRepositoryProvider
 }
 
 String _$syncQueueRepositoryHash() =>
-    r'e8e8304286f7ae415e0ec063d6be8dcee0e92e36';
+    r'6b1ec8309b0be54b5ebec3236901e024b58713fe';
 
 /// Fournit le service d'envoi des changements locaux au serveur.
 
@@ -249,6 +249,53 @@ final class PendingSyncCountProvider
 }
 
 String _$pendingSyncCountHash() => r'a6617ec5e24f5f95dc116e73f4ab768576e2c0f8';
+
+/// Opérations refusées définitivement par le serveur, en direct.
+
+@ProviderFor(rejectedOperations)
+final rejectedOperationsProvider = RejectedOperationsProvider._();
+
+/// Opérations refusées définitivement par le serveur, en direct.
+
+final class RejectedOperationsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<RejectedOperation>>,
+          List<RejectedOperation>,
+          Stream<List<RejectedOperation>>
+        >
+    with
+        $FutureModifier<List<RejectedOperation>>,
+        $StreamProvider<List<RejectedOperation>> {
+  /// Opérations refusées définitivement par le serveur, en direct.
+  RejectedOperationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rejectedOperationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rejectedOperationsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<RejectedOperation>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<RejectedOperation>> create(Ref ref) {
+    return rejectedOperations(ref);
+  }
+}
+
+String _$rejectedOperationsHash() =>
+    r'9070822c265bef8bb97f9d140d2f0959731b9010';
 
 /// Cache disque des images serveur (photos produit, logo).
 

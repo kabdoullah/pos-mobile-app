@@ -276,7 +276,7 @@ void main() {
         ),
       );
 
-      await push.pushPendingCashSessionOpens();
+      await push.pushPendingOperations();
 
       final body =
           verify(() => cashRemote.openSession(captureAny())).captured.single
