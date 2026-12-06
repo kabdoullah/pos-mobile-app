@@ -39,6 +39,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:mobile/core/storage/cash_count_mode_storage.dart';
 
 import 'subscription_fixtures.dart';
+import 'permission_fixtures.dart';
 
 /// Mode de comptage en mémoire (le stockage sécurisé n'existe pas en test).
 class _MemoryCountMode extends Fake implements CashCountModeStorage {
@@ -159,6 +160,7 @@ void main() {
   List<Override> overrides({bool online = true, bool byDenomination = false}) =>
       [
         allFeaturesOverride,
+        allPermissionsOverride,
         cashRegisterRepositoryProvider.overrideWithValue(repo),
         cashCountModeStorageProvider.overrideWithValue(
           _MemoryCountMode(byDenomination: byDenomination),

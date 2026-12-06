@@ -15,6 +15,8 @@ import '../../domain/entities/sale_item_brief.dart';
 import '../providers/sales_providers.dart';
 import 'date_range_filter_sheet.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/widgets/require_permission.dart';
 
 /// Période de l'historique, choisie par onglet.
 enum _Period { today, yesterday, week, month, custom }
@@ -170,9 +172,12 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => context.push(Routes.subscription),
-                    child: const Text('Tout voir'),
+                  RequirePermission(
+                    permission: AppPermission.subscriptionManage,
+                    child: TextButton(
+                      onPressed: () => context.push(Routes.subscription),
+                      child: const Text('Tout voir'),
+                    ),
                   ),
                 ],
               ),

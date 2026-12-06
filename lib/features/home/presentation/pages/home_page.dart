@@ -26,6 +26,9 @@ import '../widgets/first_steps_section.dart';
 import '../widgets/low_stock_section.dart';
 import '../widgets/recent_sales_section.dart';
 import '../widgets/today_summary.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
+import '../../../auth/presentation/widgets/require_permission.dart';
 
 /// Accueil. Caisse fermée ou journée sans vente : l'état de la caisse et son
 /// action en tête, puis les chiffres. Caisse ouverte avec des ventes : le
@@ -97,7 +100,10 @@ class HomePage extends ConsumerWidget {
                 const FirstStepsSection(),
                 // Le chiffre d'affaires mène toujours l'écran ; la caisse suit,
                 // en bandeau compact.
-                TodaySummary(leading: !guided),
+                RequirePermission(
+                  permission: AppPermission.salesViewAll,
+                  child: TodaySummary(leading: !guided),
+                ),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(
                     AppSpacing.md,
@@ -109,8 +115,11 @@ class HomePage extends ConsumerWidget {
                 ),
                 const AccountEmailBanner(),
                 LowStockSection(onSeeStock: () => goTo(ShellBranch.inventory)),
-                RecentSalesSection(
-                  onSeeAll: () => goTo(ShellBranch.salesHistory),
+                RequirePermission(
+                  permission: AppPermission.salesViewAll,
+                  child: RecentSalesSection(
+                    onSeeAll: () => goTo(ShellBranch.salesHistory),
+                  ),
                 ),
               ],
             ),
@@ -218,6 +227,19 @@ class _OpenContent extends ConsumerWidget {
       minimumSize: const Size(0, AppSpacing.buttonHeightSm),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
     );
+    final permissions = ref.watch(permissionsProvider);
+    final canClose = permissions.can(AppPermission.cashClose);
+    final canMove = permissions.can(AppPermission.cashMovement);
+    final movementLink = TextButton(
+      onPressed: () => context.push(Routes.cashRegister),
+      style: link,
+      child: const Text('Entrée / sortie'),
+    );
+    Widget closeLink(String label) => TextButton(
+      onPressed: () => context.push(Routes.cashClose),
+      style: link,
+      child: Text(label),
+    );
     final detail = mobile > Decimal.zero
         ? 'Mobile money hors tiroir : ${formatFcfa(mobile)}'
         : noActivity
@@ -261,18 +283,9 @@ class _OpenContent extends ConsumerWidget {
         Wrap(
           alignment: WrapAlignment.end,
           children: [
-            TextButton(
-              onPressed: () =>
-                  context.push(stale ? Routes.cashClose : Routes.cashRegister),
-              style: link,
-              child: Text(stale ? 'Clôturer la caisse' : 'Entrée / sortie'),
-            ),
-            TextButton(
-              onPressed: () =>
-                  context.push(stale ? Routes.cashRegister : Routes.cashClose),
-              style: link,
-              child: Text(stale ? 'Entrée / sortie' : 'Clôturer'),
-            ),
+            if (stale && canClose) closeLink('Clôturer la caisse'),
+            if (canMove) movementLink,
+            if (!stale && canClose) closeLink('Clôturer'),
           ],
         ),
       ],
@@ -332,7 +345,8 @@ class _ClosedContent extends ConsumerWidget {
               ],
             ),
           ],
-          if (!guided) ...[
+          if (!guided &&
+              ref.watch(permissionsProvider).can(AppPermission.cashOpen)) ...[
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
             PrimaryButton(
               label: 'Ouvrir la caisse',

@@ -37,6 +37,8 @@ import '../widgets/settings_section.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/pages/subscription_page.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Paramètres, par sections : commerce, caisse, application, compte.
 class SettingsPage extends ConsumerStatefulWidget {
@@ -68,6 +70,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final auth = ref.watch(authProvider).value;
     final phone = auth is AuthAuthenticated ? auth.user.phoneNumber : null;
     final sellerName = ref.watch(sellerProfileProvider).value;
+    final can = ref.watch(permissionsProvider).can;
     final storeAddress = store?.address;
     final footer = store?.receiptFooterText;
     final subscription =
@@ -87,63 +90,67 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         children: [
-          SettingsSection(
-            title: 'Commerce',
-            children: [
-              SettingsTile(
-                title: store == null ? 'Configurer ma boutique' : 'Mon magasin',
-                subtitle: Text(
-                  store == null
-                      ? 'Nom et adresse du commerce'
-                      : [
-                          store.name,
-                          if (storeAddress != null && storeAddress.isNotEmpty)
-                            storeAddress,
-                        ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                showChevron: true,
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    fullscreenDialog: true,
-                    builder: (_) => const StoreSetupPage(isEditMode: true),
-                  ),
-                ),
-              ),
-              if (store != null)
+          if (can(AppPermission.storeSettings))
+            SettingsSection(
+              title: 'Commerce',
+              children: [
                 SettingsTile(
-                  title: 'Reçus',
+                  title: store == null
+                      ? 'Configurer ma boutique'
+                      : 'Mon magasin',
                   subtitle: Text(
-                    footer == null || footer.isEmpty
-                        ? 'Personnaliser le pied de page'
-                        // Seul, le texte du pied de page (souvent un
-                        // numéro) ne disait pas ce qu'il était.
-                        : 'Pied de page : $footer',
+                    store == null
+                        ? 'Nom et adresse du commerce'
+                        : [
+                            store.name,
+                            if (storeAddress != null && storeAddress.isNotEmpty)
+                              storeAddress,
+                          ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   showChevron: true,
-                  onTap: () => showReceiptSettingsSheet(context, store),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      fullscreenDialog: true,
+                      builder: (_) => const StoreSetupPage(isEditMode: true),
+                    ),
+                  ),
                 ),
-            ],
-          ),
-          SettingsSection(
-            title: 'Abonnement',
-            children: [
-              SettingsTile(
-                title: 'Mon abonnement',
-                subtitle: Text(
-                  '${subscription.plan.label} · '
-                  '${subscriptionStatusLabel(subscription.status).$1}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                if (store != null)
+                  SettingsTile(
+                    title: 'Reçus',
+                    subtitle: Text(
+                      footer == null || footer.isEmpty
+                          ? 'Personnaliser le pied de page'
+                          // Seul, le texte du pied de page (souvent un
+                          // numéro) ne disait pas ce qu'il était.
+                          : 'Pied de page : $footer',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    showChevron: true,
+                    onTap: () => showReceiptSettingsSheet(context, store),
+                  ),
+              ],
+            ),
+          if (can(AppPermission.subscriptionManage))
+            SettingsSection(
+              title: 'Abonnement',
+              children: [
+                SettingsTile(
+                  title: 'Mon abonnement',
+                  subtitle: Text(
+                    '${subscription.plan.label} · '
+                    '${subscriptionStatusLabel(subscription.status).$1}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  showChevron: true,
+                  onTap: () => context.push(Routes.subscription),
                 ),
-                showChevron: true,
-                onTap: () => context.push(Routes.subscription),
-              ),
-            ],
-          ),
+              ],
+            ),
           SettingsSection(
             title: 'Caisse',
             children: [
@@ -182,12 +189,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   onChanged: ref.read(themeModeProvider.notifier).setMode,
                 ),
               ),
-              SettingsTile(
-                title: 'Exporter les ventes',
-                subtitle: const Text('Fichier CSV à partager'),
-                busy: _exporting,
-                onTap: _exportCsv,
-              ),
+              if (can(AppPermission.salesViewAll))
+                SettingsTile(
+                  title: 'Exporter les ventes',
+                  subtitle: const Text('Fichier CSV à partager'),
+                  busy: _exporting,
+                  onTap: _exportCsv,
+                ),
               SettingsTile(
                 title: 'Revoir le tutoriel',
                 subtitle: const Text('Visite guidée de l’application'),
@@ -204,7 +212,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsSection(
             title: 'Compte',
             children: [
-              if (phone != null)
+              if (phone != null && can(AppPermission.accountManage))
                 SettingsTile(
                   title: 'Mon compte',
                   subtitle: Text(
@@ -221,20 +229,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   onTap: () =>
                       showSellerNameSheet(context, sellerName, phone: phone),
                 ),
-              if (phone != null) const AccountEmailTile(),
-              SettingsTile(
-                title: 'Appareils',
-                subtitle: const Text('Téléphones connectés à la boutique'),
-                showChevron: true,
-                onTap: () => context.push(Routes.devices),
-              ),
-              SettingsTile(title: 'Se déconnecter', onTap: _confirmLogout),
-              SettingsTile(
-                title: 'Supprimer mon compte',
-                subtitle: const Text('Compte, boutique et ventes effacés'),
-                destructive: true,
-                onTap: _confirmDeleteAccount,
-              ),
+              if (phone != null && can(AppPermission.accountManage))
+                const AccountEmailTile(),
+              if (can(AppPermission.devicesRevoke))
+                SettingsTile(
+                  title: 'Appareils',
+                  subtitle: const Text('Téléphones connectés à la boutique'),
+                  showChevron: true,
+                  onTap: () => context.push(Routes.devices),
+                ),
+              // Déconnecter l'appareil partagé demande le mot de passe du
+              // compte pour revenir : réservé à qui gère le compte.
+              if (can(AppPermission.accountManage))
+                SettingsTile(title: 'Se déconnecter', onTap: _confirmLogout),
+              if (can(AppPermission.storeDelete))
+                SettingsTile(
+                  title: 'Supprimer mon compte',
+                  subtitle: const Text('Compte, boutique et ventes effacés'),
+                  destructive: true,
+                  onTap: _confirmDeleteAccount,
+                ),
             ],
           ),
         ],

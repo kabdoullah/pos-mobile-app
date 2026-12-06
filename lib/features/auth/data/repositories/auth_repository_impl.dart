@@ -10,6 +10,7 @@ import '../../../../core/storage/pin_storage.dart';
 import '../../../../core/storage/secure_token_storage.dart';
 import '../../../../core/time/monotonic_clock.dart';
 import '../../domain/entities/member.dart';
+import '../../domain/entities/permission.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/entities/support_contact.dart';
 import '../../domain/entities/user.dart';
@@ -318,6 +319,7 @@ class AuthRepositoryImpl implements AuthRepository {
     role: dto.role,
     credentialVersion: dto.credentialVersion,
     pinSet: dto.pinSet,
+    permissions: AppPermission.fromKeys(dto.permissions),
   );
 
   /// L'exception du projet : déjà convertie par un intercepteur, sinon

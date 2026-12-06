@@ -162,6 +162,30 @@ class PinTooWeakException extends ApiException {
   final String? reason;
 }
 
+/// 403 PERMISSION_DENIED — le rôle du membre n'accorde pas cette action.
+/// Le rôle a pu changer : le profil est relu ; ni déconnexion ni
+/// renouvellement du jeton.
+class PermissionDeniedException extends ApiException {
+  /// Crée une PermissionDeniedException.
+  PermissionDeniedException({required super.detail})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'PERMISSION_DENIED';
+}
+
+/// 403 OPERATOR_SESSION_REQUIRED — boutique avec des employés actifs et
+/// requête faite avec le jeton de l'appareil seul : PIN redemandé, jamais de
+/// déconnexion.
+class OperatorSessionRequiredException extends ApiException {
+  /// Crée une OperatorSessionRequiredException.
+  OperatorSessionRequiredException({required super.detail})
+    : super(statusCode: 403, code: errorCode);
+
+  /// Code d'erreur renvoyé par l'API.
+  static const errorCode = 'OPERATOR_SESSION_REQUIRED';
+}
+
 /// 409 Conflict — conflit de synchro ou violation de contrainte d'unicité.
 /// Étend ApiException pour conserver le statut HTTP et le code d'erreur.
 class ConflictException extends ApiException {
@@ -267,6 +291,12 @@ NetworkException parseException(DioException e) {
   }
   if (statusCode == 403 && code == PinNotSetException.errorCode) {
     return PinNotSetException(detail: detail);
+  }
+  if (statusCode == 403 && code == PermissionDeniedException.errorCode) {
+    return PermissionDeniedException(detail: detail);
+  }
+  if (statusCode == 403 && code == OperatorSessionRequiredException.errorCode) {
+    return OperatorSessionRequiredException(detail: detail);
   }
   if (statusCode == 422 && code == PinTooWeakException.errorCode) {
     return PinTooWeakException(detail: detail, reason: reason);

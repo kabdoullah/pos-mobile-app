@@ -246,6 +246,9 @@ class Auth extends _$Auth {
       case SessionEndReason.operatorEnded:
         _logger.i('[Auth] Operator session ended, PIN required');
         lock();
+      case SessionEndReason.permissionsChanged:
+        _logger.i('[Auth] Permission denied, reloading member profile');
+        await refreshMember();
     }
   }
 
@@ -569,6 +572,23 @@ class Auth extends _$Auth {
         current.user,
         member: member,
         pinMigrationDue: !member.pinSet,
+      ),
+    );
+  }
+
+  /// Relit le profil du membre (`403 PERMISSION_DENIED` : son rôle a pu
+  /// changer) et met ses permissions à jour. Hors ligne, la dernière liste
+  /// connue reste appliquée.
+  Future<void> refreshMember() async {
+    final member = await _freshMember(ref.read(authRepositoryProvider));
+    if (!ref.mounted) return;
+    final current = state.value;
+    if (member == null || current is! AuthAuthenticated) return;
+    state = AsyncData(
+      AuthAuthenticated(
+        current.user,
+        member: member,
+        pinMigrationDue: current.pinMigrationDue,
       ),
     );
   }

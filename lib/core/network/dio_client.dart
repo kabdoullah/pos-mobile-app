@@ -7,6 +7,7 @@ import '../config.dart';
 import '../device/device_descriptor.dart';
 import 'api_exception.dart';
 import 'auth_interceptor.dart';
+import 'member_access_interceptor.dart';
 import 'refresh_interceptor.dart';
 import 'session_refresher.dart';
 import 'store_suspended_interceptor.dart';
@@ -142,6 +143,7 @@ Dio buildDio({
   dio.interceptors.add(
     StoreSuspendedInterceptor(onStoreSuspended: onStoreSuspended),
   );
+  dio.interceptors.add(MemberAccessInterceptor(onSessionEnded: onSessionEnded));
 
   // Logs de débogage en dev.
   if (kDebugMode) {

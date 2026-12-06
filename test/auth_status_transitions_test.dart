@@ -41,6 +41,8 @@ import 'package:mobile/features/subscription/providers/subscription_di_providers
 
 import 'pin_storage_test.dart' show InMemorySecureStorage;
 import 'sync_store_suspended_test.dart' show suspendedError;
+import 'package:mobile/features/auth/domain/entities/permission.dart';
+import 'package:mobile/features/auth/presentation/providers/permissions_provider.dart';
 
 class _MockRemote extends Mock implements AuthRemoteDataSource {}
 
@@ -202,12 +204,17 @@ class _Device {
   /// Échecs consécutifs comptés par le serveur.
   int pinFailures = 0;
 
+  /// Rôle du membre et ses permissions, changés côté serveur.
+  String role = 'owner';
+  List<String> permissions = const [];
+
   MemberDto get member => MemberDto(
     id: 'm1',
     displayName: 'Awa',
-    role: 'owner',
+    role: role,
     credentialVersion: credentialVersion,
     pinSet: memberPinSet,
+    permissions: permissions,
   );
 
   OperatorTokenDto get operatorToken =>
@@ -1157,6 +1164,46 @@ void main() {
       final status = _status(app);
       expect(status, isA<AuthPinRequired>());
       expect((status! as AuthPinRequired).member?.id, 'm1');
+    });
+
+    test('PERMISSION_DENIED : profil relu, permissions mises à jour, '
+        'session gardée', () async {
+      final (app, device) = await lockedWithMemberPin();
+      await app.read(authProvider.notifier).verifyPin('482915');
+      expect(
+        app.read(permissionsProvider).can(AppPermission.catalogEdit),
+        isTrue,
+      );
+
+      device
+        ..role = 'cashier'
+        ..permissions = const ['catalog.view', 'sales.create'];
+      app
+          .read(authExpiredControllerProvider)
+          .add(SessionEndReason.permissionsChanged);
+      await pumpEventQueue();
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      final permissions = app.read(permissionsProvider);
+      expect(permissions.can(AppPermission.salesCreate), isTrue);
+      expect(permissions.can(AppPermission.catalogEdit), isFalse);
+    });
+
+    test('ancien PIN sans profil connu : toutes les permissions', () async {
+      final device = _Device();
+      await device.seedLegacyPin('2580');
+      final first = await device.launch();
+      await first.read(authProvider.notifier).login(phone, 'secret123');
+      first.dispose();
+      device.offline = true;
+      final app = await device.launch();
+      await app.read(authProvider.notifier).verifyPin('2580');
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(
+        app.read(permissionsProvider).can(AppPermission.storeDelete),
+        isTrue,
+      );
     });
   });
 }

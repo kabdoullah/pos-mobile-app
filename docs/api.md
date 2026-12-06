@@ -114,10 +114,24 @@ POST   /api/v1/auth/reset-password       Confirmer le reset avec token
 ### Membres
 
 ```
-GET    /api/v1/members/me                Membre de cet appareil (pin_set, credential_version)
+GET    /api/v1/members/me                Membre de cet appareil (pin_set, credential_version, permissions)
 POST   /api/v1/members/me/pin/initialize Premier PIN du propriétaire (X-Step-Up-Token ; 422 PIN_TOO_WEAK, 409 PIN_ALREADY_SET)
 PUT    /api/v1/members/me/pin            Changer son PIN (PIN actuel, ou X-Step-Up-Token si oublié/bloqué)
 ```
+
+**Permissions (phase 5)** : chaque route métier exige une permission accordée
+par le rôle (`owner`, `manager`, `cashier`). `member.permissions` (liste de
+clés : `catalog.edit`, `sales.view_all`…) arrive avec `/members/me` et avec
+chaque session d'opérateur ouverte. L'app n'a aucune matrice rôle →
+permissions : elle masque ce que la liste n'accorde pas (`permissionsProvider`,
+`RequirePermission`, `permissionRedirect`). Le propriétaire et un ancien jeton
+sans membre ont tout.
+
+- `403 PERMISSION_DENIED` (`details.permission`) : « Vous n'avez pas accès à
+  cette action. » ; le profil est relu, ni déconnexion ni refresh.
+- `403 OPERATOR_SESSION_REQUIRED` (boutique avec employés, jeton d'appareil
+  seul) : PIN redemandé, jamais de déconnexion ; ignoré pour `/sync/*` (les
+  éléments restent en file).
 
 ### Appareils (propriétaire)
 

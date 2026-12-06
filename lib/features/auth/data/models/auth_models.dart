@@ -79,6 +79,8 @@ sealed class MemberDto with _$MemberDto {
     required String role,
     @JsonKey(name: 'credential_version') required int credentialVersion,
     @JsonKey(name: 'pin_set') required bool pinSet,
+    // Absente du cache d'une 8.2 : vide (le propriétaire a tout de toute façon).
+    @Default(<String>[]) List<String> permissions,
   }) = _MemberDto;
 
   factory MemberDto.fromJson(Map<String, dynamic> json) =>

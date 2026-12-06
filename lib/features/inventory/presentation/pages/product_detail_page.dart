@@ -20,6 +20,8 @@ import '../widgets/stock_adjustment_sheet.dart';
 import '../widgets/stock_movement_tile.dart';
 import '../../../catalog/presentation/widgets/product_thumbnail.dart';
 import '../../../catalog/presentation/widgets/stock_status_badge.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Nombre de mouvements affichés en aperçu sur la fiche produit.
 const _movementPreviewCount = 3;
@@ -87,6 +89,9 @@ class _ProductDetail extends ConsumerWidget {
         .firstOrNull
         ?.name;
     final editRoute = Routes.productEdit.replaceFirst(':id', product.id);
+    final permissions = ref.watch(permissionsProvider);
+    final canEdit = permissions.can(AppPermission.catalogEdit);
+    final canAdjust = permissions.can(AppPermission.stockAdjust);
     final margin = product.unitMargin;
     final purchase = product.purchasePrice;
     final minStock = product.minStock;
@@ -96,11 +101,13 @@ class _ProductDetail extends ConsumerWidget {
         leading: const BackButton(),
         title: const Text('Produit'),
         actions: [
-          TextButton(
-            onPressed: () => context.push(editRoute),
-            child: const Text('Modifier'),
-          ),
-          const SizedBox(width: AppSpacing.xs),
+          if (canEdit) ...[
+            TextButton(
+              onPressed: () => context.push(editRoute),
+              child: const Text('Modifier'),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+          ],
         ],
       ),
       body: Column(
@@ -230,7 +237,7 @@ class _ProductDetail extends ConsumerWidget {
               ],
             ),
           ),
-          if (isTracked)
+          if (isTracked && canAdjust)
             DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.surface,
