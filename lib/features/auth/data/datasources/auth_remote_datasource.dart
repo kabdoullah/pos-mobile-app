@@ -60,6 +60,37 @@ abstract class AuthRemoteDataSource {
   @PUT('/api/v1/users/me/email')
   Future<UserMeDto> updateEmail(@Body() UpdateEmailRequestDto request);
 
+  /// Membre de cet appareil (le propriétaire en phase 4).
+  /// Endpoint : GET /api/v1/members/me
+  @GET('/api/v1/members/me')
+  Future<MemberDto> getMyMember();
+
+  /// Ouvre une session d'opérateur par PIN.
+  /// Endpoint : POST /api/v1/auth/operator (403 PIN_INVALID, 429
+  /// PIN_LOCKED, 403 PIN_BLOCKED, 403 PIN_NOT_SET)
+  @POST('/api/v1/auth/operator')
+  Future<OperatorTokenDto> openOperatorSession(
+    @Body() OperatorLoginRequestDto request,
+  );
+
+  /// Premier PIN du propriétaire (step-up requis).
+  /// Endpoint : POST /api/v1/members/me/pin/initialize (422 PIN_TOO_WEAK,
+  /// 409 PIN_ALREADY_SET)
+  @POST('/api/v1/members/me/pin/initialize')
+  Future<OperatorTokenDto> initializePin(
+    @Body() PinInitializeRequestDto request,
+    @Header('X-Step-Up-Token') String stepUpToken,
+  );
+
+  /// Change le PIN ; sans PIN actuel, le step-up est requis (oublié,
+  /// bloqué).
+  /// Endpoint : PUT /api/v1/members/me/pin (422 PIN_TOO_WEAK)
+  @PUT('/api/v1/members/me/pin')
+  Future<OperatorTokenDto> changePin(
+    @Body() PinChangeRequestDto request,
+    @Header('X-Step-Up-Token') String stepUpToken,
+  );
+
   /// Supprime définitivement le compte et toutes les données de la boutique.
   /// Endpoint : DELETE /api/v1/users/me (403 si le mot de passe est faux)
   @DELETE('/api/v1/users/me')

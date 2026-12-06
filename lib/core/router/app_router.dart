@@ -209,6 +209,9 @@ String? authRedirect(AsyncValue<AuthStatus> auth, String? location) {
       AuthStoreSetupRequired() => Routes.storeSetup,
       AuthPinSetupRequired() => Routes.pinSetup,
       AuthPinRequired() => Routes.pinLogin,
+      // Ancien PIN à 4 chiffres, en ligne : choix du PIN à 6 chiffres
+      // proposé (« Plus tard » possible), sur l'écran de création du PIN.
+      AuthAuthenticated(pinMigrationDue: true) => Routes.pinSetup,
       AuthAuthenticated() =>
         _authRoutes.contains(location) ? Routes.home : null,
       AuthStoreSuspended() => Routes.storeSuspended,

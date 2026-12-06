@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mobile/features/auth/data/datasources/member_pin_verifier_storage.dart';
+import 'package:mobile/core/time/monotonic_clock.dart';
 import 'package:mobile/core/device/device_descriptor.dart';
 import 'package:mobile/core/network/session_refresher.dart';
 
@@ -45,7 +47,7 @@ const _password = 'secret123';
 /// Access token minimal : seul le claim `sub` est lu côté app.
 String _jwt(String userId) {
   final payload = base64Url
-      .encode(utf8.encode(jsonEncode({'sub': userId})))
+      .encode(utf8.encode(jsonEncode({'sub': userId, 'store_id': 'store-1'})))
       .replaceAll('=', '');
   return 'header.$payload.signature';
 }
@@ -59,7 +61,7 @@ DioException _http(int status, String detail) => DioException(
   ),
 );
 
-/// Appareil connecté (inscription → boutique → PIN) avec un compte `u1`.
+/// Appareil connecté (connexion → ancien PIN) avec un compte `u1`.
 class _Device {
   _Device() {
     when(() => remote.register(any())).thenAnswer(
@@ -100,6 +102,8 @@ class _Device {
             tokenStorage: tokens,
             pinStorage: pins,
             sessionRefresher: _refresher(),
+            verifiers: MemberPinVerifierStorage(secureStorage: storage),
+            monotonicClock: monotonic,
             deviceDescriptor: () async => _descriptor,
           ),
         ),
@@ -120,9 +124,10 @@ class _Device {
   Future<ProviderContainer> signedIn() async {
     final app = await launch();
     final auth = app.read(authProvider.notifier);
-    await auth.register(_phone, _password, email: 'awa@example.com');
-    await auth.proceedToPinSetup();
-    await auth.setupPin('2580');
+    // Ancien PIN local : déverrouillage sans serveur des membres.
+    await pins.savePinHash('2580');
+    await auth.login(_phone, _password);
+    await auth.verifyPin('2580');
     expect(app.read(authProvider).value, isA<AuthAuthenticated>());
     return app;
   }
@@ -219,3 +224,15 @@ const _descriptor = DeviceDescriptor(
   platform: 'android',
   appBuild: 16,
 );
+
+/// Horloge monotone pilotée par le test.
+class FakeMonotonicClock implements MonotonicClock {
+  /// Valeur renvoyée.
+  Duration now = const Duration(hours: 1);
+
+  @override
+  Future<Duration> elapsed() async => now;
+}
+
+/// Horloge monotone partagée par les dépôts de ce fichier.
+final monotonic = FakeMonotonicClock();

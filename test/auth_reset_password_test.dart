@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mobile/features/auth/data/datasources/member_pin_verifier_storage.dart';
+import 'package:mobile/core/time/monotonic_clock.dart';
+import 'pin_storage_test.dart' show InMemorySecureStorage;
 import 'package:mobile/core/device/device_descriptor.dart';
 import 'package:mobile/core/network/session_refresher.dart';
 
@@ -118,6 +121,10 @@ void main() {
         tokenStorage: _MockTokenStorage(),
         pinStorage: _MockPinStorage(),
         sessionRefresher: _refresher(),
+        verifiers: MemberPinVerifierStorage(
+          secureStorage: InMemorySecureStorage(),
+        ),
+        monotonicClock: monotonic,
         deviceDescriptor: () async => _descriptor,
       );
     });
@@ -191,6 +198,10 @@ void main() {
         tokenStorage: _MockTokenStorage(),
         pinStorage: _MockPinStorage(),
         sessionRefresher: _refresher(),
+        verifiers: MemberPinVerifierStorage(
+          secureStorage: InMemorySecureStorage(),
+        ),
+        monotonicClock: monotonic,
         deviceDescriptor: () async => _descriptor,
       );
     });
@@ -375,3 +386,15 @@ const _descriptor = DeviceDescriptor(
   platform: 'android',
   appBuild: 16,
 );
+
+/// Horloge monotone pilotée par le test.
+class FakeMonotonicClock implements MonotonicClock {
+  /// Valeur renvoyée.
+  Duration now = const Duration(hours: 1);
+
+  @override
+  Future<Duration> elapsed() async => now;
+}
+
+/// Horloge monotone partagée par les dépôts de ce fichier.
+final monotonic = FakeMonotonicClock();

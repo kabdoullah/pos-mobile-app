@@ -1,9 +1,22 @@
 /// Abstraction de la persistance sécurisée de la session : jetons JWT et,
 /// pour un appareil enregistré, son secret de renouvellement (ADR-0019 du
-/// backend, phase 3).
+/// backend, phase 3) et le jeton de la session d'opérateur (ADR-0020,
+/// phase 4).
 abstract interface class TokenStorage {
-  /// Récupère l'access token depuis le secure storage, ou null s'il est absent.
+  /// Jeton à présenter au serveur : celui de l'opérateur pendant sa session,
+  /// sinon celui de l'appareil. Null sans session.
   Future<String?> getAccessToken();
+
+  /// Jeton de la session d'opérateur en cours (même expiré), ou null.
+  Future<String?> getOperatorToken();
+
+  /// Enregistre le jeton d'opérateur (PIN vérifié par le serveur, ou
+  /// renouvelé avec le jeton d'appareil).
+  Future<void> saveOperatorToken(String token);
+
+  /// Oublie le jeton d'opérateur (fin de session : 12 h, PIN changé,
+  /// membre désactivé). Le jeton d'appareil reste.
+  Future<void> clearOperatorToken();
 
   /// Récupère l'ancien refresh token (session non enregistrée comme appareil),
   /// ou null s'il est absent.
@@ -28,8 +41,8 @@ abstract interface class TokenStorage {
     required String deviceRefresh,
   });
 
-  /// Efface tous les jetons et le secret de l'appareil (déconnexion,
-  /// appareil révoqué).
+  /// Efface tous les jetons, celui de l'opérateur compris, et le secret de
+  /// l'appareil (déconnexion, appareil révoqué).
   Future<void> clearTokens();
 
   /// Récupère l'id de la boutique active, ou null s'il n'est pas défini.

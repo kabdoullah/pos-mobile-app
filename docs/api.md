@@ -106,8 +106,17 @@ POST   /api/v1/auth/login                Obtenir un JWT (phone_number + password
 POST   /api/v1/auth/refresh              Renouveler une session historique (avant l'enregistrement de l'appareil)
 POST   /api/v1/auth/device/refresh       Renouveler la session d'un appareil enregistré (secret rotatif)
 POST   /api/v1/auth/step-up              Mot de passe revérifié → jeton X-Step-Up-Token de 5 min
+POST   /api/v1/auth/operator             PIN d'un membre → jeton d'opérateur (12 h ; 403 PIN_INVALID, 429 PIN_LOCKED, 403 PIN_BLOCKED, 403 PIN_NOT_SET)
 POST   /api/v1/auth/forgot-password      Demander un email de reset (comptes avec email uniquement)
 POST   /api/v1/auth/reset-password       Confirmer le reset avec token
+```
+
+### Membres
+
+```
+GET    /api/v1/members/me                Membre de cet appareil (pin_set, credential_version)
+POST   /api/v1/members/me/pin/initialize Premier PIN du propriétaire (X-Step-Up-Token ; 422 PIN_TOO_WEAK, 409 PIN_ALREADY_SET)
+PUT    /api/v1/members/me/pin            Changer son PIN (PIN actuel, ou X-Step-Up-Token si oublié/bloqué)
 ```
 
 ### Appareils (propriétaire)
@@ -119,7 +128,7 @@ POST   /api/v1/devices/me/unenroll       Retirer cet appareil (file vide ; 409 C
 POST   /api/v1/devices/enroll            Transition d'une session historique (ancien refresh token + device)
 ```
 
-Identifiant : numéro de téléphone au format E.164 (ADR-0006). L'email ne sert qu'à la récupération du compte ; sans email, la récupération passe par le support. Le PIN reste local à l'appareil et n'est jamais envoyé à l'API.
+Identifiant : numéro de téléphone au format E.164 (ADR-0006). L'email ne sert qu'à la récupération du compte ; sans email, la récupération passe par le support. Le PIN à 6 chiffres d'un membre est vérifié par le serveur en ligne, et hors ligne par un vérificateur local (ADR-0012) ; `401 OPERATOR_SESSION_EXPIRED` ne déclenche aucun renouvellement.
 
 ### Profil
 

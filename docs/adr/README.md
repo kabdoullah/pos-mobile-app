@@ -28,6 +28,7 @@ Pourquoi écrire des ADRs :
 | [0009](0009-prix-achat-remises-marge.md) | Prix d'achat, réductions et marge, instantané dans les ventes | Accepté | 2026-09-27 |
 | [0010](0010-retours-clients.md) | Retours clients, remboursement manuel et validation serveur | Accepté | 2026-10-17 |
 | [0011](0011-suppression-de-compte.md) | Suppression de compte depuis l'app et purge de la boutique | Accepté | 2026-10-17 |
+| [0012](0012-pin-des-membres.md) | PIN à 6 chiffres par membre et sessions d'opérateur | Accepté | 2026-12-06 |
 
 ## Comment écrire un nouvel ADR
 

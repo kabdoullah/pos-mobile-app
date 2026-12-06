@@ -49,7 +49,7 @@ final class CurrentSubscriptionProvider
 }
 
 String _$currentSubscriptionHash() =>
-    r'7d9b281ca5524e3d1e5a2483967c07acc186edad';
+    r'9a322063140694d91a307b041614628c2806024f';
 
 /// Abonnement de la boutique : le dernier état mémorisé tout de suite (hors
 /// connexion compris), puis celui du serveur.

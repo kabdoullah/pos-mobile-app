@@ -71,6 +71,67 @@ Map<String, dynamic> _$TokenResponseDtoToJson(_TokenResponseDto instance) =>
       'device_refresh': instance.deviceRefresh,
     };
 
+_MemberDto _$MemberDtoFromJson(Map<String, dynamic> json) => _MemberDto(
+  id: json['id'] as String,
+  displayName: json['display_name'] as String,
+  role: json['role'] as String,
+  credentialVersion: (json['credential_version'] as num).toInt(),
+  pinSet: json['pin_set'] as bool,
+);
+
+Map<String, dynamic> _$MemberDtoToJson(_MemberDto instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'display_name': instance.displayName,
+      'role': instance.role,
+      'credential_version': instance.credentialVersion,
+      'pin_set': instance.pinSet,
+    };
+
+_OperatorTokenDto _$OperatorTokenDtoFromJson(Map<String, dynamic> json) =>
+    _OperatorTokenDto(
+      accessToken: json['access_token'] as String,
+      member: MemberDto.fromJson(json['member'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$OperatorTokenDtoToJson(_OperatorTokenDto instance) =>
+    <String, dynamic>{
+      'access_token': instance.accessToken,
+      'member': instance.member,
+    };
+
+_OperatorLoginRequestDto _$OperatorLoginRequestDtoFromJson(
+  Map<String, dynamic> json,
+) => _OperatorLoginRequestDto(
+  memberId: json['member_id'] as String,
+  pin: json['pin'] as String,
+);
+
+Map<String, dynamic> _$OperatorLoginRequestDtoToJson(
+  _OperatorLoginRequestDto instance,
+) => <String, dynamic>{'member_id': instance.memberId, 'pin': instance.pin};
+
+_PinInitializeRequestDto _$PinInitializeRequestDtoFromJson(
+  Map<String, dynamic> json,
+) => _PinInitializeRequestDto(pin: json['pin'] as String);
+
+Map<String, dynamic> _$PinInitializeRequestDtoToJson(
+  _PinInitializeRequestDto instance,
+) => <String, dynamic>{'pin': instance.pin};
+
+_PinChangeRequestDto _$PinChangeRequestDtoFromJson(Map<String, dynamic> json) =>
+    _PinChangeRequestDto(
+      newPin: json['new_pin'] as String,
+      currentPin: json['current_pin'] as String?,
+    );
+
+Map<String, dynamic> _$PinChangeRequestDtoToJson(
+  _PinChangeRequestDto instance,
+) => <String, dynamic>{
+  'new_pin': instance.newPin,
+  'current_pin': ?instance.currentPin,
+};
+
 _ForgotPasswordRequestDto _$ForgotPasswordRequestDtoFromJson(
   Map<String, dynamic> json,
 ) => _ForgotPasswordRequestDto(email: json['email'] as String);

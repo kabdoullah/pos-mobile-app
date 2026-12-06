@@ -1,3 +1,4 @@
+import '../entities/member.dart';
 import '../entities/support_contact.dart';
 import '../entities/user.dart';
 
@@ -22,10 +23,6 @@ abstract class AuthRepository {
   /// Définit le PIN local après la première connexion.
   Future<void> setupPin(String pin);
 
-  /// Oublie le PIN de cet appareil (« Code PIN oublié »), sans toucher aux
-  /// tokens : l'utilisateur en choisit aussitôt un nouveau.
-  Future<void> forgetPin();
-
   /// Efface jetons et secret de l'appareil (appareil révoqué), sans toucher
   /// au PIN, à la base locale ni à la file de synchronisation.
   Future<void> endSession();
@@ -38,6 +35,39 @@ abstract class AuthRepository {
 
   /// Fin du blocage du PIN en cours, ou null si le PIN n'est pas bloqué.
   Future<DateTime?> pinLockedUntil();
+
+  /// Membre de cet appareil connu localement (dernier `GET /members/me`),
+  /// ou null.
+  Future<Member?> cachedMember();
+
+  /// Relit le membre de cet appareil sur le serveur et le met en cache.
+  ///
+  /// Lève `ConnectionException` hors ligne.
+  Future<Member> fetchMember();
+
+  /// Ouvre une session d'opérateur avec le PIN à 6 chiffres de [member].
+  ///
+  /// En ligne, le serveur vérifie le PIN et donne un jeton d'opérateur ; le
+  /// vérificateur local est recalculé. Hors ligne, le vérificateur local et
+  /// son barème décident (la session est locale : pas de jeton d'opérateur).
+  /// Retourne le membre à jour. Lève un `PinFailure` : `WrongPin`,
+  /// `PinLocked`, `PinBlocked`, `PinNeedsNetwork` ; `PinNotSetException` si
+  /// le serveur n'a pas de PIN pour ce membre.
+  Future<Member> openOperatorSession(Member member, String pin);
+
+  /// Nouveau PIN à 6 chiffres du propriétaire, autorisé par [stepUpToken]
+  /// (mot de passe revérifié) : premier PIN (migration de l'ancien PIN à 4
+  /// chiffres) ou remplacement d'un PIN oublié ou bloqué. Ouvre la session
+  /// d'opérateur, crée le vérificateur local et efface l'ancien PIN.
+  ///
+  /// Lève `PinTooWeak`, `StepUpRequiredException` (jeton expiré),
+  /// `ConflictException` `PIN_ALREADY_SET` (PIN déjà choisi ailleurs) ou
+  /// `ConnectionException`.
+  Future<Member> setNewPin(String pin, {required String stepUpToken});
+
+  /// Oublie le jeton d'opérateur (fin de session locale) : les requêtes
+  /// repartent avec le jeton de l'appareil.
+  Future<void> endOperatorSession();
 
   /// Demande un email de réinitialisation de mot de passe.
   Future<void> sendPasswordReset(String email);
@@ -69,7 +99,8 @@ abstract class AuthRepository {
   /// Récupère l'utilisateur courant si authentifié.
   Future<User?> getCurrentUser();
 
-  /// True si un PIN est défini sur cet appareil.
+  /// True si l'ancien PIN local à 4 chiffres est défini sur cet appareil
+  /// (accepté tant que le propriétaire n'a pas de PIN serveur).
   Future<bool> hasPinSetup();
 
   /// True si le compte connecté s'est inscrit sur cet appareil sans avoir

@@ -17,6 +17,7 @@ import 'token_storage.dart';
 SessionRefresher buildSessionRefresher({
   required TokenStorage tokenStorage,
   required Future<DeviceDescriptor> Function() deviceDescriptor,
+  void Function()? onOperatorSessionEnded,
 }) {
   final refreshDio = Dio(
     BaseOptions(
@@ -69,9 +70,22 @@ SessionRefresher buildSessionRefresher({
 
   return SessionRefresher(
     tokenStorage: tokenStorage,
-    refreshDevice: (secret) async => deviceSessionOf(
-      await post('/api/v1/auth/device/refresh', {'device_refresh': secret}),
-    ),
+    onOperatorSessionEnded: onOperatorSessionEnded,
+    refreshDevice: (secret, operatorToken) async {
+      final data = await post('/api/v1/auth/device/refresh', {
+        'device_refresh': secret,
+        'operator_token': ?operatorToken,
+      });
+      final operator = data['operator'];
+      return (
+        device: deviceSessionOf(data),
+        operatorToken: operator is Map<String, dynamic>
+            ? operator['access_token'] as String?
+            : null,
+        operatorSessionEndReason:
+            data['operator_session_end_reason'] as String?,
+      );
+    },
     refreshLegacy: (refreshToken) async {
       final data = await post('/api/v1/auth/refresh', {
         'refresh_token': refreshToken,

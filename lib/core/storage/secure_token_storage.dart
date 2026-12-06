@@ -21,6 +21,9 @@ abstract class _TokenStorageKeys {
   /// Identifiant serveur de l'enregistrement de l'appareil.
   static const String deviceId = 'device_id';
 
+  /// Jeton de la session d'opérateur (ADR-0020 du backend).
+  static const String operatorToken = 'operator_token';
+
   /// ID utilisateur extrait du payload JWT.
   static const String userId = 'user_id';
 
@@ -88,8 +91,21 @@ class SecureTokenStorage implements TokenStorage {
   }
 
   @override
-  Future<String?> getAccessToken() =>
-      _storage.read(key: _TokenStorageKeys.accessToken);
+  Future<String?> getAccessToken() async =>
+      await getOperatorToken() ??
+      await _storage.read(key: _TokenStorageKeys.accessToken);
+
+  @override
+  Future<String?> getOperatorToken() =>
+      _storage.read(key: _TokenStorageKeys.operatorToken);
+
+  @override
+  Future<void> saveOperatorToken(String token) =>
+      _storage.write(key: _TokenStorageKeys.operatorToken, value: token);
+
+  @override
+  Future<void> clearOperatorToken() =>
+      _storage.delete(key: _TokenStorageKeys.operatorToken);
 
   @override
   Future<String?> getRefreshToken() =>
@@ -152,6 +168,7 @@ class SecureTokenStorage implements TokenStorage {
     _storage.delete(key: _TokenStorageKeys.refreshToken),
     _storage.delete(key: _TokenStorageKeys.deviceRefresh),
     _storage.delete(key: _TokenStorageKeys.deviceId),
+    _storage.delete(key: _TokenStorageKeys.operatorToken),
     _storage.delete(key: _TokenStorageKeys.userId),
     _storage.delete(key: _TokenStorageKeys.storeId),
     _storage.delete(key: _TokenStorageKeys.phoneNumber),

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/config.dart';
+import '../../../../core/time/monotonic_clock.dart';
 import 'auth_providers.dart';
 
 part 'session_lock_provider.g.dart';
@@ -17,29 +18,78 @@ part 'session_lock_provider.g.dart';
 /// `PosMobileApp`). Le temps passé en arrière-plan compte : au retour, l'écart
 /// à la dernière activité est comparé à l'horloge, les timers n'étant pas
 /// fiables quand l'app est suspendue.
+///
+/// Met aussi fin à la session d'opérateur 12 h après le déverrouillage
+/// ([Auth.endOperatorSession]), mesuré avec l'horloge monotone (veille
+/// comprise, insensible à l'heure du téléphone) : vérifié au retour au
+/// premier plan et par une minuterie.
 @Riverpod(keepAlive: true)
 class SessionLock extends _$SessionLock with WidgetsBindingObserver {
   static const _timeout = Duration(minutes: AppConfig.sessionLockMinutes);
 
+  /// Durée maximale d'une session d'opérateur (ADR-0020 du backend).
+  static const operatorSessionLimit = Duration(hours: 12);
+
   DateTime _lastActivity = clock.now();
   Timer? _timer;
+
+  /// Horloge monotone au déverrouillage, ou null hors session.
+  Duration? _sessionStart;
+  Timer? _sessionTimer;
 
   @override
   void build() {
     WidgetsBinding.instance.addObserver(this);
-    ref.listen<AsyncValue<AuthStatus>>(authProvider, (_, next) {
+    ref.listen<AsyncValue<AuthStatus>>(authProvider, (previous, next) {
       if (next.value is AuthAuthenticated) {
         // Déjà armé (ex. AsyncLoading qui conserve la valeur) : on garde
         // l'échéance en cours.
         if (_timer == null) recordActivity();
+        if (_sessionTimer == null) _startOperatorSession();
       } else {
         _cancel();
+        _endOperatorSessionWatch();
       }
     }, fireImmediately: true);
     ref.onDispose(() {
       WidgetsBinding.instance.removeObserver(this);
       _cancel();
+      _endOperatorSessionWatch();
     });
+  }
+
+  MonotonicClock get _monotonic => ref.read(monotonicClockProvider);
+
+  void _startOperatorSession() {
+    _sessionTimer = Timer(
+      operatorSessionLimit,
+      () => unawaited(_checkOperatorSession()),
+    );
+    unawaited(
+      _monotonic.elapsed().then((now) {
+        // Session terminée pendant la lecture : rien à mémoriser.
+        if (_sessionTimer != null) _sessionStart = now;
+      }),
+    );
+  }
+
+  void _endOperatorSessionWatch() {
+    _sessionStart = null;
+    _sessionTimer?.cancel();
+    _sessionTimer = null;
+  }
+
+  /// Plus de 12 h depuis le déverrouillage : fin de la session. Une horloge
+  /// monotone plus petite que le départ signale un redémarrage : la limite
+  /// est alors atteinte par prudence.
+  Future<void> _checkOperatorSession() async {
+    final start = _sessionStart;
+    if (start == null || !_isAuthenticated) return;
+    final now = await _monotonic.elapsed();
+    if (now < start || now - start >= operatorSessionLimit) {
+      _endOperatorSessionWatch();
+      await ref.read(authProvider.notifier).endOperatorSession();
+    }
   }
 
   bool get _isAuthenticated =>
@@ -56,6 +106,7 @@ class SessionLock extends _$SessionLock with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !_isAuthenticated) return;
+    unawaited(_checkOperatorSession());
     final remaining = _timeout - clock.now().difference(_lastActivity);
     if (remaining <= Duration.zero) {
       _lock();

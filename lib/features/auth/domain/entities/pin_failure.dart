@@ -1,7 +1,10 @@
-/// Échec de la vérification du PIN, levé par `AuthRepository.verifyPin`.
+import '../usecases/pin_policy.dart';
+
+/// Échec de la saisie ou du choix d'un PIN.
 ///
-/// Typé (et non un simple message) pour que l'écran PIN affiche le nombre exact
-/// de tentatives restantes et un compte à rebours pendant le blocage.
+/// Typé (et non un simple message) pour que l'écran PIN affiche les
+/// tentatives restantes, un compte à rebours pendant l'attente, ou le motif
+/// du refus d'un nouveau PIN.
 sealed class PinFailure implements Exception {
   /// Constructeur.
   const PinFailure();
@@ -10,10 +13,14 @@ sealed class PinFailure implements Exception {
 /// PIN erroné, le blocage n'est pas encore atteint.
 class WrongPin extends PinFailure {
   /// Crée un échec « PIN erroné ».
-  const WrongPin({required this.remainingAttempts});
+  const WrongPin({this.remainingAttempts, this.retryAfter});
 
-  /// Tentatives restantes avant le blocage (au moins 1).
-  final int remainingAttempts;
+  /// Ancien PIN à 4 chiffres : tentatives restantes avant le blocage (au
+  /// moins 1). Null pour un PIN de membre (barème sans compteur affiché).
+  final int? remainingAttempts;
+
+  /// Attente imposée à partir de cet échec (5e échec et suivants), ou null.
+  final Duration? retryAfter;
 
   @override
   String toString() => 'PIN incorrect.';
@@ -29,4 +36,43 @@ class PinLocked extends PinFailure {
 
   @override
   String toString() => 'PIN temporairement bloqué.';
+}
+
+/// 10 échecs : le PIN doit être remplacé (propriétaire : mot de passe puis
+/// nouveau PIN, « Code PIN oublié »).
+class PinBlocked extends PinFailure {
+  /// Crée un échec « PIN bloqué ».
+  const PinBlocked();
+
+  @override
+  String toString() => 'Code bloqué après trop d’essais.';
+}
+
+/// Hors ligne sans vérificateur local à jour pour ce membre.
+class PinNeedsNetwork extends PinFailure {
+  /// Crée un échec « connexion requise ».
+  const PinNeedsNetwork();
+
+  @override
+  String toString() => 'Connexion internet requise pour ce profil.';
+}
+
+/// Nouveau PIN refusé car trop prévisible.
+class PinTooWeak extends PinFailure {
+  /// Crée un refus, avec le motif s'il est connu.
+  const PinTooWeak(this.weakness);
+
+  /// Motif (même valeur que `details.reason` du serveur), ou null.
+  final PinWeakness? weakness;
+
+  @override
+  String toString() => switch (weakness) {
+    PinWeakness.repeated => 'Un seul chiffre répété : choisissez-en un autre.',
+    PinWeakness.sequence => 'Une suite (123456…) : choisissez-en un autre.',
+    PinWeakness.pattern => 'Un motif répété : choisissez-en un autre.',
+    PinWeakness.common => 'Ce code est trop courant : choisissez-en un autre.',
+    PinWeakness.predictableDate =>
+      'Une date récente ou symbolique : choisissez-en un autre.',
+    null => 'Code trop simple : choisissez-en un autre.',
+  };
 }

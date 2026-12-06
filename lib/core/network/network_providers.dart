@@ -59,9 +59,13 @@ StoreSuspensionStorage storeSuspensionStorage(Ref ref) {
 /// refresh token, transition vers l'enregistrement de l'appareil).
 @Riverpod(keepAlive: true)
 SessionRefresher sessionRefresher(Ref ref) {
+  // ignore: close_sinks
+  final controller = ref.watch(authExpiredControllerProvider);
   return buildSessionRefresher(
     tokenStorage: ref.watch(tokenStorageProvider),
     deviceDescriptor: loadDeviceDescriptor,
+    onOperatorSessionEnded: () =>
+        controller.add(SessionEndReason.operatorEnded),
   );
 }
 

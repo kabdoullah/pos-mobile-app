@@ -77,6 +77,15 @@ void main() {
       expect(authRedirect(_data(status), Routes.home), isNull);
       expect(authRedirect(_data(status), Routes.newSale), isNull);
     });
+
+    test('ancien PIN à migrer : écran du nouveau PIN, puis accueil après '
+        '« Plus tard »', () {
+      const due = AuthAuthenticated(_user, pinMigrationDue: true);
+      expect(authRedirect(_data(due), Routes.home), Routes.pinSetup);
+      expect(authRedirect(_data(due), Routes.pinLogin), Routes.pinSetup);
+      expect(authRedirect(_data(due), Routes.pinSetup), isNull);
+      expect(authRedirect(_data(status), Routes.pinSetup), Routes.home);
+    });
   });
 
   group('erreur d\'une action', () {

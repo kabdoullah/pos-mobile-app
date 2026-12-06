@@ -14,12 +14,17 @@ enum SessionEndReason {
   /// Appareil retiré de la boutique (`401 DEVICE_REVOKED`) : jetons et
   /// secret effacés, base locale et file de synchronisation conservées.
   deviceRevoked,
+
+  /// Fin de la session d'opérateur (12 h, PIN changé, membre désactivé) :
+  /// jeton d'opérateur oublié, session de l'appareil gardée, PIN redemandé.
+  operatorEnded,
 }
 
 /// Gère les réponses 401 : renouvelle la session (via [SessionRefresher],
 /// un seul renouvellement à la fois) puis rejoue la requête.
 ///
-/// `401 DEVICE_REVOKED` ne déclenche aucun renouvellement. Sans réponse du
+/// `401 DEVICE_REVOKED` et `401 OPERATOR_SESSION_EXPIRED` ne déclenchent
+/// aucun renouvellement. Sans réponse du
 /// serveur pendant le renouvellement, la session est gardée : l'erreur est
 /// transmise sans déconnecter.
 class RefreshInterceptor extends Interceptor {
@@ -56,10 +61,18 @@ class RefreshInterceptor extends Interceptor {
       return;
     }
 
-    if (parseException(err) is DeviceRevokedException) {
-      onSessionEnded(SessionEndReason.deviceRevoked);
-      handler.next(err);
-      return;
+    switch (parseException(err)) {
+      case DeviceRevokedException():
+        onSessionEnded(SessionEndReason.deviceRevoked);
+        handler.next(err);
+        return;
+      // Aucun renouvellement : la session d'opérateur est terminée.
+      case OperatorSessionExpiredException():
+        await refresher.endOperatorSession();
+        handler.next(err);
+        return;
+      default:
+        break;
     }
 
     // Endpoints publics, ou requête déjà rejouée après un rafraîchissement

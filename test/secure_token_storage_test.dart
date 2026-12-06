@@ -110,12 +110,27 @@ void main() {
     test('getAccessToken returns stored token', () async {
       const token = 'access_token_test';
       when(
+        () => mockStorage.read(key: 'operator_token'),
+      ).thenAnswer((_) async => null);
+      when(
         () => mockStorage.read(key: 'access_token'),
       ).thenAnswer((_) async => token);
 
       final result = await tokenStorage.getAccessToken();
 
       expect(result, token);
+    });
+
+    test('getAccessToken : le jeton d’opérateur passe avant celui de '
+        'l’appareil', () async {
+      when(
+        () => mockStorage.read(key: 'operator_token'),
+      ).thenAnswer((_) async => 'operator');
+      when(
+        () => mockStorage.read(key: 'access_token'),
+      ).thenAnswer((_) async => 'device');
+
+      expect(await tokenStorage.getAccessToken(), 'operator');
     });
 
     test('getRefreshToken returns stored token', () async {
