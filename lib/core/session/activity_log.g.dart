@@ -8,24 +8,27 @@ part of 'activity_log.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Journal d'activité de l'appareil.
+/// Journal d'activité de l'appareil. Objet sans état : lu puis utilisé
+/// aussitôt, il survit à la libération du provider.
 
 @ProviderFor(activityLog)
 final activityLogProvider = ActivityLogProvider._();
 
-/// Journal d'activité de l'appareil.
+/// Journal d'activité de l'appareil. Objet sans état : lu puis utilisé
+/// aussitôt, il survit à la libération du provider.
 
 final class ActivityLogProvider
     extends $FunctionalProvider<ActivityLog, ActivityLog, ActivityLog>
     with $Provider<ActivityLog> {
-  /// Journal d'activité de l'appareil.
+  /// Journal d'activité de l'appareil. Objet sans état : lu puis utilisé
+  /// aussitôt, il survit à la libération du provider.
   ActivityLogProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'activityLogProvider',
-        isAutoDispose: false,
+        isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -52,4 +55,4 @@ final class ActivityLogProvider
   }
 }
 
-String _$activityLogHash() => r'381a500ff2f1149a914567b703500fdf34620e96';
+String _$activityLogHash() => r'4cbd3882ae75730275014b447e113dce3a900b2f';

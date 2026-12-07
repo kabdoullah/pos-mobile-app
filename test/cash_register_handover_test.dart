@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/theme.dart';
 import 'package:mobile/core/session/activity_log.dart';
+import 'package:mobile/core/sync/sync_queue_repository.dart';
 import 'package:mobile/database/app_database.dart' hide CashSession, Member;
 import 'package:mobile/features/auth/domain/entities/member.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
@@ -104,7 +105,9 @@ void main() {
     authProvider.overrideWith(_TestAuth.new),
     cashRegisterRepositoryProvider.overrideWithValue(cash),
     membersRepositoryProvider.overrideWithValue(members),
-    activityLogProvider.overrideWithValue(ActivityLog(db)),
+    activityLogProvider.overrideWithValue(
+      ActivityLog(SyncQueueRepository(db: db, deviceId: () async => 'dev-1')),
+    ),
   ];
 
   Future<ProviderContainer> start() async {
@@ -125,10 +128,15 @@ void main() {
     await pumpEventQueue();
   }
 
+  /// `cash_handover_skipped` en file : auteur (sortant) et détail.
   Future<List<Map<String, Object?>>> skipped() async => [
-    for (final event in await db.select(db.activityEvents).get())
-      if (event.type == 'cash_handover_skipped')
-        jsonDecode(event.payload) as Map<String, Object?>,
+    for (final entry in await db.select(db.syncQueue).get())
+      if (jsonDecode(entry.payload) case {
+        'event_type': 'cash_handover_skipped',
+        'author': {'member_id': final String from, 'auth_level': 'device'},
+        'details': final Map<String, Object?> details,
+      })
+        {'from_member_id': from, ...details},
   ];
 
   group('CashHandover', () {
@@ -175,17 +183,23 @@ void main() {
     });
 
     test('passation sautée par le sortant : le suivant n’est pas '
-        'interrogé, le saut est journalisé', () async {
+        'interrogé, le saut est au nom du sortant', () async {
       final c = await start();
-      c.read(cashHandoverProvider.notifier).planSkip('s1');
+      c
+          .read(cashHandoverProvider.notifier)
+          .planSkip('s1', outgoingMemberId: 'm2');
       await unlock(c, _owner);
       expect(c.read(cashHandoverProvider), isNull);
-      expect(await skipped(), hasLength(1));
+      expect(await skipped(), [
+        {'from_member_id': 'm2', 'to_member_id': 'm1', 'cash_session_id': 's1'},
+      ]);
     });
 
     test('le responsable de la caisse revient : rien de journalisé', () async {
       final c = await start();
-      c.read(cashHandoverProvider.notifier).planSkip('s1');
+      c
+          .read(cashHandoverProvider.notifier)
+          .planSkip('s1', outgoingMemberId: 'c1');
       await unlock(c, _cashier);
       expect(await skipped(), isEmpty);
     });

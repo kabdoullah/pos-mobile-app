@@ -430,29 +430,12 @@ class DeviceState extends Table {
   /// grande que l'horloge courante signale un redémarrage du téléphone.
   IntColumn get lastMonotonicMs => integer().nullable()();
 
+  /// Dernier membre à avoir pris la main sur l'appareil : `from_member_id`
+  /// du prochain `operator_switched` (phase 9), null avant le premier.
+  TextColumn get lastOperatorMemberId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {deviceId};
-}
-
-/// Événements d'activité de l'appareil partagé (`operator_switched`,
-/// `cash_handover_skipped`), gardés en attendant la route
-/// `POST /sync/activity` de la phase 9. Hors de [SyncQueue] : ils ne
-/// comptent pas comme opérations en attente et ne bloquent rien.
-class ActivityEvents extends Table {
-  /// UUID v4 généré côté client.
-  TextColumn get id => text()();
-
-  /// Type d'événement (`operator_switched`, `cash_handover_skipped`).
-  TextColumn get type => text()();
-
-  /// Détail JSON (`from_member_id`, `to_member_id`, `cash_session_id`).
-  TextColumn get payload => text()();
-
-  /// Date de l'événement (UTC, horloge du téléphone, informative).
-  DateTimeColumn get createdAt => dateTime()();
-
-  @override
-  Set<Column> get primaryKey => {id};
 }
 
 /// Membres de la boutique (miroir lecture seule du serveur, phase 7a).
@@ -501,7 +484,6 @@ class Members extends Table {
     SyncMetadata,
     DeviceState,
     Members,
-    ActivityEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -513,7 +495,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version courante du schéma drift.
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -640,23 +622,35 @@ class AppDatabase extends _$AppDatabase {
         }
       }
       if (from < 13) {
-        // v12 → v13 (Business 8.6) : durée hors ligne (TD-9) et événements
-        // d'activité. `device_state` créée par l'étape v12 a déjà les
-        // colonnes : on n'ajoute que celles qui manquent.
-        final columns = await _columnsOf(deviceState.actualTableName);
-        for (final column in [
-          deviceState.lastContactWall,
-          deviceState.offlineMonotonicMs,
-          deviceState.lastMonotonicMs,
-        ]) {
-          if (!columns.contains(column.name)) {
-            await m.addColumn(deviceState, column);
-          }
-        }
-        await m.createTable(activityEvents);
+        // v12 → v13 (Business 8.6) : durée hors ligne (TD-9).
+        await _addMissingDeviceStateColumns(m);
+      }
+      if (from < 14) {
+        // v13 → v14 (Business 9.1) : dernier opérateur de l'appareil ; les
+        // événements d'activité passent par la file de synchro. La table
+        // locale de la 8.6 (jamais publiée, événements sans séquence) est
+        // supprimée.
+        await _addMissingDeviceStateColumns(m);
+        await customStatement('DROP TABLE IF EXISTS activity_events');
       }
     },
   );
+
+  /// `device_state` créée par une étape plus récente a déjà les colonnes :
+  /// on n'ajoute que celles qui manquent.
+  Future<void> _addMissingDeviceStateColumns(Migrator m) async {
+    final columns = await _columnsOf(deviceState.actualTableName);
+    for (final column in [
+      deviceState.lastContactWall,
+      deviceState.offlineMonotonicMs,
+      deviceState.lastMonotonicMs,
+      deviceState.lastOperatorMemberId,
+    ]) {
+      if (!columns.contains(column.name)) {
+        await m.addColumn(deviceState, column);
+      }
+    }
+  }
 
   Future<Set<String>> _columnsOf(String table) async {
     final rows = await customSelect('PRAGMA table_info($table)').get();

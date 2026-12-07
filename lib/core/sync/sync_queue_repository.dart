@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:uuid/uuid.dart';
 
 import '../../database/app_database.dart';
 import '../session/operation_author.dart';
@@ -94,20 +96,82 @@ class SyncQueueRepository {
     required Map<String, dynamic> payload,
   }) => _enqueue('cash_session_close', sessionId, payload);
 
+  /// Met en file l'événement d'appareil [eventType] (`POST /sync/activity`,
+  /// phase 9), avec sa séquence et son auteur, comme une opération.
+  /// L'auteur est [authorMemberId] (niveau `device` s'il n'est pas
+  /// l'opérateur courant), sinon l'opérateur courant. Sans auteur ni appareil
+  /// enregistré, rien n'est mis en file (le serveur exige l'auteur) : null.
+  Future<int?> enqueueActivityEvent({
+    required String eventType,
+    Map<String, Object?> details = const {},
+    String? authorMemberId,
+  }) async {
+    final current = _currentOperator?.call();
+    final Operator? author = authorMemberId == null
+        ? current
+        : (
+            memberId: authorMemberId,
+            level: current?.memberId == authorMemberId
+                ? current!.level
+                : AuthLevel.device,
+          );
+    if (author == null || await _deviceId?.call() == null) return null;
+    final id = const Uuid().v4();
+    return _enqueue(activityEventType, id, {
+      'id': id,
+      'event_type': eventType,
+      'occurred_at': clock.now().toUtc().toIso8601String(),
+      if (details.isNotEmpty) 'details': details,
+    }, by: author);
+  }
+
+  /// Membre [memberId] qui prend la main : `operator_switched` mis en file
+  /// s'il n'est pas le dernier opérateur de l'appareil (gardé dans
+  /// [DeviceState], donc aussi après un redémarrage), avec
+  /// `from_member_id` = ce dernier opérateur, absent au premier choix.
+  /// Retourne true si l'événement est en file.
+  Future<bool> enqueueOperatorSwitch(String memberId) async {
+    final deviceId = await _deviceId?.call();
+    if (deviceId == null) return false;
+    return _db.transaction(() async {
+      final row = await (_db.select(
+        _db.deviceState,
+      )..where((d) => d.deviceId.equals(deviceId))).getSingleOrNull();
+      final previous = row?.lastOperatorMemberId;
+      if (previous == memberId) return false;
+      final queued = await enqueueActivityEvent(
+        eventType: 'operator_switched',
+        details: {'from_member_id': ?previous},
+        authorMemberId: memberId,
+      );
+      if (queued == null) return false;
+      // La ligne existe : la séquence vient d'être allouée.
+      await (_db.update(
+        _db.deviceState,
+      )..where((d) => d.deviceId.equals(deviceId))).write(
+        DeviceStateCompanion(lastOperatorMemberId: drift.Value(memberId)),
+      );
+      return true;
+    });
+  }
+
   /// Met une opération attribuable en file. Dans la transaction de
   /// l'appelant : séquence allouée, enveloppe `author` figée dans la charge
-  /// utile, auteur noté sur la ligne locale. Sans opérateur ni appareil
-  /// enregistré (ancien PIN sans profil), l'opération part sans enveloppe :
-  /// le serveur l'accepte tant que la boutique n'a qu'un membre.
+  /// utile, auteur noté sur la ligne locale. L'auteur est [by], sinon
+  /// l'opérateur courant. Sans opérateur ni appareil enregistré (ancien PIN
+  /// sans profil), l'opération part sans enveloppe : le serveur l'accepte
+  /// tant que la boutique n'a qu'un membre.
   Future<int> _enqueue(
     String entityType,
     String entityId,
-    Map<String, dynamic> payload,
-  ) async {
-    final operator = _currentOperator?.call();
+    Map<String, dynamic> payload, {
+    Operator? by,
+  }) async {
+    final operator = by ?? _currentOperator?.call();
     final deviceId = await _deviceId?.call();
     return _db.transaction(() async {
       OperationAuthor? author;
+      final columns = _authorColumns[entityType];
       if (operator != null && deviceId != null) {
         author = OperationAuthor(
           memberId: operator.memberId,
@@ -115,11 +179,13 @@ class SyncQueueRepository {
           deviceSeq: await _sequence.allocate(deviceId),
           authLevel: operator.level,
         );
-        final (table, column) = _authorColumns[entityType]!;
+      }
+      if (author != null && columns != null) {
+        final (table, column) = columns;
         await _db.customUpdate(
           'UPDATE $table SET $column = ? WHERE id = ?',
           variables: [
-            drift.Variable.withString(operator.memberId),
+            drift.Variable.withString(author.memberId),
             drift.Variable.withString(entityId),
           ],
           updates: {
@@ -345,13 +411,18 @@ class SyncQueueRepository {
   }
 
   /// Récupère toutes les entrées en attente/en échec d'un type d'entité.
-  /// Types d'opérations attribuables, envoyés dans l'ordre de création.
+  /// Type d'entrée d'un événement d'appareil (phase 9).
+  static const activityEventType = 'activity_event';
+
+  /// Types d'opérations attribuables, envoyés dans l'ordre de création
+  /// (les événements d'appareil après les autres, dans `PushService`).
   static const operationTypes = [
     'sale',
     'sale_return',
     'cash_session_open',
     'cash_movement',
     'cash_session_close',
+    activityEventType,
   ];
 
   /// Opérations (ventes, retours, caisse) à envoyer, dans l'ordre de leur

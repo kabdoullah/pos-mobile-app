@@ -68,7 +68,7 @@ final class CashHandoverProvider
   }
 }
 
-String _$cashHandoverHash() => r'f11a65c1056245c108cfb8ea66e8542af025a56f';
+String _$cashHandoverHash() => r'40e2da3f20756fa025f09af6413365f021343340';
 
 /// Passation de caisse au changement d'opérateur (TD-5) : proposée, jamais
 /// imposée. L'écart d'une session est imputé à celui qui l'a ouverte ; quand

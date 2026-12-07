@@ -60,3 +60,45 @@ sealed class ProductSyncResponseDto with _$ProductSyncResponseDto {
   factory ProductSyncResponseDto.fromJson(Map<String, dynamic> json) =>
       _$ProductSyncResponseDtoFromJson(json);
 }
+
+/// Requête POST /api/v1/sync/activity : 50 événements d'appareil au plus,
+/// envoyés tels qu'ils ont été mis en file (id, event_type, occurred_at,
+/// details, author). Le serveur refuse tout champ en plus (422).
+@freezed
+sealed class ActivitySyncBatchRequestDto with _$ActivitySyncBatchRequestDto {
+  /// Crée un [ActivitySyncBatchRequestDto].
+  const factory ActivitySyncBatchRequestDto({
+    required List<Map<String, dynamic>> events,
+  }) = _ActivitySyncBatchRequestDto;
+
+  factory ActivitySyncBatchRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$ActivitySyncBatchRequestDtoFromJson(json);
+}
+
+/// Résultat d'un événement dans le lot POST /api/v1/sync/activity.
+@freezed
+sealed class ActivitySyncResultDto with _$ActivitySyncResultDto {
+  /// Crée un [ActivitySyncResultDto].
+  const factory ActivitySyncResultDto({
+    required String id,
+    required String status, // 'created', 'already_exists', 'rejected', 'failed'
+    // Motif d'un refus définitif (`rejected`).
+    @JsonKey(name: 'error_code') String? errorCode,
+    String? error,
+  }) = _ActivitySyncResultDto;
+
+  factory ActivitySyncResultDto.fromJson(Map<String, dynamic> json) =>
+      _$ActivitySyncResultDtoFromJson(json);
+}
+
+/// Réponse de POST /api/v1/sync/activity.
+@freezed
+sealed class ActivitySyncBatchResponseDto with _$ActivitySyncBatchResponseDto {
+  /// Crée un [ActivitySyncBatchResponseDto].
+  const factory ActivitySyncBatchResponseDto({
+    required List<ActivitySyncResultDto> results,
+  }) = _ActivitySyncBatchResponseDto;
+
+  factory ActivitySyncBatchResponseDto.fromJson(Map<String, dynamic> json) =>
+      _$ActivitySyncBatchResponseDtoFromJson(json);
+}

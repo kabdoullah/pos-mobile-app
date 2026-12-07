@@ -158,7 +158,7 @@ final class AuthRepositoryProvider
   }
 }
 
-String _$authRepositoryHash() => r'27a97d898682bb148ed9ee70349cded26a3962f5';
+String _$authRepositoryHash() => r'53abb931a38c1d925912952d3198e21d3a34450b';
 
 /// `ApplyRosterDelta` : membres reçus au refresh et au pull (phase 7a).
 /// Surcharge `rosterStoreProvider` (core) dans `main.dart`.

@@ -155,6 +155,22 @@ POST   /api/v1/devices/me/unenroll       Retirer cet appareil (file vide ; 409 C
 POST   /api/v1/devices/enroll            Transition d'une session historique (ancien refresh token + device)
 ```
 
+### Événements de l'appareil (phase 9)
+
+```
+POST   /api/v1/sync/activity             50 événements au plus, jeton d'appareil (store.view)
+```
+
+Corps `{events: [{id, event_type, occurred_at, details, author}]}`, tel que mis en file par `SyncQueueRepository.enqueueActivityEvent` (`device_seq` alloué à la mise en file, comme une opération) :
+- `operator_switched` : auteur = l'entrant, `details.from_member_id` absent au premier choix ;
+- `pin_locked` : auteur = le membre bloqué hors ligne, sans `details` ;
+- `cash_handover_skipped` : auteur = le sortant, `details` = `{to_member_id, cash_session_id}`.
+
+`details` n'accepte que ces champs (422 sinon). Envoyé après les ventes, retours et opérations de caisse. Résultats par événement :
+- `created` et `already_exists` : retiré de la file ;
+- `rejected`, avec `error_code` (refus d'auteur, `member_not_in_store`, `cash_session_not_found`) : rangé dans « Opérations refusées » ;
+- `failed` : réessayé.
+
 ### Opérations à vérifier (propriétaire, gérant)
 
 ```

@@ -99,33 +99,57 @@ void main() {
     expect(await sequence.allocate('d1'), 2);
   });
 
-  test(
-    'migration v12 → v13 : séquence gardée, colonnes et table ajoutées',
-    () async {
-      final file = File(
-        '${Directory.systemTemp.createTempSync('pos_migration_v13').path}'
-        '/db.sqlite',
-      );
-      final current = AppDatabase.forTesting(NativeDatabase(file));
-      expect(await DeviceSequence(current).allocate('d1'), 1);
-      await current.close();
-      final raw = sqlite.sqlite3.open(file.path)
-        ..execute('''
-        DROP TABLE activity_events;
-        ALTER TABLE device_state DROP COLUMN last_contact_wall;
-        ALTER TABLE device_state DROP COLUMN offline_monotonic_ms;
-        ALTER TABLE device_state DROP COLUMN last_monotonic_ms;
-        PRAGMA user_version = 12;
-      ''');
-      raw.close();
+  /// Base au schéma courant, ramenée par [downgrade] à une version
+  /// antérieure, puis rouverte (migration).
+  Future<AppDatabase> migratedFrom(String downgrade) async {
+    final file = File(
+      '${Directory.systemTemp.createTempSync('pos_migration').path}/db.sqlite',
+    );
+    final current = AppDatabase.forTesting(NativeDatabase(file));
+    expect(await DeviceSequence(current).allocate('d1'), 1);
+    await current.close();
+    sqlite.sqlite3.open(file.path)
+      ..execute(downgrade)
+      ..close();
+    final migrated = AppDatabase.forTesting(NativeDatabase(file));
+    addTearDown(migrated.close);
+    return migrated;
+  }
 
-      final migrated = AppDatabase.forTesting(NativeDatabase(file));
-      addTearDown(migrated.close);
-      expect(await DeviceSequence(migrated).allocate('d1'), 2);
-      final row = await migrated.select(migrated.deviceState).getSingle();
-      expect(row.lastContactWall, isNull);
-      expect(row.offlineMonotonicMs, 0);
-      expect(await migrated.select(migrated.activityEvents).get(), isEmpty);
-    },
-  );
+  Future<Set<String>> tables(AppDatabase db) async => {
+    for (final row
+        in await db
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+            .get())
+      row.read<String>('name'),
+  };
+
+  test('migration v12 → v14 : séquence gardée, colonnes ajoutées', () async {
+    final migrated = await migratedFrom('''
+      ALTER TABLE device_state DROP COLUMN last_contact_wall;
+      ALTER TABLE device_state DROP COLUMN offline_monotonic_ms;
+      ALTER TABLE device_state DROP COLUMN last_monotonic_ms;
+      ALTER TABLE device_state DROP COLUMN last_operator_member_id;
+      PRAGMA user_version = 12;
+    ''');
+    expect(await DeviceSequence(migrated).allocate('d1'), 2);
+    final row = await migrated.select(migrated.deviceState).getSingle();
+    expect(row.lastContactWall, isNull);
+    expect(row.offlineMonotonicMs, 0);
+    expect(row.lastOperatorMemberId, isNull);
+  });
+
+  test('migration v13 → v14 : table locale de la 8.6 supprimée, dernier '
+      'opérateur ajouté', () async {
+    final migrated = await migratedFrom('''
+      CREATE TABLE activity_events (id TEXT NOT NULL PRIMARY KEY,
+        type TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL);
+      ALTER TABLE device_state DROP COLUMN last_operator_member_id;
+      PRAGMA user_version = 13;
+    ''');
+    expect(await DeviceSequence(migrated).allocate('d1'), 2);
+    expect(await tables(migrated), isNot(contains('activity_events')));
+    final row = await migrated.select(migrated.deviceState).getSingle();
+    expect(row.lastOperatorMemberId, isNull);
+  });
 }

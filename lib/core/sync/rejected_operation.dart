@@ -14,6 +14,7 @@ class RejectedOperation {
     required this.code,
     required this.createdAt,
     this.amount,
+    this.eventType,
   });
 
   /// Lit une entrée `rejected` de la file. `lastError` commence par le code
@@ -23,8 +24,11 @@ class RejectedOperation {
     final colon = raw.indexOf(':');
     final code = (colon < 0 ? raw : raw.substring(0, colon)).trim();
     Decimal? amount;
+    String? eventType;
     try {
       final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
+      final event = payload['event_type'];
+      if (event is String) eventType = event;
       final value =
           payload['total_amount'] ??
           payload['refund_amount'] ??
@@ -41,6 +45,7 @@ class RejectedOperation {
       code: code.toLowerCase(),
       createdAt: entry.createdAt,
       amount: amount,
+      eventType: eventType,
     );
   }
 
@@ -59,6 +64,9 @@ class RejectedOperation {
   /// Montant de l'opération, s'il y en a un.
   final Decimal? amount;
 
+  /// Type d'un événement d'appareil (`operator_switched`…), sinon null.
+  final String? eventType;
+
   /// Nature de l'opération, en français.
   String get typeLabel => switch (entityType) {
     'sale' => 'Vente',
@@ -66,6 +74,12 @@ class RejectedOperation {
     'cash_session_open' => 'Ouverture de caisse',
     'cash_movement' => 'Entrée ou sortie d’espèces',
     'cash_session_close' => 'Clôture de caisse',
+    'activity_event' => switch (eventType) {
+      'operator_switched' => 'Changement d’utilisateur',
+      'pin_locked' => 'PIN bloqué',
+      'cash_handover_skipped' => 'Passation de caisse ignorée',
+      _ => 'Événement de l’appareil',
+    },
     _ => 'Opération',
   };
 
@@ -84,6 +98,7 @@ class RejectedOperation {
     'amount_mismatch' => 'Montant différent de la vente',
     'session_open_rejected' => 'Ouverture de caisse refusée',
     'cash_session_already_open' => 'Une caisse était déjà ouverte',
+    'cash_session_not_found' => 'Caisse inconnue du serveur',
     _ => 'Refusée par le serveur',
   };
 }
