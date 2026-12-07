@@ -764,3 +764,76 @@ class _SummaryError extends StatelessWidget {
     );
   }
 }
+
+/// « Mes ventes du jour » (caissier, TD-6) : son montant et son nombre de
+/// ventes du jour, sans bénéfice, comparaison ni ventes des autres.
+class MyDaySummary extends ConsumerWidget {
+  /// Crée la section.
+  const MyDaySummary({this.leading = false, super.key});
+
+  /// En tête de l'accueil (sous la barre) : sur-titre sans grande marge haute.
+  final bool leading;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+    final summary = ref.watch(dailySummaryProvider);
+    final stats = summary.value;
+    final meta = AppTypography.metaRegular.copyWith(
+      color: colors.textSecondary,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OverlineHeader(
+          'Mes ventes du jour',
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            leading ? AppSpacing.sm : AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.xs + 2,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: switch (summary) {
+            _ when stats != null && stats.saleCount == 0 => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('Pas encore de vente', style: AppTypography.heading),
+                Text('Vos ventes du jour s’afficheront ici.', style: meta),
+              ],
+            ),
+            _ when stats != null => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    formatFcfa(stats.totalAmount),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AppTypography.figureHero.copyWith(
+                      color: colors.brand,
+                    ),
+                  ),
+                ),
+                Text(
+                  stats.saleCount == 1
+                      ? '1 vente'
+                      : '${stats.saleCount} ventes',
+                  style: meta,
+                ),
+              ],
+            ),
+            AsyncError() => _SummaryError(
+              onRetry: () => ref.invalidate(dailySummaryProvider),
+            ),
+            _ => const _Skeleton(),
+          },
+        ),
+      ],
+    );
+  }
+}

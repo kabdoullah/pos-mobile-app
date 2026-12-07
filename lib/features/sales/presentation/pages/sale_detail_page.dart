@@ -11,6 +11,9 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../../core/providers/connectivity_provider.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
+import '../../../auth/presentation/widgets/require_permission.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/margin_summary.dart';
 import '../../domain/entities/sale.dart';
@@ -42,6 +45,14 @@ class SaleDetailPage extends ConsumerWidget {
     final colors = AppColors.of(context);
     // Version drift en direct : le numéro de reçu apparaît dès la synchro.
     final sale = ref.watch(saleByIdProvider(this.sale.id)).value ?? this.sale;
+    // Caissier (TD-6) : la vente d'un autre membre n'est pas montrée.
+    final scope = ref.watch(salesScopeProvider);
+    if (scope != null && sale.performedByMemberId != scope) {
+      return Scaffold(
+        appBar: AppBar(leading: const BackButton()),
+        body: const NoAccessView(),
+      );
+    }
     final items = ref.watch(saleItemsProvider(sale.id)).value;
     final isOnline = ref.watch(isOnlineProvider).value ?? true;
     final isSynced = sale.receiptNumber > 0;
@@ -125,9 +136,14 @@ class SaleDetailPage extends ConsumerWidget {
                     footer: [('Paiement', sale.paymentMethod.label)],
                   ),
                 ),
+                // Coût d'achat et marge : réservés à qui voit toutes les
+                // ventes (pas au caissier).
                 if (items != null &&
                     items.any((item) => item.purchaseUnitPrice != null))
-                  _InternalMargin(sale: sale, items: items),
+                  RequirePermission(
+                    permission: AppPermission.salesViewAll,
+                    child: _InternalMargin(sale: sale, items: items),
+                  ),
                 // Retours enregistrés et action « Retourner des articles ».
                 Padding(
                   padding: const EdgeInsets.fromLTRB(

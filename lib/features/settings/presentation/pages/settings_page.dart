@@ -243,6 +243,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               if (phone != null && can(AppPermission.accountManage))
                 const AccountEmailTile(),
+              if (can(AppPermission.membersManage))
+                SettingsTile(
+                  title: 'Employés',
+                  subtitle: const Text('Codes PIN, rôles, activation'),
+                  showChevron: true,
+                  onTap: () => context.push(Routes.employees),
+                ),
               if (can(AppPermission.devicesRevoke))
                 SettingsTile(
                   title: 'Appareils',

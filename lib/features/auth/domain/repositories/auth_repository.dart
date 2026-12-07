@@ -69,6 +69,15 @@ abstract class AuthRepository {
   /// repartent avec le jeton de l'appareil.
   Future<void> endOperatorSession();
 
+  /// Active l'employé [memberId] (en ligne) : code du propriétaire, puis PIN
+  /// choisi. Ouvre sa session d'opérateur. Lève [ActivationInvalid] ou
+  /// [PinTooWeak].
+  Future<Member> activate(String memberId, String code, String pin);
+
+  /// True si [memberId] peut ouvrir sa session hors ligne : vérificateur
+  /// local valable pour [credentialVersion].
+  Future<bool> canOpenOffline(String memberId, int credentialVersion);
+
   /// True si une session d'opérateur ouverte par le serveur est en cours
   /// (jeton d'opérateur présent).
   Future<bool> hasOperatorSession();

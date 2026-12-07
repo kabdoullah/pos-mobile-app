@@ -141,6 +141,16 @@ void main() {
     expect(ended, isEmpty);
   });
 
+  test('rôle d’un autre membre changé : vérificateur effacé (permissions '
+      'hors ligne périmées)', () async {
+    await apply(1, [_member('m2')]);
+
+    await apply(2, [_member('m2', role: 'manager')]);
+
+    expect(await storage.read(key: 'pin:m2'), isNull);
+    expect(ended, isEmpty);
+  });
+
   test('delta sans version : ignoré', () {
     expect(RosterDelta.fromJson({'members': <Object>[]}), isNull);
     expect(RosterDelta.fromJson(null), isNull);

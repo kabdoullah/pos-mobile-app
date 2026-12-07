@@ -250,7 +250,14 @@ class AuthRepositoryImpl implements AuthRepository {
         throw const PinNeedsNetwork();
       case VerifierCheck.match:
         await verifiers.writeLockout(member.id, lockout.succeeded());
-        return member;
+        // Profil gardé à la dernière session en ligne (permissions) ; il
+        // devient le membre de l'appareil, comme en ligne.
+        final profile = await verifiers.readProfile(member.id);
+        if (profile == null) return member;
+        await verifiers.writeDeviceMember(profile);
+        return _toMember(
+          MemberDto.fromJson(jsonDecode(profile) as Map<String, dynamic>),
+        );
       case VerifierCheck.mismatch:
         lockout = lockout.failed(now: now);
         await verifiers.writeLockout(member.id, lockout);
@@ -291,6 +298,30 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> endOperatorSession() => tokenStorage.clearOperatorToken();
 
   @override
+  Future<Member> activate(String memberId, String code, String pin) async {
+    await tokenStorage.clearOperatorToken();
+    final OperatorTokenDto response;
+    try {
+      response = await dataSource.activate(
+        ActivateRequestDto(memberId: memberId, activationCode: code, pin: pin),
+      );
+    } on DioException catch (e) {
+      throw switch (_networkError(e)) {
+        ApiException(code: 'ACTIVATION_INVALID') => const ActivationInvalid(),
+        PinTooWeakException(:final reason) => PinTooWeak(
+          PinWeakness.fromReason(reason),
+        ),
+        final other => other,
+      };
+    }
+    return _openedOnline(response, pin);
+  }
+
+  @override
+  Future<bool> canOpenOffline(String memberId, int credentialVersion) =>
+      verifiers.has(memberId, credentialVersion: credentialVersion);
+
+  @override
   Future<bool> hasOperatorSession() async =>
       await tokenStorage.getOperatorToken() != null;
 
@@ -312,7 +343,9 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Met le membre en cache. Un PIN serveur rend l'ancien PIN à 4 chiffres
   /// caduc : il est effacé.
   Future<Member> _remember(MemberDto dto) async {
-    await verifiers.writeDeviceMember(jsonEncode(dto.toJson()));
+    final json = jsonEncode(dto.toJson());
+    await verifiers.writeDeviceMember(json);
+    await verifiers.writeProfile(dto.id, json);
     if (dto.pinSet) await pinStorage.clearPin();
     return _toMember(dto);
   }

@@ -58,7 +58,8 @@ abstract class SalesRepository {
   Future<List<Sale>> getTodaySales();
 
   /// Observe les totaux agrégés du jour — réémet à chaque vente ou retour.
-  Stream<DailyStats> watchTodayStats();
+  /// [performedBy] : seulement les ventes et retours de ce membre (caissier).
+  Stream<DailyStats> watchTodayStats({String? performedBy});
 
   /// Observe s'il existe au moins une vente sur l'appareil (« Premiers pas » :
   /// première vente faite). Requête légère, sans charger les ventes.
@@ -70,18 +71,21 @@ abstract class SalesRepository {
 
   /// Observe toutes les ventes créées dans [startDate, endDate] inclus — réémet
   /// à chaque changement.
+  /// [performedBy] : seulement les ventes de ce membre (caissier).
   Stream<List<Sale>> watchSalesByDateRange(
     DateTime startDate,
-    DateTime endDate,
-  );
+    DateTime endDate, {
+    String? performedBy,
+  });
 
   /// Observe les articles des ventes créées dans [startDate, endDate] inclus,
   /// groupés par id de vente (résumé et recherche par produit de
   /// l'historique). Une vente sans articles locaux est absente.
   Stream<Map<String, List<SaleItemBrief>>> watchSaleItemsByDateRange(
     DateTime startDate,
-    DateTime endDate,
-  );
+    DateTime endDate, {
+    String? performedBy,
+  });
 
   /// Observe chiffre d'affaires, coût d'achat et marge des ventes créées dans
   /// [startDate, endDate] inclus (fuseau local) — valeurs figées à la vente,

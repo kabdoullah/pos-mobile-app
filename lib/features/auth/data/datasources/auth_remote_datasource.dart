@@ -73,6 +73,12 @@ abstract class AuthRemoteDataSource {
     @Body() OperatorLoginRequestDto request,
   );
 
+  /// Active un employé : code du propriétaire et PIN choisi.
+  /// Endpoint : POST /api/v1/auth/activate (403 ACTIVATION_INVALID, 422
+  /// PIN_TOO_WEAK)
+  @POST('/api/v1/auth/activate')
+  Future<OperatorTokenDto> activate(@Body() ActivateRequestDto request);
+
   /// Premier PIN du propriétaire (step-up requis).
   /// Endpoint : POST /api/v1/members/me/pin/initialize (422 PIN_TOO_WEAK,
   /// 409 PIN_ALREADY_SET)

@@ -117,6 +117,20 @@ Map<String, dynamic> _$OperatorLoginRequestDtoToJson(
   _OperatorLoginRequestDto instance,
 ) => <String, dynamic>{'member_id': instance.memberId, 'pin': instance.pin};
 
+_ActivateRequestDto _$ActivateRequestDtoFromJson(Map<String, dynamic> json) =>
+    _ActivateRequestDto(
+      memberId: json['member_id'] as String,
+      activationCode: json['activation_code'] as String,
+      pin: json['pin'] as String,
+    );
+
+Map<String, dynamic> _$ActivateRequestDtoToJson(_ActivateRequestDto instance) =>
+    <String, dynamic>{
+      'member_id': instance.memberId,
+      'activation_code': instance.activationCode,
+      'pin': instance.pin,
+    };
+
 _PinInitializeRequestDto _$PinInitializeRequestDtoFromJson(
   Map<String, dynamic> json,
 ) => _PinInitializeRequestDto(pin: json['pin'] as String);

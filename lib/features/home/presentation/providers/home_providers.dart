@@ -10,6 +10,7 @@ import '../../../sales/domain/entities/margin_summary.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../../sales/domain/entities/sale_item_brief.dart';
 import '../../../sales/domain/repositories/sales_repository.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/providers/auth_di_providers.dart';
 import '../../../sales/providers/sales_di_providers.dart';
 
@@ -38,7 +39,9 @@ Stream<DailyStats> dailySummary(Ref ref) {
   // watchTodayStats() fige « aujourd'hui » à l'abonnement : se réabonner
   // chaque jour.
   ref.watch(todayProvider);
-  return ref.watch(salesRepositoryProvider).watchTodayStats();
+  return ref
+      .watch(salesRepositoryProvider)
+      .watchTodayStats(performedBy: ref.watch(salesScopeProvider));
 }
 
 /// Diffuse chiffre d'affaires, coût d'achat et marge brute du jour (ADR-0009).
@@ -57,7 +60,11 @@ Stream<List<Sale>> recentSales(Ref ref) {
   final today = ref.watch(todayProvider);
   return ref
       .watch(salesRepositoryProvider)
-      .watchSalesByDateRange(today, today)
+      .watchSalesByDateRange(
+        today,
+        today,
+        performedBy: ref.watch(salesScopeProvider),
+      )
       .map((sales) => sales.take(_recentSalesLimit).toList());
 }
 
@@ -79,7 +86,11 @@ Stream<Map<String, List<SaleItemBrief>>> todaySaleItems(Ref ref) {
   final today = ref.watch(todayProvider);
   return ref
       .watch(salesRepositoryProvider)
-      .watchSaleItemsByDateRange(today, today);
+      .watchSaleItemsByDateRange(
+        today,
+        today,
+        performedBy: ref.watch(salesScopeProvider),
+      );
 }
 
 /// Ventes brutes d'hier jusqu'à l'heure de [at] (comparaison « à la même

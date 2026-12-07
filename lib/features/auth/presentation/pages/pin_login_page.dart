@@ -11,6 +11,7 @@ import '../../domain/entities/pin_failure.dart';
 import '../../domain/usecases/pin_policy.dart';
 import '../../providers/store_provider.dart';
 import '../providers/auth_providers.dart';
+import '../providers/profile_providers.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/forgot_pin_sheet.dart';
 import '../widgets/pin_numpad.dart';
@@ -162,6 +163,7 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
         'Il vous reste $remainingAttempts tentatives.',
       ),
       WrongPin() => ('Code incorrect', null),
+      PinBlocked() when _isEmployee => ('Code bloqué', _askOwnerForCode),
       PinBlocked() => (
         'Code bloqué',
         'Touchez « Code PIN oublié ? » et confirmez avec votre mot de passe '
@@ -178,9 +180,39 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
     };
   }
 
+  /// Un employé n'a pas le mot de passe du compte : seul le propriétaire
+  /// peut lui donner un nouveau code d'activation.
+  static const _askOwnerForCode = 'Demandez un nouveau code au propriétaire.';
+
+  /// True si le PIN demandé est celui d'un employé.
+  bool get _isEmployee => switch (ref.read(authProvider).value) {
+    AuthPinRequired(:final member?) => !member.isOwner,
+    _ => false,
+  };
+
+  void _onForgotPin() {
+    if (!_isEmployee) {
+      unawaited(showForgotPinSheet(context));
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(_askOwnerForCode),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authValue = ref.watch(authProvider);
+    final memberName = switch (authValue.value) {
+      AuthPinRequired(:final member?) => member.displayName,
+      _ => null,
+    };
+    final canSwitchProfile = ref.watch(hasSeveralProfilesProvider);
     if (authValue.value case AuthPinRequired(:final legacyPin)) {
       _length = legacyPin ? 4 : memberPinLength;
     }
@@ -232,7 +264,11 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              'Entrez votre PIN',
+              // Nom affiché seulement sur un appareil partagé : une boutique
+              // sans employé garde l'écran d'avant.
+              canSwitchProfile && memberName != null
+                  ? 'Entrez votre PIN, $memberName'
+                  : 'Entrez votre PIN',
               style: AppTypography.meta.copyWith(color: cs.onSurface),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -262,9 +298,23 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
             const SizedBox(height: AppSpacing.xs),
             // Toujours accessible, même pendant un blocage : le mot de passe
             // du compte remplace le PIN.
-            TextButton(
-              onPressed: isLoading ? null : () => showForgotPinSheet(context),
-              child: const Text('Code PIN oublié ?'),
+            // Wrap : petit écran ou grande police, les liens passent à la
+            // ligne au lieu de déborder.
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: isLoading ? null : _onForgotPin,
+                  child: const Text('Code PIN oublié ?'),
+                ),
+                if (canSwitchProfile)
+                  TextButton(
+                    onPressed: isLoading
+                        ? null
+                        : ref.read(authProvider.notifier).chooseProfile,
+                    child: const Text('Changer de profil'),
+                  ),
+              ],
             ),
             const SizedBox(height: AppSpacing.sm),
           ],

@@ -100,8 +100,13 @@ class HomePage extends ConsumerWidget {
                 const FirstStepsSection(),
                 // Le chiffre d'affaires mène toujours l'écran ; la caisse suit,
                 // en bandeau compact.
+                // Caissier (TD-6) : ses seules ventes du jour.
                 RequirePermission(
                   permission: AppPermission.salesViewAll,
+                  fallback: RequirePermission(
+                    permission: AppPermission.salesViewOwn,
+                    child: MyDaySummary(leading: !guided),
+                  ),
                   child: TodaySummary(leading: !guided),
                 ),
                 const Padding(
@@ -115,8 +120,9 @@ class HomePage extends ConsumerWidget {
                 ),
                 const AccountEmailBanner(),
                 LowStockSection(onSeeStock: () => goTo(ShellBranch.inventory)),
+                // Liste déjà limitée aux ventes du caissier (salesScope).
                 RequirePermission(
-                  permission: AppPermission.salesViewAll,
+                  permission: AppPermission.salesViewOwn,
                   child: RecentSalesSection(
                     onSeeAll: () => goTo(ShellBranch.salesHistory),
                   ),

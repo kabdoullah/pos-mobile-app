@@ -104,7 +104,7 @@ final class DailySummaryProvider
   }
 }
 
-String _$dailySummaryHash() => r'6ae9c0c466860e62c16e2e937e07c97bc371d7cb';
+String _$dailySummaryHash() => r'3ac7c0909739c1c439b72fa0bd0596eba59fd4b0';
 
 /// Diffuse chiffre d'affaires, coût d'achat et marge brute du jour (ADR-0009).
 ///
@@ -201,7 +201,7 @@ final class RecentSalesProvider
   }
 }
 
-String _$recentSalesHash() => r'873d362435a91ec85a763315a8a91ba61d9da61d';
+String _$recentSalesHash() => r'e208c8835967aaf0decb8b4170441b1532d5e029';
 
 /// Diffuse le montant des ventes du jour heure par heure (24 cases, index =
 /// heure locale) — donne l'heure de pointe (« Pic ») de l'accueil.
@@ -297,7 +297,7 @@ final class TodaySaleItemsProvider
   }
 }
 
-String _$todaySaleItemsHash() => r'b295d97a4187cd6c7d3ae9bb267a15457aaa7e25';
+String _$todaySaleItemsHash() => r'33e5ae61b3fa61aa6622a5a1e3cfb17359726fff';
 
 /// Diffuse le montant brut des ventes d'hier jusqu'à l'heure qu'il est —
 /// comparer une demi-journée à une journée entière tromperait (« − 70 % » à

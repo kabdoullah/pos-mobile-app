@@ -57,6 +57,18 @@ class PinNeedsNetwork extends PinFailure {
   String toString() => 'Connexion internet requise pour ce profil.';
 }
 
+/// Code d'activation faux, expiré ou déjà utilisé ; effacé après 5 codes
+/// faux (`ACTIVATION_INVALID`).
+class ActivationInvalid extends PinFailure {
+  /// Crée le refus.
+  const ActivationInvalid();
+
+  @override
+  String toString() =>
+      'Code faux, expiré ou déjà utilisé. Demandez un nouveau code au '
+      'propriétaire.';
+}
+
 /// Nouveau PIN refusé car trop prévisible.
 class PinTooWeak extends PinFailure {
   /// Crée un refus, avec le motif s'il est connu.

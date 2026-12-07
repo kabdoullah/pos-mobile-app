@@ -41,7 +41,9 @@ import 'package:mobile/features/subscription/providers/subscription_di_providers
 
 import 'pin_storage_test.dart' show InMemorySecureStorage;
 import 'sync_store_suspended_test.dart' show suspendedError;
+import 'package:mobile/core/session/operation_author.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
+import 'package:mobile/features/members/domain/entities/store_member.dart';
 import 'package:mobile/features/auth/presentation/providers/permissions_provider.dart';
 
 class _MockRemote extends Mock implements AuthRemoteDataSource {}
@@ -1203,6 +1205,157 @@ void main() {
       expect(
         app.read(permissionsProvider).can(AppPermission.storeDelete),
         isTrue,
+      );
+    });
+  });
+
+  group('employés : choix du profil et activation (8.5)', () {
+    setUpAll(() {
+      registerFallbackValue(
+        const ActivateRequestDto(memberId: '', activationCode: '', pin: ''),
+      );
+    });
+
+    const cashierDto = MemberDto(
+      id: 'c1',
+      displayName: 'Koffi',
+      role: 'cashier',
+      credentialVersion: 1,
+      pinSet: true,
+      permissions: ['sales.create', 'sales.view_own'],
+    );
+
+    StoreMember cashier({required bool pinSet}) => StoreMember(
+      id: 'c1',
+      displayName: 'Koffi',
+      role: MemberRole.cashier,
+      isActive: true,
+      pinSet: pinSet,
+      credentialVersion: 1,
+    );
+
+    /// Propriétaire connecté (PIN serveur), verrouillé, serveur des
+    /// activations prêt (code 12345678).
+    Future<(ProviderContainer, _Device)> lockedOwner() async {
+      final device = _Device();
+      when(() => device.remote.activate(any())).thenAnswer((inv) async {
+        device._requireNetwork();
+        final dto = inv.positionalArguments.first as ActivateRequestDto;
+        if (dto.activationCode != '12345678') {
+          throw _apiError(403, 'ACTIVATION_INVALID');
+        }
+        if (dto.pin == '111111') {
+          throw _apiError(422, 'PIN_TOO_WEAK', details: {'reason': 'repeated'});
+        }
+        return const OperatorTokenDto(
+          accessToken: 'op-cashier',
+          member: cashierDto,
+        );
+      });
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      await auth.setupPin('482915');
+      auth.lock();
+      return (app, device);
+    }
+
+    test('employé sans PIN choisi → activation', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)..chooseProfile();
+      expect(_status(app), isA<AuthProfileSelection>());
+
+      auth.selectProfile(cashier(pinSet: false));
+
+      final status = _status(app);
+      expect(status, isA<AuthActivationRequired>());
+      expect((status! as AuthActivationRequired).member.id, 'c1');
+    });
+
+    test('employé avec PIN choisi → son PIN demandé', () async {
+      final (app, _) = await lockedOwner();
+      app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: true));
+
+      final status = _status(app);
+      expect(status, isA<AuthPinRequired>());
+      expect((status! as AuthPinRequired).member?.id, 'c1');
+      expect((status as AuthPinRequired).legacyPin, isFalse);
+    });
+
+    test(
+      'activation acceptée → session du caissier, ses permissions',
+      () async {
+        final (app, device) = await lockedOwner();
+        final auth = app.read(authProvider.notifier)
+          ..chooseProfile()
+          ..selectProfile(cashier(pinSet: false));
+
+        await auth.activate('12345678', '482916');
+
+        final status = _status(app);
+        expect(status, isA<AuthAuthenticated>());
+        expect((status! as AuthAuthenticated).member?.id, 'c1');
+        expect((status as AuthAuthenticated).authLevel, AuthLevel.server);
+        expect(await device.tokenStorage.getOperatorToken(), 'op-cashier');
+        expect(
+          app.read(permissionsProvider).can(AppPermission.salesViewAll),
+          isFalse,
+        );
+      },
+    );
+
+    test('code refusé → ActivationInvalid, reste sur l’activation', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await expectLater(
+        auth.activate('00000000', '482916'),
+        throwsA(isA<ActivationInvalid>()),
+      );
+      expect(_status(app), isA<AuthActivationRequired>());
+    });
+
+    test('PIN trop faible refusé par le serveur → PinTooWeak', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await expectLater(
+        auth.activate('12345678', '111111'),
+        throwsA(isA<PinTooWeak>()),
+      );
+    });
+
+    test('caissier activé, puis hors ligne : son PIN local ouvre sa '
+        'session avec ses permissions', () async {
+      final (app, device) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+      await auth.activate('12345678', '482916');
+      auth.lock();
+      device.offline = true;
+
+      auth
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: true));
+      await auth.verifyPin('482916');
+
+      final status = _status(app);
+      expect(status, isA<AuthAuthenticated>());
+      expect((status! as AuthAuthenticated).member?.role, 'cashier');
+      expect(
+        app.read(permissionsProvider).can(AppPermission.salesViewOwn),
+        isTrue,
+      );
+      expect(
+        app.read(permissionsProvider).can(AppPermission.salesViewAll),
+        isFalse,
       );
     });
   });

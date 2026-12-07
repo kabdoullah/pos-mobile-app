@@ -100,7 +100,6 @@ void main() {
         Routes.productEdit,
         Routes.categories,
         Routes.productImport,
-        Routes.saleDetail,
         Routes.saleReturn,
         Routes.cashHistory,
         Routes.cashSessionDetail,
@@ -118,6 +117,9 @@ void main() {
         Routes.newSale,
         Routes.saleCheckout,
         Routes.saleScanner,
+        // Ses propres ventes du jour (TD-6).
+        Routes.saleDetail,
+        Routes.salesHistory,
         Routes.productDetail,
         Routes.cashClose,
         Routes.cashRegister,

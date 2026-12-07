@@ -59,6 +59,21 @@ const _detailMap = <String, String>{
   'since must be timezone-aware': 'Paramètre de date invalide',
 };
 
+/// Messages par code d'erreur (stables, contrairement aux détails).
+const _codeMap = <String, String>{
+  // Employés (phase 7a Business)
+  'OWNER_PIN_MIGRATION_REQUIRED':
+      'Définissez d’abord votre code PIN à 6 chiffres.',
+  'DEVICES_OUTDATED':
+      'Mettez l’application à jour sur tous les appareils de la boutique, '
+      'ou retirez l’ancien appareil.',
+  'MEMBER_NAME_TAKEN': 'Ce nom est déjà utilisé par un membre de la boutique.',
+  'OWNER_NOT_EDITABLE': 'Le propriétaire se modifie depuis son compte.',
+  'ACTIVATION_INVALID':
+      'Code faux, expiré ou déjà utilisé. Demandez un nouveau code au '
+      'propriétaire.',
+};
+
 /// Convertit n'importe quelle exception en message utilisateur en français.
 String errorToFrench(Object e) {
   // Erreur Dio brute (non convertie par le repository) : on la convertit ici,
@@ -78,6 +93,8 @@ String errorToFrench(Object e) {
     );
   }
   if (e is ApiException) {
+    final byCode = _codeMap[e.code];
+    if (byCode != null) return byCode;
     final known = _detailMap[e.message];
     if (known != null) return known;
     // Le détail Pydantic varie selon le défaut ("must have an @-sign"…) :

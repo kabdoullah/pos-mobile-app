@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:mobile/features/auth/presentation/pages/member_activation_page.dart';
+import 'package:mobile/features/auth/presentation/pages/profile_picker_page.dart';
+import 'package:mobile/features/auth/presentation/providers/profile_providers.dart';
+import 'package:mobile/features/members/domain/entities/store_member.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/features/auth/domain/entities/member.dart';
@@ -104,6 +109,7 @@ Future<_FakeAuth> _pump(
   double keyboard = 0,
   int pendingSales = 0,
   CashSession? cashSession,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -128,6 +134,7 @@ Future<_FakeAuth> _pump(
         pendingSyncCountProvider.overrideWith(
           (ref) => Stream.value(pendingSales),
         ),
+        ...overrides,
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
@@ -160,6 +167,10 @@ void main() {
         const AuthPinSetupRequired(canReturnToStoreSetup: true),
       ),
       'saisie du PIN': (const PinLoginPage(), const AuthPinRequired()),
+      'activation': (
+        const MemberActivationPage(),
+        const AuthActivationRequired(member: _cashier),
+      ),
     };
 
     for (final MapEntry(key: name, value: (page, status)) in pages.entries) {
@@ -495,4 +506,94 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('appareil partagé (employés)', () {
+    Override profiles({required bool several}) =>
+        hasSeveralProfilesProvider.overrideWithValue(several);
+
+    testWidgets('plusieurs profils : nom du membre et « Changer de profil »', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const PinLoginPage(),
+        status: const AuthPinRequired(member: _cashier),
+        overrides: [profiles(several: true)],
+      );
+      expect(find.text('Entrez votre PIN, Koffi'), findsOneWidget);
+      expect(find.text('Changer de profil'), findsOneWidget);
+    });
+
+    testWidgets('boutique sans employé : écran inchangé', (tester) async {
+      await _pump(
+        tester,
+        const PinLoginPage(),
+        status: const AuthPinRequired(member: _cashier),
+        overrides: [profiles(several: false)],
+      );
+      expect(find.text('Entrez votre PIN'), findsOneWidget);
+      expect(find.text('Changer de profil'), findsNothing);
+    });
+
+    testWidgets('employé, « Code PIN oublié ? » : demander un code au '
+        'propriétaire, pas de mot de passe', (tester) async {
+      await _pump(
+        tester,
+        const PinLoginPage(),
+        status: const AuthPinRequired(member: _cashier),
+        overrides: [profiles(several: true)],
+      );
+      await tester.tap(find.text('Code PIN oublié ?'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Demandez un nouveau code au propriétaire.'),
+        findsOneWidget,
+      );
+      expect(find.text('Code PIN oublié'), findsNothing);
+    });
+
+    testWidgets('choix du profil : membre jamais connecté ici, hors ligne, '
+        'grisé', (tester) async {
+      StoreMember member(String id, String name, MemberRole role) =>
+          StoreMember(
+            id: id,
+            displayName: name,
+            role: role,
+            isActive: true,
+            pinSet: true,
+            credentialVersion: 1,
+          );
+      await _pump(
+        tester,
+        const ProfilePickerPage(),
+        status: const AuthProfileSelection(),
+        overrides: [
+          profileChoicesProvider.overrideWith(
+            (ref) async => [
+              (member: member('o1', 'Zoé', MemberRole.owner), available: true),
+              (
+                member: member('c1', 'Koffi', MemberRole.cashier),
+                available: false,
+              ),
+            ],
+          ),
+        ],
+      );
+      expect(find.text('Zoé'), findsOneWidget);
+      expect(find.text('Propriétaire'), findsOneWidget);
+      expect(
+        find.text('Connexion internet requise pour ce profil'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
+
+const _cashier = Member(
+  id: 'c1',
+  displayName: 'Koffi',
+  role: 'cashier',
+  credentialVersion: 1,
+  pinSet: true,
+);
