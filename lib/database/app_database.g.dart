@@ -7024,8 +7024,49 @@ class $DeviceStateTable extends DeviceState
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lastContactWallMeta = const VerificationMeta(
+    'lastContactWall',
+  );
   @override
-  List<GeneratedColumn> get $columns => [deviceId, nextSeq, rosterVersion];
+  late final GeneratedColumn<DateTime> lastContactWall =
+      GeneratedColumn<DateTime>(
+        'last_contact_wall',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _offlineMonotonicMsMeta =
+      const VerificationMeta('offlineMonotonicMs');
+  @override
+  late final GeneratedColumn<int> offlineMonotonicMs = GeneratedColumn<int>(
+    'offline_monotonic_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastMonotonicMsMeta = const VerificationMeta(
+    'lastMonotonicMs',
+  );
+  @override
+  late final GeneratedColumn<int> lastMonotonicMs = GeneratedColumn<int>(
+    'last_monotonic_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    deviceId,
+    nextSeq,
+    rosterVersion,
+    lastContactWall,
+    offlineMonotonicMs,
+    lastMonotonicMs,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -7061,6 +7102,33 @@ class $DeviceStateTable extends DeviceState
         ),
       );
     }
+    if (data.containsKey('last_contact_wall')) {
+      context.handle(
+        _lastContactWallMeta,
+        lastContactWall.isAcceptableOrUnknown(
+          data['last_contact_wall']!,
+          _lastContactWallMeta,
+        ),
+      );
+    }
+    if (data.containsKey('offline_monotonic_ms')) {
+      context.handle(
+        _offlineMonotonicMsMeta,
+        offlineMonotonicMs.isAcceptableOrUnknown(
+          data['offline_monotonic_ms']!,
+          _offlineMonotonicMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_monotonic_ms')) {
+      context.handle(
+        _lastMonotonicMsMeta,
+        lastMonotonicMs.isAcceptableOrUnknown(
+          data['last_monotonic_ms']!,
+          _lastMonotonicMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -7082,6 +7150,18 @@ class $DeviceStateTable extends DeviceState
         DriftSqlType.int,
         data['${effectivePrefix}roster_version'],
       ),
+      lastContactWall: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_contact_wall'],
+      ),
+      offlineMonotonicMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}offline_monotonic_ms'],
+      )!,
+      lastMonotonicMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_monotonic_ms'],
+      ),
     );
   }
 
@@ -7101,10 +7181,25 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
   /// `roster_version` des membres appliquée localement, null avant le
   /// premier delta.
   final int? rosterVersion;
+
+  /// Dernier contact réussi avec le serveur (horloge murale, UTC), null
+  /// avant le premier (TD-9).
+  final DateTime? lastContactWall;
+
+  /// Temps hors ligne cumulé à la dernière sauvegarde, mesuré avec l'horloge
+  /// monotone (ms). Remis à zéro à chaque contact (TD-9).
+  final int offlineMonotonicMs;
+
+  /// Horloge monotone lue à la dernière sauvegarde (ms) : une valeur plus
+  /// grande que l'horloge courante signale un redémarrage du téléphone.
+  final int? lastMonotonicMs;
   const DeviceStateData({
     required this.deviceId,
     required this.nextSeq,
     this.rosterVersion,
+    this.lastContactWall,
+    required this.offlineMonotonicMs,
+    this.lastMonotonicMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7113,6 +7208,13 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
     map['next_seq'] = Variable<int>(nextSeq);
     if (!nullToAbsent || rosterVersion != null) {
       map['roster_version'] = Variable<int>(rosterVersion);
+    }
+    if (!nullToAbsent || lastContactWall != null) {
+      map['last_contact_wall'] = Variable<DateTime>(lastContactWall);
+    }
+    map['offline_monotonic_ms'] = Variable<int>(offlineMonotonicMs);
+    if (!nullToAbsent || lastMonotonicMs != null) {
+      map['last_monotonic_ms'] = Variable<int>(lastMonotonicMs);
     }
     return map;
   }
@@ -7124,6 +7226,13 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
       rosterVersion: rosterVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(rosterVersion),
+      lastContactWall: lastContactWall == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastContactWall),
+      offlineMonotonicMs: Value(offlineMonotonicMs),
+      lastMonotonicMs: lastMonotonicMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastMonotonicMs),
     );
   }
 
@@ -7136,6 +7245,9 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
       deviceId: serializer.fromJson<String>(json['deviceId']),
       nextSeq: serializer.fromJson<int>(json['nextSeq']),
       rosterVersion: serializer.fromJson<int?>(json['rosterVersion']),
+      lastContactWall: serializer.fromJson<DateTime?>(json['lastContactWall']),
+      offlineMonotonicMs: serializer.fromJson<int>(json['offlineMonotonicMs']),
+      lastMonotonicMs: serializer.fromJson<int?>(json['lastMonotonicMs']),
     );
   }
   @override
@@ -7145,6 +7257,9 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
       'deviceId': serializer.toJson<String>(deviceId),
       'nextSeq': serializer.toJson<int>(nextSeq),
       'rosterVersion': serializer.toJson<int?>(rosterVersion),
+      'lastContactWall': serializer.toJson<DateTime?>(lastContactWall),
+      'offlineMonotonicMs': serializer.toJson<int>(offlineMonotonicMs),
+      'lastMonotonicMs': serializer.toJson<int?>(lastMonotonicMs),
     };
   }
 
@@ -7152,12 +7267,22 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
     String? deviceId,
     int? nextSeq,
     Value<int?> rosterVersion = const Value.absent(),
+    Value<DateTime?> lastContactWall = const Value.absent(),
+    int? offlineMonotonicMs,
+    Value<int?> lastMonotonicMs = const Value.absent(),
   }) => DeviceStateData(
     deviceId: deviceId ?? this.deviceId,
     nextSeq: nextSeq ?? this.nextSeq,
     rosterVersion: rosterVersion.present
         ? rosterVersion.value
         : this.rosterVersion,
+    lastContactWall: lastContactWall.present
+        ? lastContactWall.value
+        : this.lastContactWall,
+    offlineMonotonicMs: offlineMonotonicMs ?? this.offlineMonotonicMs,
+    lastMonotonicMs: lastMonotonicMs.present
+        ? lastMonotonicMs.value
+        : this.lastMonotonicMs,
   );
   DeviceStateData copyWithCompanion(DeviceStateCompanion data) {
     return DeviceStateData(
@@ -7166,6 +7291,15 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
       rosterVersion: data.rosterVersion.present
           ? data.rosterVersion.value
           : this.rosterVersion,
+      lastContactWall: data.lastContactWall.present
+          ? data.lastContactWall.value
+          : this.lastContactWall,
+      offlineMonotonicMs: data.offlineMonotonicMs.present
+          ? data.offlineMonotonicMs.value
+          : this.offlineMonotonicMs,
+      lastMonotonicMs: data.lastMonotonicMs.present
+          ? data.lastMonotonicMs.value
+          : this.lastMonotonicMs,
     );
   }
 
@@ -7174,49 +7308,78 @@ class DeviceStateData extends DataClass implements Insertable<DeviceStateData> {
     return (StringBuffer('DeviceStateData(')
           ..write('deviceId: $deviceId, ')
           ..write('nextSeq: $nextSeq, ')
-          ..write('rosterVersion: $rosterVersion')
+          ..write('rosterVersion: $rosterVersion, ')
+          ..write('lastContactWall: $lastContactWall, ')
+          ..write('offlineMonotonicMs: $offlineMonotonicMs, ')
+          ..write('lastMonotonicMs: $lastMonotonicMs')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(deviceId, nextSeq, rosterVersion);
+  int get hashCode => Object.hash(
+    deviceId,
+    nextSeq,
+    rosterVersion,
+    lastContactWall,
+    offlineMonotonicMs,
+    lastMonotonicMs,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is DeviceStateData &&
           other.deviceId == this.deviceId &&
           other.nextSeq == this.nextSeq &&
-          other.rosterVersion == this.rosterVersion);
+          other.rosterVersion == this.rosterVersion &&
+          other.lastContactWall == this.lastContactWall &&
+          other.offlineMonotonicMs == this.offlineMonotonicMs &&
+          other.lastMonotonicMs == this.lastMonotonicMs);
 }
 
 class DeviceStateCompanion extends UpdateCompanion<DeviceStateData> {
   final Value<String> deviceId;
   final Value<int> nextSeq;
   final Value<int?> rosterVersion;
+  final Value<DateTime?> lastContactWall;
+  final Value<int> offlineMonotonicMs;
+  final Value<int?> lastMonotonicMs;
   final Value<int> rowid;
   const DeviceStateCompanion({
     this.deviceId = const Value.absent(),
     this.nextSeq = const Value.absent(),
     this.rosterVersion = const Value.absent(),
+    this.lastContactWall = const Value.absent(),
+    this.offlineMonotonicMs = const Value.absent(),
+    this.lastMonotonicMs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DeviceStateCompanion.insert({
     required String deviceId,
     this.nextSeq = const Value.absent(),
     this.rosterVersion = const Value.absent(),
+    this.lastContactWall = const Value.absent(),
+    this.offlineMonotonicMs = const Value.absent(),
+    this.lastMonotonicMs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : deviceId = Value(deviceId);
   static Insertable<DeviceStateData> custom({
     Expression<String>? deviceId,
     Expression<int>? nextSeq,
     Expression<int>? rosterVersion,
+    Expression<DateTime>? lastContactWall,
+    Expression<int>? offlineMonotonicMs,
+    Expression<int>? lastMonotonicMs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (deviceId != null) 'device_id': deviceId,
       if (nextSeq != null) 'next_seq': nextSeq,
       if (rosterVersion != null) 'roster_version': rosterVersion,
+      if (lastContactWall != null) 'last_contact_wall': lastContactWall,
+      if (offlineMonotonicMs != null)
+        'offline_monotonic_ms': offlineMonotonicMs,
+      if (lastMonotonicMs != null) 'last_monotonic_ms': lastMonotonicMs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7225,12 +7388,18 @@ class DeviceStateCompanion extends UpdateCompanion<DeviceStateData> {
     Value<String>? deviceId,
     Value<int>? nextSeq,
     Value<int?>? rosterVersion,
+    Value<DateTime?>? lastContactWall,
+    Value<int>? offlineMonotonicMs,
+    Value<int?>? lastMonotonicMs,
     Value<int>? rowid,
   }) {
     return DeviceStateCompanion(
       deviceId: deviceId ?? this.deviceId,
       nextSeq: nextSeq ?? this.nextSeq,
       rosterVersion: rosterVersion ?? this.rosterVersion,
+      lastContactWall: lastContactWall ?? this.lastContactWall,
+      offlineMonotonicMs: offlineMonotonicMs ?? this.offlineMonotonicMs,
+      lastMonotonicMs: lastMonotonicMs ?? this.lastMonotonicMs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7247,6 +7416,15 @@ class DeviceStateCompanion extends UpdateCompanion<DeviceStateData> {
     if (rosterVersion.present) {
       map['roster_version'] = Variable<int>(rosterVersion.value);
     }
+    if (lastContactWall.present) {
+      map['last_contact_wall'] = Variable<DateTime>(lastContactWall.value);
+    }
+    if (offlineMonotonicMs.present) {
+      map['offline_monotonic_ms'] = Variable<int>(offlineMonotonicMs.value);
+    }
+    if (lastMonotonicMs.present) {
+      map['last_monotonic_ms'] = Variable<int>(lastMonotonicMs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7259,6 +7437,9 @@ class DeviceStateCompanion extends UpdateCompanion<DeviceStateData> {
           ..write('deviceId: $deviceId, ')
           ..write('nextSeq: $nextSeq, ')
           ..write('rosterVersion: $rosterVersion, ')
+          ..write('lastContactWall: $lastContactWall, ')
+          ..write('offlineMonotonicMs: $offlineMonotonicMs, ')
+          ..write('lastMonotonicMs: $lastMonotonicMs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7814,6 +7995,321 @@ class MembersCompanion extends UpdateCompanion<Member> {
   }
 }
 
+class $ActivityEventsTable extends ActivityEvents
+    with TableInfo<$ActivityEventsTable, ActivityEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActivityEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, type, payload, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'activity_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActivityEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ActivityEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActivityEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ActivityEventsTable createAlias(String alias) {
+    return $ActivityEventsTable(attachedDatabase, alias);
+  }
+}
+
+class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
+  /// UUID v4 généré côté client.
+  final String id;
+
+  /// Type d'événement (`operator_switched`, `cash_handover_skipped`).
+  final String type;
+
+  /// Détail JSON (`from_member_id`, `to_member_id`, `cash_session_id`).
+  final String payload;
+
+  /// Date de l'événement (UTC, horloge du téléphone, informative).
+  final DateTime createdAt;
+  const ActivityEvent({
+    required this.id,
+    required this.type,
+    required this.payload,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['type'] = Variable<String>(type);
+    map['payload'] = Variable<String>(payload);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ActivityEventsCompanion toCompanion(bool nullToAbsent) {
+    return ActivityEventsCompanion(
+      id: Value(id),
+      type: Value(type),
+      payload: Value(payload),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ActivityEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActivityEvent(
+      id: serializer.fromJson<String>(json['id']),
+      type: serializer.fromJson<String>(json['type']),
+      payload: serializer.fromJson<String>(json['payload']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'type': serializer.toJson<String>(type),
+      'payload': serializer.toJson<String>(payload),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ActivityEvent copyWith({
+    String? id,
+    String? type,
+    String? payload,
+    DateTime? createdAt,
+  }) => ActivityEvent(
+    id: id ?? this.id,
+    type: type ?? this.type,
+    payload: payload ?? this.payload,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ActivityEvent copyWithCompanion(ActivityEventsCompanion data) {
+    return ActivityEvent(
+      id: data.id.present ? data.id.value : this.id,
+      type: data.type.present ? data.type.value : this.type,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivityEvent(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, type, payload, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActivityEvent &&
+          other.id == this.id &&
+          other.type == this.type &&
+          other.payload == this.payload &&
+          other.createdAt == this.createdAt);
+}
+
+class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
+  final Value<String> id;
+  final Value<String> type;
+  final Value<String> payload;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ActivityEventsCompanion({
+    this.id = const Value.absent(),
+    this.type = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ActivityEventsCompanion.insert({
+    required String id,
+    required String type,
+    required String payload,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       type = Value(type),
+       payload = Value(payload),
+       createdAt = Value(createdAt);
+  static Insertable<ActivityEvent> custom({
+    Expression<String>? id,
+    Expression<String>? type,
+    Expression<String>? payload,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (type != null) 'type': type,
+      if (payload != null) 'payload': payload,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ActivityEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? type,
+    Value<String>? payload,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ActivityEventsCompanion(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      payload: payload ?? this.payload,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivityEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7832,6 +8328,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncMetadataTable syncMetadata = $SyncMetadataTable(this);
   late final $DeviceStateTable deviceState = $DeviceStateTable(this);
   late final $MembersTable members = $MembersTable(this);
+  late final $ActivityEventsTable activityEvents = $ActivityEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7850,6 +8347,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncMetadata,
     deviceState,
     members,
+    activityEvents,
   ];
 }
 
@@ -11201,6 +11699,9 @@ typedef $$DeviceStateTableCreateCompanionBuilder =
       required String deviceId,
       Value<int> nextSeq,
       Value<int?> rosterVersion,
+      Value<DateTime?> lastContactWall,
+      Value<int> offlineMonotonicMs,
+      Value<int?> lastMonotonicMs,
       Value<int> rowid,
     });
 typedef $$DeviceStateTableUpdateCompanionBuilder =
@@ -11208,6 +11709,9 @@ typedef $$DeviceStateTableUpdateCompanionBuilder =
       Value<String> deviceId,
       Value<int> nextSeq,
       Value<int?> rosterVersion,
+      Value<DateTime?> lastContactWall,
+      Value<int> offlineMonotonicMs,
+      Value<int?> lastMonotonicMs,
       Value<int> rowid,
     });
 
@@ -11232,6 +11736,21 @@ class $$DeviceStateTableFilterComposer
 
   ColumnFilters<int> get rosterVersion => $composableBuilder(
     column: $table.rosterVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastContactWall => $composableBuilder(
+    column: $table.lastContactWall,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get offlineMonotonicMs => $composableBuilder(
+    column: $table.offlineMonotonicMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastMonotonicMs => $composableBuilder(
+    column: $table.lastMonotonicMs,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -11259,6 +11778,21 @@ class $$DeviceStateTableOrderingComposer
     column: $table.rosterVersion,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get lastContactWall => $composableBuilder(
+    column: $table.lastContactWall,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get offlineMonotonicMs => $composableBuilder(
+    column: $table.offlineMonotonicMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastMonotonicMs => $composableBuilder(
+    column: $table.lastMonotonicMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DeviceStateTableAnnotationComposer
@@ -11278,6 +11812,21 @@ class $$DeviceStateTableAnnotationComposer
 
   GeneratedColumn<int> get rosterVersion => $composableBuilder(
     column: $table.rosterVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastContactWall => $composableBuilder(
+    column: $table.lastContactWall,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get offlineMonotonicMs => $composableBuilder(
+    column: $table.offlineMonotonicMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastMonotonicMs => $composableBuilder(
+    column: $table.lastMonotonicMs,
     builder: (column) => column,
   );
 }
@@ -11316,11 +11865,17 @@ class $$DeviceStateTableTableManager
                 Value<String> deviceId = const Value.absent(),
                 Value<int> nextSeq = const Value.absent(),
                 Value<int?> rosterVersion = const Value.absent(),
+                Value<DateTime?> lastContactWall = const Value.absent(),
+                Value<int> offlineMonotonicMs = const Value.absent(),
+                Value<int?> lastMonotonicMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DeviceStateCompanion(
                 deviceId: deviceId,
                 nextSeq: nextSeq,
                 rosterVersion: rosterVersion,
+                lastContactWall: lastContactWall,
+                offlineMonotonicMs: offlineMonotonicMs,
+                lastMonotonicMs: lastMonotonicMs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11328,11 +11883,17 @@ class $$DeviceStateTableTableManager
                 required String deviceId,
                 Value<int> nextSeq = const Value.absent(),
                 Value<int?> rosterVersion = const Value.absent(),
+                Value<DateTime?> lastContactWall = const Value.absent(),
+                Value<int> offlineMonotonicMs = const Value.absent(),
+                Value<int?> lastMonotonicMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DeviceStateCompanion.insert(
                 deviceId: deviceId,
                 nextSeq: nextSeq,
                 rosterVersion: rosterVersion,
+                lastContactWall: lastContactWall,
+                offlineMonotonicMs: offlineMonotonicMs,
+                lastMonotonicMs: lastMonotonicMs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11637,6 +12198,198 @@ typedef $$MembersTableProcessedTableManager =
       Member,
       PrefetchHooks Function()
     >;
+typedef $$ActivityEventsTableCreateCompanionBuilder =
+    ActivityEventsCompanion Function({
+      required String id,
+      required String type,
+      required String payload,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ActivityEventsTableUpdateCompanionBuilder =
+    ActivityEventsCompanion Function({
+      Value<String> id,
+      Value<String> type,
+      Value<String> payload,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$ActivityEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $ActivityEventsTable> {
+  $$ActivityEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActivityEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ActivityEventsTable> {
+  $$ActivityEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActivityEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ActivityEventsTable> {
+  $$ActivityEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ActivityEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ActivityEventsTable,
+          ActivityEvent,
+          $$ActivityEventsTableFilterComposer,
+          $$ActivityEventsTableOrderingComposer,
+          $$ActivityEventsTableAnnotationComposer,
+          $$ActivityEventsTableCreateCompanionBuilder,
+          $$ActivityEventsTableUpdateCompanionBuilder,
+          (
+            ActivityEvent,
+            BaseReferences<_$AppDatabase, $ActivityEventsTable, ActivityEvent>,
+          ),
+          ActivityEvent,
+          PrefetchHooks Function()
+        > {
+  $$ActivityEventsTableTableManager(
+    _$AppDatabase db,
+    $ActivityEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActivityEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActivityEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActivityEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityEventsCompanion(
+                id: id,
+                type: type,
+                payload: payload,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String type,
+                required String payload,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityEventsCompanion.insert(
+                id: id,
+                type: type,
+                payload: payload,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActivityEventsTable, ActivityEvent>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ActivityEventsTable,
+                    ActivityEvent
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActivityEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ActivityEventsTable,
+      ActivityEvent,
+      $$ActivityEventsTableFilterComposer,
+      $$ActivityEventsTableOrderingComposer,
+      $$ActivityEventsTableAnnotationComposer,
+      $$ActivityEventsTableCreateCompanionBuilder,
+      $$ActivityEventsTableUpdateCompanionBuilder,
+      (
+        ActivityEvent,
+        BaseReferences<_$AppDatabase, $ActivityEventsTable, ActivityEvent>,
+      ),
+      ActivityEvent,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11667,4 +12420,6 @@ class $AppDatabaseManager {
       $$DeviceStateTableTableManager(_db, _db.deviceState);
   $$MembersTableTableManager get members =>
       $$MembersTableTableManager(_db, _db.members);
+  $$ActivityEventsTableTableManager get activityEvents =>
+      $$ActivityEventsTableTableManager(_db, _db.activityEvents);
 }

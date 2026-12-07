@@ -10,6 +10,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../sales/presentation/widgets/amount_input.dart';
 import '../../domain/entities/cash_count.dart';
 import '../../domain/entities/cash_session.dart';
@@ -20,9 +21,31 @@ import '../providers/cash_register_providers.dart';
 import '../widgets/cash_count_form.dart';
 import '../widgets/cash_notice_banner.dart';
 import '../widgets/discrepancy_badge.dart';
+import 'open_cash_session_page.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
+
+/// Suite d'une clôture.
+enum CloseFollowUp {
+  /// Détail de la session clôturée (clôture ordinaire).
+  details,
+
+  /// Passation par le sortant (TD-5) : il rend la main, le choix du profil
+  /// s'affiche, le suivant ouvrira sa caisse.
+  switchOperator,
+
+  /// Passation par l'entrant (TD-5) : il ouvre aussitôt sa caisse, avec son
+  /// propre fond.
+  reopen;
+
+  /// Valeur du paramètre `then` de la route de clôture.
+  String get query => name;
+
+  /// Lit le paramètre `then` (absent ou inconnu : [details]).
+  static CloseFollowUp fromQuery(String? value) =>
+      values.firstWhere((v) => v.name == value, orElse: () => details);
+}
 
 /// Clôture de la caisse en deux étapes : comptage (billets et pièces, ou
 /// total seulement) sans le solde attendu, puis récapitulatif avec l'écart
@@ -30,7 +53,10 @@ import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
 /// confirmation.
 class CloseCashSessionPage extends ConsumerStatefulWidget {
   /// Crée l'écran de clôture.
-  const CloseCashSessionPage({super.key});
+  const CloseCashSessionPage({this.then = CloseFollowUp.details, super.key});
+
+  /// Suite de la clôture.
+  final CloseFollowUp then;
 
   @override
   ConsumerState<CloseCashSessionPage> createState() =>
@@ -96,6 +122,7 @@ class _CloseCashSessionPageState extends ConsumerState<CloseCashSessionPage> {
             data: (summary) => _CloseForm(
               session: session,
               summary: summary,
+              then: widget.then,
               onStepChanged: (onSummary) =>
                   setState(() => _onSummary = onSummary),
             ),
@@ -110,11 +137,13 @@ class _CloseForm extends ConsumerStatefulWidget {
   const _CloseForm({
     required this.session,
     required this.summary,
+    required this.then,
     required this.onStepChanged,
   });
 
   final CashSession session;
   final CashSummary summary;
+  final CloseFollowUp then;
 
   /// Signale le passage au récapitulatif (vrai) ou au comptage (faux), pour
   /// l'indicateur d'étape de la barre de titre.
@@ -201,7 +230,9 @@ class _CloseFormState extends ConsumerState<_CloseForm> {
     // Capturés avant l'écriture : la session clôturée disparaît de la caisse
     // active et ce formulaire peut être démonté avant la fin de l'await.
     final router = GoRouter.of(context);
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
     final messenger = ScaffoldMessenger.of(context);
+    final auth = ref.read(authProvider.notifier);
     setState(() => _isLoading = true);
     try {
       final closed = await ref
@@ -212,11 +243,32 @@ class _CloseFormState extends ConsumerState<_CloseForm> {
             note: _noteController.text,
           );
       messenger.showSnackBar(const SnackBar(content: Text('Caisse clôturée')));
-      unawaited(
-        router.pushReplacement(
-          Routes.cashSessionDetail.replaceFirst(':id', closed.id),
-        ),
-      );
+      switch (widget.then) {
+        case CloseFollowUp.details:
+          unawaited(
+            router.pushReplacement(
+              Routes.cashSessionDetail.replaceFirst(':id', closed.id),
+            ),
+          );
+        case CloseFollowUp.switchOperator:
+          router.pop();
+          await auth.switchOperator();
+        case CloseFollowUp.reopen:
+          router.pop();
+          unawaited(
+            rootNavigator.push<bool>(
+              MaterialPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => const OpenCashSessionPage(
+                  title: 'Ouvrir votre caisse',
+                  message:
+                      'La caisse précédente est clôturée. Comptez votre fond '
+                      'de caisse pour commencer.',
+                ),
+              ),
+            ),
+          );
+      }
     } catch (e) {
       if (!mounted) return;
       final message = cashRegisterErrorMessage(e);

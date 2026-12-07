@@ -155,6 +155,14 @@ POST   /api/v1/devices/me/unenroll       Retirer cet appareil (file vide ; 409 C
 POST   /api/v1/devices/enroll            Transition d'une session historique (ancien refresh token + device)
 ```
 
+### Opérations à vérifier (propriétaire, gérant)
+
+```
+GET    /api/v1/operations/to-review?limit=50&cursor=…   Opérations hors ligne classées offline_window (activity.view)
+```
+
+Réponse `{items, next_cursor, has_more}` ; chaque élément porte `kind` (`sale`, `return`, `cash_movement`, `cash_open`, `cash_close` — pour les deux derniers, `id` est la session), `member_id`, `device_seq`, `created_at` (heure du téléphone, informative), `received_at` (ordre de la liste) et `amount` (chaîne décimale). Une nature inconnue est ignorée par l'app. Toute réponse du serveur, quelle que soit la route, remet à zéro la durée hors ligne de l'appareil (TD-9, `OfflineDurationGuard`).
+
 Identifiant : numéro de téléphone au format E.164 (ADR-0006). L'email ne sert qu'à la récupération du compte ; sans email, la récupération passe par le support. Le PIN à 6 chiffres d'un membre est vérifié par le serveur en ligne, et hors ligne par un vérificateur local (ADR-0012) ; `401 OPERATOR_SESSION_EXPIRED` ne déclenche aucun renouvellement.
 
 ### Profil

@@ -32,7 +32,8 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.deviceDescriptor,
     required this.verifiers,
     required this.monotonicClock,
-  });
+    Future<bool> Function()? isOfflineTooLong,
+  }) : isOfflineTooLong = isOfflineTooLong ?? _never;
 
   /// Vérificateurs locaux des PIN de membre, leur barème et le membre en
   /// cache.
@@ -40,6 +41,11 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Horloge monotone du barème hors ligne.
   final MonotonicClock monotonicClock;
+
+  /// True si l'appareil est hors ligne depuis plus de 7 jours (TD-9).
+  final Future<bool> Function() isOfflineTooLong;
+
+  static Future<bool> _never() async => false;
 
   /// Data source distante.
   final AuthRemoteDataSource dataSource;
@@ -231,6 +237,11 @@ class AuthRepositoryImpl implements AuthRepository {
   /// locale, sans jeton d'opérateur (les requêtes partiront avec le jeton de
   /// l'appareil).
   Future<Member> _openOffline(Member member, String pin) async {
+    // TD-9 : au-delà de 7 jours sans contact, seul le propriétaire ouvre
+    // hors ligne. Vérifié avant le PIN : aucun essai n'est compté.
+    if (!member.isOwner && await isOfflineTooLong()) {
+      throw const OfflineTooLong();
+    }
     final now = await monotonicClock.elapsed();
     final check = (await verifiers.readLockout(member.id)).remaining(now);
     var lockout = check.state;
@@ -320,6 +331,9 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<bool> canOpenOffline(String memberId, int credentialVersion) =>
       verifiers.has(memberId, credentialVersion: credentialVersion);
+
+  @override
+  Future<bool> offlineTooLong() => isOfflineTooLong();
 
   @override
   Future<bool> hasOperatorSession() async =>

@@ -20,6 +20,7 @@ import '../../../sales/presentation/providers/cart_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../providers/seller_profile_provider.dart';
 import '../../../subscription/providers/subscription_di_providers.dart';
+import '../../../../core/session/activity_log.dart';
 import '../../../../core/session/current_operator.dart';
 import '../../../../core/session/operation_author.dart';
 
@@ -243,6 +244,11 @@ class RegisterFieldError implements Exception {
 class Auth extends _$Auth {
   static final _logger = Logger();
 
+  /// Dernier membre déverrouillé sur l'appareil (en mémoire) : un autre
+  /// membre qui prend la main vide le panier et laisse une trace
+  /// `operator_switched`.
+  String? _lastOperatorId;
+
   @override
   Future<AuthStatus> build() async {
     _logger.i('[Auth.build] Initializing auth state');
@@ -274,6 +280,7 @@ class Auth extends _$Auth {
       final status = next.value;
       if (memberId != null && status is AuthAuthenticated) {
         operator.set(memberId, status.authLevel);
+        _onOperator(memberId);
       } else if (!next.isLoading) {
         operator.clear();
       }
@@ -282,6 +289,26 @@ class Auth extends _$Auth {
     // Init asynchrone (directe — pas besoin d'astuce fire-and-forget dans un
     // AsyncNotifier).
     return _resolveInitialStatus();
+  }
+
+  /// [memberId] vient de déverrouiller. Si un autre membre tenait
+  /// l'appareil, son panier est vidé (il ne passe jamais au suivant) et le
+  /// changement est journalisé.
+  void _onOperator(String memberId) {
+    final previous = _lastOperatorId;
+    _lastOperatorId = memberId;
+    if (previous == null || previous == memberId) return;
+    _logger.i('[Auth] Operator switched');
+    ref.invalidate(cartProvider);
+    // Journal non bloquant : un échec n'empêche jamais le déverrouillage.
+    unawaited(
+      Future(
+        () => ref.read(activityLogProvider).record(
+          ActivityEventType.operatorSwitched,
+          {'from_member_id': previous, 'to_member_id': memberId},
+        ),
+      ).catchError((Object e) => _logger.w('[Auth] Activity not saved: $e')),
+    );
   }
 
   Future<void> _onSessionEnded(SessionEndReason reason) async {
@@ -647,6 +674,18 @@ class Auth extends _$Auth {
     }
   }
 
+  /// « Changer d'utilisateur » : l'opérateur courant rend la main sans se
+  /// déconnecter (file de synchro intacte) et le choix du profil s'affiche.
+  /// Son jeton d'opérateur est oublié ; le panier est vidé si un autre
+  /// membre prend la main.
+  Future<void> switchOperator() async {
+    if (state.value is! AuthAuthenticated) return;
+    _logger.i('[Auth.switchOperator] Operator hands over');
+    await ref.read(authRepositoryProvider).endOperatorSession();
+    if (!ref.mounted) return;
+    state = const AsyncData(AuthProfileSelection());
+  }
+
   /// Ouvre le choix du profil (lien « Changer de profil » de l'écran PIN).
   void chooseProfile() {
     final current = state.value;
@@ -890,6 +929,7 @@ class Auth extends _$Auth {
   /// Vide aussi le panier, conservé pendant un verrouillage de session.
   Future<void> _resetStoreCache() async {
     ref.invalidate(cartProvider);
+    _lastOperatorId = null;
     await ref.read(storeRepositoryProvider).clearLocal();
     ref.invalidate(storeConfigProvider);
     // Le nom du vendeur appartient au compte : même traitement.

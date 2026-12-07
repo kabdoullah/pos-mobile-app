@@ -79,7 +79,7 @@ final class SessionLockProvider extends $NotifierProvider<SessionLock, void> {
   }
 }
 
-String _$sessionLockHash() => r'bdbb4df0eb62691e3e173451b65a83d8361b934b';
+String _$sessionLockHash() => r'5a3ddf5afe146aed6211fda9cb95528104db8a6f';
 
 /// Verrouille la session après `AppConfig.sessionLockMinutes` minutes sans
 /// interaction : repasse en `AuthPinRequired` via [Auth.lock], le routeur

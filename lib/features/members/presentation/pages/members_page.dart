@@ -217,8 +217,15 @@ class _MemberTile extends ConsumerWidget {
       ),
     );
     // Le propriétaire se modifie depuis son compte (OWNER_NOT_EDITABLE).
-    if (member.isOwner) return content;
-    return InkWell(onTap: () => _showActions(context, ref), child: content);
+    // Une seule annonce par employé : nom, rôle, statut.
+    if (member.isOwner) return MergeSemantics(child: content);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        hint: 'Actions',
+        child: InkWell(onTap: () => _showActions(context, ref), child: content),
+      ),
+    );
   }
 
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {

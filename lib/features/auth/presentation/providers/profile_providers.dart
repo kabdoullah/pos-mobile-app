@@ -24,12 +24,16 @@ bool hasSeveralProfiles(Ref ref) =>
 
 /// Profils du sélecteur. Hors ligne, seuls ceux qui peuvent ouvrir leur
 /// session sur ce téléphone sont disponibles : vérificateur local à jour,
-/// ou ancien PIN du propriétaire. Une activation demande le réseau.
+/// ou ancien PIN du propriétaire, et moins de 7 jours sans contact pour un
+/// employé (TD-9). Une activation demande le réseau.
 @riverpod
 Future<List<ProfileChoice>> profileChoices(Ref ref) async {
   final members = await ref.watch(activeMembersProvider.future);
   final online = ref.watch(isOnlineProvider).value ?? true;
   final repo = ref.read(authRepositoryProvider);
+  // TD-9 : au-delà de 7 jours sans contact, seul le propriétaire ouvre hors
+  // ligne.
+  final tooLong = !online && await repo.offlineTooLong();
   return [
     for (final member in members)
       (
@@ -38,6 +42,7 @@ Future<List<ProfileChoice>> profileChoices(Ref ref) async {
             online ||
             (member.isOwner && !member.pinSet) ||
             (member.pinSet &&
+                (member.isOwner || !tooLong) &&
                 await repo.canOpenOffline(member.id, member.credentialVersion)),
       ),
   ];

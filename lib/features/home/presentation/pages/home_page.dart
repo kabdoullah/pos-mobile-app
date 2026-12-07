@@ -29,6 +29,8 @@ import '../widgets/today_summary.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/presentation/widgets/require_permission.dart';
+import '../../../auth/presentation/providers/profile_providers.dart';
+import '../../../cash_register/presentation/widgets/handover_sheet.dart';
 
 /// Accueil. Caisse fermée ou journée sans vente : l'état de la caisse et son
 /// action en tête, puis les chiffres. Caisse ouverte avec des ventes : le
@@ -82,8 +84,15 @@ class HomePage extends ConsumerWidget {
             ),
           ],
         ),
-        actions: const [
-          Padding(
+        actions: [
+          // Appareil partagé : rendre la main au suivant (TD-5).
+          if (ref.watch(hasSeveralProfilesProvider))
+            IconButton(
+              tooltip: 'Changer d’utilisateur',
+              icon: const Icon(Icons.switch_account_outlined),
+              onPressed: () => startOperatorSwitch(context, ref),
+            ),
+          const Padding(
             padding: EdgeInsets.only(right: AppSpacing.md),
             child: OfflineStatusIndicator(),
           ),

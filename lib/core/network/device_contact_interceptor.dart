@@ -10,17 +10,25 @@ typedef DeviceContact = ({int seqHead, int? rosterVersion});
 /// compris (même s'il répond 401 `DEVICE_REVOKED`).
 ///
 /// En réponse, `X-Min-Next-Seq` relève le compteur local (effacement local
-/// accidentel).
+/// accidentel), et toute réponse du serveur, quelle que soit la route ou le
+/// statut, compte comme un contact (durée hors ligne remise à zéro, TD-9).
 class DeviceContactInterceptor extends Interceptor {
   /// Crée l'intercepteur. [contact] renvoie null si l'appareil n'est pas
   /// enregistré (aucun en-tête).
-  DeviceContactInterceptor({required this.contact, required this.onMinNextSeq});
+  DeviceContactInterceptor({
+    required this.contact,
+    required this.onMinNextSeq,
+    this.onContact,
+  });
 
   /// Lit l'état de contact de l'appareil courant.
   final Future<DeviceContact?> Function() contact;
 
   /// Applique `X-Min-Next-Seq`.
   final Future<void> Function(int minNextSeq) onMinNextSeq;
+
+  /// Le serveur a répondu (TD-9).
+  final Future<void> Function()? onContact;
 
   /// Routes concernées.
   static bool concerns(RequestOptions options) {
@@ -67,6 +75,12 @@ class DeviceContactInterceptor extends Interceptor {
   }
 
   Future<void> _applyMinNextSeq(Response<dynamic> response) async {
+    // Le contact ne doit jamais faire échouer la requête.
+    try {
+      await onContact?.call();
+    } on Object {
+      // Base indisponible : le prochain contact rattrapera.
+    }
     final value = int.tryParse(response.headers.value('x-min-next-seq') ?? '');
     if (value != null) await onMinNextSeq(value);
   }

@@ -76,6 +76,7 @@ extension DriftCashSessionToDomain on drift_db.CashSession {
     closingNote: closingNote,
     closedAt: closedAt?.toUtc(),
     rejectionCode: rejectionCode,
+    openedByMemberId: openedByMemberId,
   );
 }
 

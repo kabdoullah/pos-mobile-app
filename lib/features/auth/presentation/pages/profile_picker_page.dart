@@ -79,47 +79,53 @@ class _ProfileTile extends StatelessWidget {
         : member.pinSet || member.isOwner
         ? member.role.label
         : '${member.role.label} · à activer avec le code du propriétaire';
-    return Semantics(
-      button: true,
-      enabled: available,
-      child: InkWell(
-        onTap: available ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: cs.surfaceContainerHighest,
-                child: Text(
-                  _initials(member.displayName),
-                  style: AppTypography.bodyStrong.copyWith(
-                    color: available ? cs.onSurface : cs.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      member.displayName,
+    // Une seule annonce par profil : « Koffi, Caissier, bouton ».
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: available,
+        child: InkWell(
+          onTap: available ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                // Initiales décoratives : le nom est lu juste après.
+                ExcludeSemantics(
+                  child: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: cs.surfaceContainerHighest,
+                    child: Text(
+                      _initials(member.displayName),
                       style: AppTypography.bodyStrong.copyWith(
                         color: available ? cs.onSurface : cs.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(detail, style: secondary),
-                  ],
+                  ),
                 ),
-              ),
-              if (available)
-                Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-            ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        member.displayName,
+                        style: AppTypography.bodyStrong.copyWith(
+                          color: available ? cs.onSurface : cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(detail, style: secondary),
+                    ],
+                  ),
+                ),
+                if (available)
+                  Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,0 +1,287 @@
+import 'dart:convert';
+
+import 'package:decimal/decimal.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/theme.dart';
+import 'package:mobile/core/session/activity_log.dart';
+import 'package:mobile/database/app_database.dart' hide CashSession, Member;
+import 'package:mobile/features/auth/domain/entities/member.dart';
+import 'package:mobile/features/auth/domain/entities/permission.dart';
+import 'package:mobile/features/auth/domain/entities/user.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
+import 'package:mobile/features/cash_register/domain/entities/cash_session.dart';
+import 'package:mobile/features/cash_register/domain/repositories/cash_register_repository.dart';
+import 'package:mobile/features/cash_register/presentation/providers/cash_handover_provider.dart';
+import 'package:mobile/features/cash_register/presentation/widgets/handover_sheet.dart';
+import 'package:mobile/features/cash_register/providers/cash_register_di_providers.dart';
+import 'package:mobile/features/members/domain/entities/store_member.dart';
+import 'package:mobile/features/members/domain/repositories/members_repository.dart';
+import 'package:mobile/features/members/providers/members_di_providers.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockCash extends Mock implements CashRegisterRepository {}
+
+class _MockMembers extends Mock implements MembersRepository {}
+
+const _user = User(id: 'u1', phoneNumber: '+2250700000000');
+
+const _owner = Member(
+  id: 'm1',
+  displayName: 'Awa',
+  role: 'owner',
+  credentialVersion: 1,
+  pinSet: true,
+);
+
+const _cashier = Member(
+  id: 'c1',
+  displayName: 'Koffi',
+  role: 'cashier',
+  credentialVersion: 1,
+  pinSet: true,
+  permissions: {
+    AppPermission.cashOpen,
+    AppPermission.cashClose,
+    AppPermission.salesCreate,
+  },
+);
+
+/// Auth pilotée par le test : déverrouillage d'un membre, changement
+/// d'utilisateur sans dépôt.
+class _TestAuth extends Auth {
+  @override
+  Future<AuthStatus> build() async => const AuthProfileSelection();
+
+  void unlock(Member member) =>
+      state = AsyncData(AuthAuthenticated(_user, member: member));
+
+  @override
+  Future<void> switchOperator() async =>
+      state = const AsyncData(AuthProfileSelection());
+}
+
+CashSession _session({String? openedBy}) => CashSession(
+  id: 's1',
+  deviceId: 'd1',
+  status: CashSessionStatus.open,
+  openingAmount: Decimal.parse('25000'),
+  openedAt: DateTime.utc(2026, 12, 7, 8),
+  syncStatus: CashSyncStatus.synced,
+  serverRecalculated: false,
+  openedByMemberId: openedBy,
+);
+
+void main() {
+  late AppDatabase db;
+  late _MockCash cash;
+  late _MockMembers members;
+  CashSession? active;
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    cash = _MockCash();
+    members = _MockMembers();
+    active = _session(openedBy: 'c1');
+    when(cash.watchActiveSession).thenAnswer((_) => Stream.value(active));
+    when(() => members.findLocal('c1')).thenAnswer(
+      (_) async => const StoreMember(
+        id: 'c1',
+        displayName: 'Koffi',
+        role: MemberRole.cashier,
+        isActive: true,
+        pinSet: true,
+        credentialVersion: 1,
+      ),
+    );
+  });
+  tearDown(() => db.close());
+
+  List<Override> overrides() => [
+    authProvider.overrideWith(_TestAuth.new),
+    cashRegisterRepositoryProvider.overrideWithValue(cash),
+    membersRepositoryProvider.overrideWithValue(members),
+    activityLogProvider.overrideWithValue(ActivityLog(db)),
+  ];
+
+  Future<ProviderContainer> start() async {
+    final container = ProviderContainer(overrides: overrides());
+    addTearDown(container.dispose);
+    container
+      ..listen(cashHandoverProvider, (_, _) {})
+      ..listen(authProvider, (_, _) {});
+    await container.read(authProvider.future);
+    return container;
+  }
+
+  void unlockNow(ProviderContainer c, Member member) =>
+      (c.read(authProvider.notifier) as _TestAuth).unlock(member);
+
+  Future<void> unlock(ProviderContainer c, Member member) async {
+    unlockNow(c, member);
+    await pumpEventQueue();
+  }
+
+  Future<List<Map<String, Object?>>> skipped() async => [
+    for (final event in await db.select(db.activityEvents).get())
+      if (event.type == 'cash_handover_skipped')
+        jsonDecode(event.payload) as Map<String, Object?>,
+  ];
+
+  group('CashHandover', () {
+    test('caisse du membre qui déverrouille : rien à proposer', () async {
+      final c = await start();
+      await unlock(c, _cashier);
+      expect(c.read(cashHandoverProvider), isNull);
+    });
+
+    test('caisse sans auteur connu : rien à proposer', () async {
+      active = _session();
+      final c = await start();
+      await unlock(c, _owner);
+      expect(c.read(cashHandoverProvider), isNull);
+    });
+
+    test('caisse d’un autre membre : passation proposée', () async {
+      final c = await start();
+      await unlock(c, _owner);
+      final proposal = c.read(cashHandoverProvider);
+      expect(proposal?.session.id, 's1');
+      expect(proposal?.memberId, 'm1');
+    });
+
+    test('« Continuer sans passation » : journalisé, plus reproposé', () async {
+      final c = await start();
+      await unlock(c, _owner);
+      await c.read(cashHandoverProvider.notifier).skip();
+
+      expect(await skipped(), [
+        {'from_member_id': 'c1', 'to_member_id': 'm1', 'cash_session_id': 's1'},
+      ]);
+      await c.read(authProvider.notifier).switchOperator();
+      await unlock(c, _owner);
+      expect(c.read(cashHandoverProvider), isNull);
+    });
+
+    test('clôture choisie : rien de journalisé', () async {
+      final c = await start();
+      await unlock(c, _owner);
+      c.read(cashHandoverProvider.notifier).closing();
+      expect(c.read(cashHandoverProvider), isNull);
+      expect(await skipped(), isEmpty);
+    });
+
+    test('passation sautée par le sortant : le suivant n’est pas '
+        'interrogé, le saut est journalisé', () async {
+      final c = await start();
+      c.read(cashHandoverProvider.notifier).planSkip('s1');
+      await unlock(c, _owner);
+      expect(c.read(cashHandoverProvider), isNull);
+      expect(await skipped(), hasLength(1));
+    });
+
+    test('le responsable de la caisse revient : rien de journalisé', () async {
+      final c = await start();
+      c.read(cashHandoverProvider.notifier).planSkip('s1');
+      await unlock(c, _cashier);
+      expect(await skipped(), isEmpty);
+    });
+  });
+
+  group('feuille de passation', () {
+    /// Écran d'accueil sous [HandoverGate], avec un bouton « Changer ».
+    Future<ProviderContainer> pumpHome(WidgetTester tester) async {
+      final container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      container.listen(cashHandoverProvider, (_, _) {});
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: HandoverGate(
+              child: Consumer(
+                builder: (context, ref, _) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => startOperatorSwitch(context, ref),
+                    child: const Text('Changer'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('au déverrouillage : nom du responsable et trois choix', (
+      tester,
+    ) async {
+      final c = await pumpHome(tester);
+      unlockNow(c, _owner);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Caisse ouverte par Koffi'), findsOneWidget);
+      expect(find.text('Clôturer et rouvrir'), findsOneWidget);
+      expect(find.text('Continuer sans passation'), findsOneWidget);
+      expect(find.text('Annuler'), findsOneWidget);
+
+      await tester.tap(find.text('Continuer sans passation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Caisse ouverte par Koffi'), findsNothing);
+      expect(await tester.runAsync(skipped), hasLength(1));
+    });
+
+    testWidgets('« Annuler » au déverrouillage : retour au choix du profil', (
+      tester,
+    ) async {
+      final c = await pumpHome(tester);
+      unlockNow(c, _owner);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      expect(c.read(authProvider).value, isA<AuthProfileSelection>());
+      expect(await tester.runAsync(skipped), isEmpty);
+    });
+
+    testWidgets('« Changer d’utilisateur » sans caisse : choix du profil '
+        'aussitôt', (tester) async {
+      active = null;
+      final c = await pumpHome(tester);
+      unlockNow(c, _cashier);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Changer'));
+      await tester.pumpAndSettle();
+      expect(find.text('La caisse est ouverte'), findsNothing);
+      expect(c.read(authProvider).value, isA<AuthProfileSelection>());
+    });
+
+    testWidgets('« Changer d’utilisateur » caisse ouverte : passation '
+        'proposée au sortant ; « Annuler » ne change rien', (tester) async {
+      final c = await pumpHome(tester);
+      unlockNow(c, _cashier);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Changer'));
+      await tester.pumpAndSettle();
+      expect(find.text('La caisse est ouverte'), findsOneWidget);
+
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      expect(c.read(authProvider).value, isA<AuthAuthenticated>());
+
+      await tester.tap(find.text('Changer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuer sans passation'));
+      await tester.pumpAndSettle();
+      expect(c.read(authProvider).value, isA<AuthProfileSelection>());
+    });
+  });
+}

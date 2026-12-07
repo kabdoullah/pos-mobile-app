@@ -287,7 +287,7 @@ final class DeviceContactInterceptorProvider
 }
 
 String _$deviceContactInterceptorHash() =>
-    r'7ae60fe69bd009a4983bfd529940206147c961aa';
+    r'4b78a3aaf6583dcb67ff388ebd399d44fbb32bfb';
 
 /// Seul point de renouvellement de la session (secret d'appareil, ancien
 /// refresh token, transition vers l'enregistrement de l'appareil).

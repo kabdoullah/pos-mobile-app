@@ -106,6 +106,7 @@ void main() {
         Routes.subscription,
         Routes.subscriptionPayment,
         Routes.devices,
+        Routes.operationsToReview,
       ]) {
         expect(permissionRedirect(route, cashier), Routes.home, reason: route);
       }

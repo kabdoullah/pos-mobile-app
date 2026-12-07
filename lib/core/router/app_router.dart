@@ -25,6 +25,8 @@ import '../../features/cash_register/presentation/pages/cash_register_page.dart'
 import '../../features/cash_register/presentation/pages/cash_session_detail_page.dart';
 import '../../features/cash_register/presentation/pages/cash_session_history_page.dart';
 import '../../features/cash_register/presentation/pages/close_cash_session_page.dart';
+import '../../features/cash_register/presentation/widgets/handover_sheet.dart';
+import '../../features/activity/presentation/pages/operations_to_review_page.dart';
 import '../../features/catalog/presentation/pages/categories_page.dart';
 import '../../features/catalog/presentation/pages/product_form_page.dart';
 import '../../features/catalog/presentation/pages/product_import_page.dart';
@@ -168,6 +170,10 @@ abstract class Routes {
   /// Opérations refusées définitivement par le serveur (propriétaire).
   static const String rejectedOperations = '/settings/rejected';
 
+  /// « Opérations à vérifier » : faites hors ligne pendant un changement de
+  /// droits de leur auteur (`activity.view`).
+  static const String operationsToReview = '/settings/to-review';
+
   /// « Mon abonnement » : formule, statut, formules disponibles (ADR-0017).
   static const String subscription = '/settings/subscription';
 
@@ -273,6 +279,7 @@ const _routePermissions = <String, AppPermission>{
   Routes.employees: AppPermission.membersManage,
   // Propriétaire : les refus portent sur les membres et leurs rôles.
   Routes.rejectedOperations: AppPermission.membersManage,
+  Routes.operationsToReview: AppPermission.activityView,
 };
 
 /// Garde des pages protégées : sans la permission de la page [location]
@@ -372,11 +379,11 @@ GoRouter appRouter(Ref ref) {
       // ==========================================
       StatefulShellRoute.indexedStack(
         pageBuilder: (context, state, navigationShell) {
-          // On enveloppe le shell dans votre MainShell (qui contient Scaffold + votre AppBottomNavBar)
           return PageTransitions.fade(
             context,
             state,
-            MainShell(navigationShell: navigationShell),
+            // Passation de caisse proposée au déverrouillage (TD-5).
+            HandoverGate(child: MainShell(navigationShell: navigationShell)),
           );
         },
         // Ordre des branches = ordre de l'enum ShellBranch (main_shell.dart).
@@ -480,6 +487,10 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const SyncStatusPage(),
       ),
       GoRoute(
+        path: Routes.operationsToReview,
+        builder: (context, state) => const OperationsToReviewPage(),
+      ),
+      GoRoute(
         path: Routes.rejectedOperations,
         builder: (context, state) => const RejectedOperationsPage(),
       ),
@@ -554,7 +565,9 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: Routes.cashClose,
-        builder: (context, state) => const CloseCashSessionPage(),
+        builder: (context, state) => CloseCashSessionPage(
+          then: CloseFollowUp.fromQuery(state.uri.queryParameters['then']),
+        ),
       ),
       GoRoute(
         path: Routes.cashHistory,

@@ -9,6 +9,7 @@ import '../../database/database_provider.dart';
 import '../session/roster.dart';
 import '../storage/pin_storage.dart';
 import '../sync/device_sequence.dart';
+import '../sync/offline_duration_guard.dart';
 import '../storage/secure_token_storage.dart';
 import '../storage/store_suspension_storage.dart';
 import 'api_exception.dart';
@@ -78,6 +79,7 @@ DeviceContactInterceptor deviceContactInterceptor(Ref ref) {
       final deviceId = await tokens.getDeviceId();
       if (deviceId != null) await sequence.raiseTo(deviceId, min);
     },
+    onContact: () => ref.read(offlineDurationGuardProvider).recordContact(),
   );
 }
 
