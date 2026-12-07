@@ -26,6 +26,7 @@ import '../../features/cash_register/presentation/pages/cash_session_detail_page
 import '../../features/cash_register/presentation/pages/cash_session_history_page.dart';
 import '../../features/cash_register/presentation/pages/close_cash_session_page.dart';
 import '../../features/cash_register/presentation/widgets/handover_sheet.dart';
+import '../../features/activity/presentation/pages/activity_page.dart';
 import '../../features/activity/presentation/pages/operations_to_review_page.dart';
 import '../../features/catalog/presentation/pages/categories_page.dart';
 import '../../features/catalog/presentation/pages/product_form_page.dart';
@@ -174,6 +175,10 @@ abstract class Routes {
   /// droits de leur auteur (`activity.view`).
   static const String operationsToReview = '/settings/to-review';
 
+  /// « Activité » de la boutique (`activity.view`, formule Business) ;
+  /// `?member=<id>` fixe le membre (fiche d'un employé).
+  static const String activity = '/settings/activity';
+
   /// « Mon abonnement » : formule, statut, formules disponibles (ADR-0017).
   static const String subscription = '/settings/subscription';
 
@@ -280,6 +285,7 @@ const _routePermissions = <String, AppPermission>{
   // Propriétaire : les refus portent sur les membres et leurs rôles.
   Routes.rejectedOperations: AppPermission.membersManage,
   Routes.operationsToReview: AppPermission.activityView,
+  Routes.activity: AppPermission.activityView,
 };
 
 /// Garde des pages protégées : sans la permission de la page [location]
@@ -489,6 +495,11 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.operationsToReview,
         builder: (context, state) => const OperationsToReviewPage(),
+      ),
+      GoRoute(
+        path: Routes.activity,
+        builder: (context, state) =>
+            ActivityPage(memberId: state.uri.queryParameters['member']),
       ),
       GoRoute(
         path: Routes.rejectedOperations,

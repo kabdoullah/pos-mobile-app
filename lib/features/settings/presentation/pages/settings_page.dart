@@ -36,6 +36,7 @@ import '../widgets/seller_name_sheet.dart';
 import '../widgets/settings_section.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/pages/subscription_page.dart';
+import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
@@ -207,6 +208,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   showChevron: true,
                   onTap: () => context.push(Routes.operationsToReview),
+                ),
+              // Activité par employé : formule Business, sinon la feuille
+              // de formule s'ouvre.
+              if (can(AppPermission.activityView))
+                SettingsTile(
+                  title: 'Activité',
+                  subtitle: const Text(
+                    'Ventes, caisse et changements par employé',
+                  ),
+                  showChevron: true,
+                  onTap: () async {
+                    if (await requireFeature(
+                          context,
+                          ref,
+                          PlanFeature.employeeActivity,
+                        ) &&
+                        context.mounted) {
+                      unawaited(context.push(Routes.activity));
+                    }
+                  },
                 ),
               SettingsTile(
                 title: 'Apparence',

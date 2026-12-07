@@ -9,6 +9,10 @@ abstract interface class MembersRepository {
   /// Membre [id] du miroir local (désactivés compris), ou null.
   Future<StoreMember?> findLocal(String id);
 
+  /// Tous les membres du miroir local, désactivés compris, propriétaire
+  /// d'abord puis par nom (filtre de l'activité).
+  Future<List<StoreMember>> localMembers();
+
   /// Tous les membres, désactivés compris (`GET /members`).
   Future<List<StoreMember>> listMembers();
 

@@ -140,7 +140,7 @@ class _ReviewRow extends ConsumerWidget {
     final memberId = operation.memberId;
     final author = memberId == null
         ? null
-        : ref.watch(reviewAuthorNameProvider(memberId)).value;
+        : ref.watch(memberDisplayNameProvider(memberId)).value;
     final amount = operation.amount;
     final made = _time.format(operation.createdAt.toLocal());
     final received = _time.format(operation.receivedAt.toLocal());

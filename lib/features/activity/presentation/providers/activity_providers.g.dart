@@ -63,37 +63,142 @@ abstract class _$OperationsToReview extends $AsyncNotifier<ReviewList> {
   }
 }
 
-/// Nom de l'auteur [memberId] d'après le miroir local des membres
-/// (désactivés compris), null s'il est inconnu.
+/// Activité filtrée par [query] : première page à l'ouverture, les
+/// suivantes avec [loadMore]. Un nouveau filtre est une autre instance.
 
-@ProviderFor(reviewAuthorName)
-final reviewAuthorNameProvider = ReviewAuthorNameFamily._();
+@ProviderFor(ActivityFeed)
+final activityFeedProvider = ActivityFeedFamily._();
 
-/// Nom de l'auteur [memberId] d'après le miroir local des membres
-/// (désactivés compris), null s'il est inconnu.
-
-final class ReviewAuthorNameProvider
-    extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
-    with $FutureModifier<String?>, $FutureProvider<String?> {
-  /// Nom de l'auteur [memberId] d'après le miroir local des membres
-  /// (désactivés compris), null s'il est inconnu.
-  ReviewAuthorNameProvider._({
-    required ReviewAuthorNameFamily super.from,
-    required String super.argument,
+/// Activité filtrée par [query] : première page à l'ouverture, les
+/// suivantes avec [loadMore]. Un nouveau filtre est une autre instance.
+final class ActivityFeedProvider
+    extends $AsyncNotifierProvider<ActivityFeed, ActivityList> {
+  /// Activité filtrée par [query] : première page à l'ouverture, les
+  /// suivantes avec [loadMore]. Un nouveau filtre est une autre instance.
+  ActivityFeedProvider._({
+    required ActivityFeedFamily super.from,
+    required ActivityQuery super.argument,
   }) : super(
          retry: null,
-         name: r'reviewAuthorNameProvider',
+         name: r'activityFeedProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$reviewAuthorNameHash();
+  String debugGetCreateSourceHash() => _$activityFeedHash();
 
   @override
   String toString() {
-    return r'reviewAuthorNameProvider'
+    return r'activityFeedProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  ActivityFeed create() => ActivityFeed();
+
+  @override
+  bool operator ==(Object other) {
+    return other is ActivityFeedProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$activityFeedHash() => r'49163329c03ad3e3e4c637574206fedd3555c377';
+
+/// Activité filtrée par [query] : première page à l'ouverture, les
+/// suivantes avec [loadMore]. Un nouveau filtre est une autre instance.
+
+final class ActivityFeedFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          ActivityFeed,
+          AsyncValue<ActivityList>,
+          ActivityList,
+          FutureOr<ActivityList>,
+          ActivityQuery
+        > {
+  ActivityFeedFamily._()
+    : super(
+        retry: null,
+        name: r'activityFeedProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Activité filtrée par [query] : première page à l'ouverture, les
+  /// suivantes avec [loadMore]. Un nouveau filtre est une autre instance.
+
+  ActivityFeedProvider call(ActivityQuery query) =>
+      ActivityFeedProvider._(argument: query, from: this);
+
+  @override
+  String toString() => r'activityFeedProvider';
+}
+
+/// Activité filtrée par [query] : première page à l'ouverture, les
+/// suivantes avec [loadMore]. Un nouveau filtre est une autre instance.
+
+abstract class _$ActivityFeed extends $AsyncNotifier<ActivityList> {
+  late final _$args = ref.$arg as ActivityQuery;
+  ActivityQuery get query => _$args;
+
+  FutureOr<ActivityList> build(ActivityQuery query);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<ActivityList>, ActivityList>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<ActivityList>, ActivityList>,
+              AsyncValue<ActivityList>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}
+
+/// Nom du membre [memberId] d'après le miroir local des membres
+/// (désactivés compris), null s'il est inconnu.
+
+@ProviderFor(memberDisplayName)
+final memberDisplayNameProvider = MemberDisplayNameFamily._();
+
+/// Nom du membre [memberId] d'après le miroir local des membres
+/// (désactivés compris), null s'il est inconnu.
+
+final class MemberDisplayNameProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
+    with $FutureModifier<String?>, $FutureProvider<String?> {
+  /// Nom du membre [memberId] d'après le miroir local des membres
+  /// (désactivés compris), null s'il est inconnu.
+  MemberDisplayNameProvider._({
+    required MemberDisplayNameFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'memberDisplayNameProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberDisplayNameHash();
+
+  @override
+  String toString() {
+    return r'memberDisplayNameProvider'
         ''
         '($argument)';
   }
@@ -106,12 +211,12 @@ final class ReviewAuthorNameProvider
   @override
   FutureOr<String?> create(Ref ref) {
     final argument = this.argument as String;
-    return reviewAuthorName(ref, argument);
+    return memberDisplayName(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is ReviewAuthorNameProvider && other.argument == argument;
+    return other is MemberDisplayNameProvider && other.argument == argument;
   }
 
   @override
@@ -120,28 +225,28 @@ final class ReviewAuthorNameProvider
   }
 }
 
-String _$reviewAuthorNameHash() => r'0d6d31eddf88684a1720e966f360ea2d2034e040';
+String _$memberDisplayNameHash() => r'6757cf29dd4af2247edeafe347c2b866a9ced636';
 
-/// Nom de l'auteur [memberId] d'après le miroir local des membres
+/// Nom du membre [memberId] d'après le miroir local des membres
 /// (désactivés compris), null s'il est inconnu.
 
-final class ReviewAuthorNameFamily extends $Family
+final class MemberDisplayNameFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<String?>, String> {
-  ReviewAuthorNameFamily._()
+  MemberDisplayNameFamily._()
     : super(
         retry: null,
-        name: r'reviewAuthorNameProvider',
+        name: r'memberDisplayNameProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// Nom de l'auteur [memberId] d'après le miroir local des membres
+  /// Nom du membre [memberId] d'après le miroir local des membres
   /// (désactivés compris), null s'il est inconnu.
 
-  ReviewAuthorNameProvider call(String memberId) =>
-      ReviewAuthorNameProvider._(argument: memberId, from: this);
+  MemberDisplayNameProvider call(String memberId) =>
+      MemberDisplayNameProvider._(argument: memberId, from: this);
 
   @override
-  String toString() => r'reviewAuthorNameProvider';
+  String toString() => r'memberDisplayNameProvider';
 }

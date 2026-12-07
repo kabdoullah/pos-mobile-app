@@ -175,6 +175,7 @@ Corps `{events: [{id, event_type, occurred_at, details, author}]}`, tel que mis 
 
 ```
 GET    /api/v1/operations/to-review?limit=50&cursor=…   Opérations hors ligne classées offline_window (activity.view)
+GET    /api/v1/activity?from=…&to=…&member_id=…&kind=…&cursor=…&limit=50   Activité de la boutique (activity.view, formule employee_activity) ; kind répétable, to exclu
 ```
 
 Réponse `{items, next_cursor, has_more}` ; chaque élément porte `kind` (`sale`, `return`, `cash_movement`, `cash_open`, `cash_close` — pour les deux derniers, `id` est la session), `member_id`, `device_seq`, `created_at` (heure du téléphone, informative), `received_at` (ordre de la liste) et `amount` (chaîne décimale). Une nature inconnue est ignorée par l'app. Toute réponse du serveur, quelle que soit la route, remet à zéro la durée hors ligne de l'appareil (TD-9, `OfflineDurationGuard`).

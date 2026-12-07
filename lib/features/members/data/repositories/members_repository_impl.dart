@@ -23,19 +23,21 @@ class MembersRepositoryImpl implements MembersRepository {
   final AppDatabase _db;
 
   @override
-  Stream<List<StoreMember>> watchActiveMembers() =>
-      (_db.select(
-        _db.members,
-      )..where((m) => m.isActive.equals(true))).watch().map(
-        (rows) => rows.map(_fromRow).toList()
-          ..sort(
-            (a, b) => a.isOwner != b.isOwner
-                ? (a.isOwner ? -1 : 1)
-                : a.displayName.toLowerCase().compareTo(
-                    b.displayName.toLowerCase(),
-                  ),
-          ),
-      );
+  Stream<List<StoreMember>> watchActiveMembers() => (_db.select(
+    _db.members,
+  )..where((m) => m.isActive.equals(true))).watch().map(_sorted);
+
+  @override
+  Future<List<StoreMember>> localMembers() async =>
+      _sorted(await _db.select(_db.members).get());
+
+  /// Propriétaire d'abord, puis par nom.
+  List<StoreMember> _sorted(List<Member> rows) => rows.map(_fromRow).toList()
+    ..sort(
+      (a, b) => a.isOwner != b.isOwner
+          ? (a.isOwner ? -1 : 1)
+          : a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
+    );
 
   @override
   Future<StoreMember?> findLocal(String id) async {
