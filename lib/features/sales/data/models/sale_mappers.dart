@@ -64,10 +64,14 @@ extension SaleDtoToDomain on SaleDto {
     createdAt: DateTime.parse(createdAt),
     discount: discountFromStrings(discountType, discountValue),
     discountAmount: Decimal.parse(discountAmount),
+    performedByMemberId: performedByMemberId,
   );
 }
 
 /// Convertit domain.Sale → SalesCompanion drift.
+///
+/// L'auteur n'y figure pas : il est écrit par la file de synchro
+/// (`SyncQueueRepository`), dans la même transaction.
 extension DomainSaleToDrift on domain.Sale {
   /// Convertit l'entité du domaine en companion drift.
   drift_db.SalesCompanion toDriftCompanion() => drift_db.SalesCompanion(
@@ -97,6 +101,7 @@ extension DriftSaleToDomain on drift_db.Sale {
     createdAt: createdAt,
     discount: discountFromStrings(discountType, discountValue),
     discountAmount: Decimal.parse(discountAmount),
+    performedByMemberId: performedByMemberId,
   );
 }
 

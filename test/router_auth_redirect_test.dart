@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mobile/features/auth/domain/entities/member.dart';
 import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/features/auth/domain/entities/user.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
@@ -47,6 +48,16 @@ void main() {
       const AuthStoreSetupRequired(): Routes.storeSetup,
       const AuthPinSetupRequired(): Routes.pinSetup,
       const AuthPinRequired(): Routes.pinLogin,
+      const AuthProfileSelection(): Routes.profiles,
+      const AuthActivationRequired(
+        member: Member(
+          id: 'c1',
+          displayName: 'Koffi',
+          role: 'cashier',
+          credentialVersion: 1,
+          pinSet: false,
+        ),
+      ): Routes.activation,
     };
     for (final MapEntry(key: status, value: route) in cases.entries) {
       for (final from in [Routes.splash, Routes.register, Routes.home]) {

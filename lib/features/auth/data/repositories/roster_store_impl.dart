@@ -52,7 +52,12 @@ class RosterStoreImpl implements RosterStore {
         final pinChanged =
             previous != null &&
             previous.credentialVersion != member.credentialVersion;
-        if (!member.isActive || pinChanged) await _verifiers.forget(member.id);
+        // Rôle changé : ses permissions gardées pour le hors ligne sont
+        // périmées ; sa prochaine session passe par le serveur.
+        final roleChanged = previous != null && previous.role != member.role;
+        if (!member.isActive || pinChanged || roleChanged) {
+          await _verifiers.forget(member.id);
+        }
         continue;
       }
       // Membre de l'appareil : comparé à son profil en cache, à jour après

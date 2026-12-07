@@ -117,7 +117,20 @@ POST   /api/v1/auth/reset-password       Confirmer le reset avec token
 GET    /api/v1/members/me                Membre de cet appareil (pin_set, credential_version, permissions)
 POST   /api/v1/members/me/pin/initialize Premier PIN du propriétaire (X-Step-Up-Token ; 422 PIN_TOO_WEAK, 409 PIN_ALREADY_SET)
 PUT    /api/v1/members/me/pin            Changer son PIN (PIN actuel, ou X-Step-Up-Token si oublié/bloqué)
+GET    /api/v1/members                   Tous les membres, désactivés compris (members.manage)
+POST   /api/v1/members                   Ajouter un gérant ou un caissier → {member, activation_code, expires_at} (X-Step-Up-Token, formule Business)
+POST   /api/v1/members/{id}/pin/reset    Nouveau code d'activation, PIN effacé (X-Step-Up-Token)
+PATCH  /api/v1/members/{id}              Renommer, rôle, is_active (X-Step-Up-Token)
+POST   /api/v1/auth/activate             Activation d'un employé {member_id, activation_code, pin} → session d'opérateur
 ```
+
+**Employés (phase 7a)** : le code d'activation (8 chiffres, 24 h, usage
+unique) n'est montré qu'une fois et n'est jamais gardé. Erreurs propres :
+`OWNER_PIN_MIGRATION_REQUIRED` (le propriétaire doit d'abord passer au PIN à
+6 chiffres), `DEVICES_OUTDATED` (un appareil de la boutique a une app trop
+ancienne), `MEMBER_NAME_TAKEN`, `OWNER_NOT_EDITABLE`, `ACTIVATION_INVALID`
+(code faux, expiré ou déjà utilisé) ; messages par code dans
+`error_mapper.dart` (`_codeMap`).
 
 **Permissions (phase 5)** : chaque route métier exige une permission accordée
 par le rôle (`owner`, `manager`, `cashier`). `member.permissions` (liste de

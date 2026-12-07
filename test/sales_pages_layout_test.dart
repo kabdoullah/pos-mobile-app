@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'permission_fixtures.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
@@ -88,6 +89,7 @@ Future<void> pump(
     ProviderScope(
       overrides: [
         authProvider.overrideWith(_NoAuth.new),
+        allPermissionsOverride,
         salesRepositoryProvider.overrideWithValue(repo),
         returnsRepositoryProvider.overrideWithValue(returns),
         isOnlineProvider.overrideWith((ref) => Stream.value(online)),

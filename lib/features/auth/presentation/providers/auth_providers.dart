@@ -9,6 +9,7 @@ import '../../../../core/network/network_providers.dart';
 import '../../../../core/network/refresh_interceptor.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../domain/entities/member.dart';
+import '../../../members/domain/entities/store_member.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -94,6 +95,23 @@ class AuthPinRequired extends AuthStatus {
   /// True pour l'ancien PIN local à 4 chiffres (propriétaire sans PIN
   /// serveur) ; false pour le PIN à 6 chiffres du membre.
   bool get legacyPin => member?.pinSet != true;
+}
+
+/// Choix du profil sur un appareil partagé (boutique avec des employés) :
+/// la liste vient du miroir local des membres.
+class AuthProfileSelection extends AuthStatus {
+  /// Constructeur.
+  const AuthProfileSelection();
+}
+
+/// Employé sans PIN choisi dans le sélecteur : activation (code du
+/// propriétaire, puis PIN choisi), en ligne.
+class AuthActivationRequired extends AuthStatus {
+  /// Constructeur.
+  const AuthActivationRequired({required this.member});
+
+  /// Employé à activer.
+  final Member member;
 }
 
 /// Token valide + utilisateur authentifié + PIN vérifié dans cette session.
@@ -627,6 +645,60 @@ class Auth extends _$Auth {
     if (current is AuthAuthenticated && current.pinMigrationDue) {
       state = AsyncData(current.copyWith(pinMigrationDue: false));
     }
+  }
+
+  /// Ouvre le choix du profil (lien « Changer de profil » de l'écran PIN).
+  void chooseProfile() {
+    final current = state.value;
+    if (current is AuthPinRequired || current is AuthActivationRequired) {
+      state = const AsyncData(AuthProfileSelection());
+    }
+  }
+
+  /// Profil choisi : son PIN s'il en a un ; sinon l'ancien PIN pour le
+  /// propriétaire, l'activation pour un employé.
+  void selectProfile(StoreMember selected) {
+    if (state.value is! AuthProfileSelection) return;
+    final member = Member(
+      id: selected.id,
+      displayName: selected.displayName,
+      role: selected.role.key,
+      credentialVersion: selected.credentialVersion,
+      pinSet: selected.pinSet,
+    );
+    state = AsyncData(switch (selected) {
+      StoreMember(pinSet: true) => AuthPinRequired(member: member),
+      StoreMember(isOwner: true) => const AuthPinRequired(),
+      _ => AuthActivationRequired(member: member),
+    });
+  }
+
+  /// Active l'employé choisi : code du propriétaire, puis PIN. Ouvre sa
+  /// session (vérifiée par le serveur). Lève [ActivationInvalid],
+  /// [PinTooWeak] ou un message en français.
+  Future<void> activate(String code, String pin) async {
+    final current = state.value;
+    if (current is! AuthActivationRequired) return;
+    final repo = ref.read(authRepositoryProvider);
+    final Member member;
+    try {
+      member = await repo.activate(current.member.id, code, pin);
+    } on PinFailure {
+      rethrow;
+    } catch (e) {
+      throw errorToFrench(e);
+    }
+    _logger.i('[Auth.activate] Member activated, operator session open');
+    final user = await repo.getCurrentUser();
+    state = AsyncData(
+      user == null
+          ? const AuthUnauthenticated()
+          : AuthAuthenticated(
+              user,
+              member: member,
+              authLevel: AuthLevel.server,
+            ),
+    );
   }
 
   /// Verrouille la session : redemande le PIN sans déconnecter (inactivité,

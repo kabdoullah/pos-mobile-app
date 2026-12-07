@@ -9,7 +9,7 @@ import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/utils/phone_formatter.dart';
 import '../../../../core/utils/whatsapp_link.dart';
 import '../../../../core/widgets/index.dart';
-import '../../../auth/providers/seller_profile_provider.dart';
+import '../../../members/providers/receipt_seller_provider.dart';
 import '../../../auth/providers/store_provider.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/sale.dart';
@@ -100,12 +100,10 @@ class _WhatsAppReceiptSheetState extends ConsumerState<WhatsAppReceiptSheet> {
     });
 
     final store = await ref.read(storeConfigProvider.future);
-    String? sellerName;
-    try {
-      sellerName = await ref.read(sellerProfileProvider.future);
-    } on Exception {
-      // Nom du vendeur inconnu : ligne absente du reçu.
-    }
+    // Même nom que le ticket imprimé : l'employé auteur de la vente.
+    final sellerName = await ref.read(
+      receiptSellerNameProvider(widget.sale.performedByMemberId).future,
+    );
     if (store == null) {
       _fail('Boutique non configurée : reçu indisponible.');
       return;

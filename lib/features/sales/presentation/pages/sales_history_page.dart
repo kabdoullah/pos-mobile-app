@@ -16,6 +16,7 @@ import '../providers/sales_providers.dart';
 import 'date_range_filter_sheet.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/presentation/widgets/require_permission.dart';
 
 /// Période de l'historique, choisie par onglet.
@@ -110,6 +111,9 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
             .value ??
         const <String, List<SaleItemBrief>>{};
     final isSingleDay = DateUtils.isSameDay(_range.start, _range.end);
+    // Caissier (TD-6) : ses ventes du jour seulement, sans choix de période
+    // (les providers ramènent la plage à aujourd'hui).
+    final ownOnly = ref.watch(salesScopeProvider) != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -138,22 +142,25 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
               hintText: 'Produit, montant ou n° de reçu',
             ),
           ),
-          UnderlineTabs<_Period>(
-            tabs: [
-              (value: _Period.today, label: 'Aujourd’hui'),
-              (value: _Period.yesterday, label: 'Hier'),
-              (value: _Period.week, label: '7 jours'),
-              (value: _Period.month, label: 'Ce mois-ci'),
-              (
-                value: _Period.custom,
-                label: _period == _Period.custom
-                    ? periodLabel(_range)
-                    : 'Dates',
-              ),
-            ],
-            selected: _period,
-            onSelected: _select,
-          ),
+          if (ownOnly)
+            const OverlineHeader('Mes ventes du jour')
+          else
+            UnderlineTabs<_Period>(
+              tabs: [
+                (value: _Period.today, label: 'Aujourd’hui'),
+                (value: _Period.yesterday, label: 'Hier'),
+                (value: _Period.week, label: '7 jours'),
+                (value: _Period.month, label: 'Ce mois-ci'),
+                (
+                  value: _Period.custom,
+                  label: _period == _Period.custom
+                      ? periodLabel(_range)
+                      : 'Dates',
+                ),
+              ],
+              selected: _period,
+              onSelected: _select,
+            ),
           if (limited)
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -204,7 +211,10 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
               ),
               data: (sales) {
                 if (sales.isEmpty) {
-                  return _EmptyPeriod(period: _period, onSelect: _select);
+                  return _EmptyPeriod(
+                    period: ownOnly ? _Period.today : _period,
+                    onSelect: ownOnly ? null : _select,
+                  );
                 }
                 final visible = searchSales(sales, _query, items: items);
                 final totals = salesTotals(visible);
@@ -419,7 +429,9 @@ class _EmptyPeriod extends StatelessWidget {
   const _EmptyPeriod({required this.period, required this.onSelect});
 
   final _Period period;
-  final ValueChanged<_Period> onSelect;
+
+  /// Null : pas d'autre période proposée (caissier).
+  final ValueChanged<_Period>? onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -456,17 +468,19 @@ class _EmptyPeriod extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTypography.body.copyWith(color: colors.textSecondary),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Center(
-            child: SecondaryButton(
-              label: switch (next) {
-                _Period.week => 'Voir les 7 derniers jours',
-                _Period.month => 'Voir ce mois-ci',
-                _ => 'Choisir des dates',
-              },
-              onPressed: () => onSelect(next),
+          if (onSelect case final onSelect?) ...[
+            const SizedBox(height: AppSpacing.md),
+            Center(
+              child: SecondaryButton(
+                label: switch (next) {
+                  _Period.week => 'Voir les 7 derniers jours',
+                  _Period.month => 'Voir ce mois-ci',
+                  _ => 'Choisir des dates',
+                },
+                onPressed: () => onSelect(next),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

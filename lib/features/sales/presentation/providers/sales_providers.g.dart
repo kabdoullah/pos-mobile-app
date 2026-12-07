@@ -155,7 +155,7 @@ final class SalesHistoryProvider
   }
 }
 
-String _$salesHistoryHash() => r'7887999f1aca8cf01b6b360163ef81cedb73826d';
+String _$salesHistoryHash() => r'7190f334cabe50a21a3bbd258a68ad6ddd3b7c1d';
 
 /// Observe les ventes d'une plage de dates (incluse) — réémet à chaque
 /// changement drift.
@@ -259,7 +259,7 @@ final class SalesHistoryItemsProvider
   }
 }
 
-String _$salesHistoryItemsHash() => r'b2678ea06970fad78759e17ac00f66a092d1e5f0';
+String _$salesHistoryItemsHash() => r'e5ee3ca57061732d2acfd341af434330bdb2518e';
 
 /// Observe les articles des ventes d'une plage de dates (incluse), groupés
 /// par vente : résumé « Riz ×21, Lotus ×2 » et recherche par produit.

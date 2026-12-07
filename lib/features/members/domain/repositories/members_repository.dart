@@ -1,0 +1,36 @@
+import '../entities/store_member.dart';
+
+/// Membres de la boutique : miroir local (choix du profil) et gestion par le
+/// propriétaire (écran « Employés », phase 7a du backend).
+abstract interface class MembersRepository {
+  /// Membres actifs du miroir local, propriétaire d'abord puis par nom.
+  Stream<List<StoreMember>> watchActiveMembers();
+
+  /// Membre [id] du miroir local (désactivés compris), ou null.
+  Future<StoreMember?> findLocal(String id);
+
+  /// Tous les membres, désactivés compris (`GET /members`).
+  Future<List<StoreMember>> listMembers();
+
+  /// Ajoute un employé ; renvoie son code d'activation.
+  Future<(StoreMember, ActivationCode)> createMember({
+    required String displayName,
+    required MemberRole role,
+    required String stepUpToken,
+  });
+
+  /// Nouveau code d'activation (code expiré, PIN oublié ou bloqué).
+  Future<ActivationCode> resetPin(
+    String memberId, {
+    required String stepUpToken,
+  });
+
+  /// Renomme, change le rôle, désactive ou réactive ; champs null inchangés.
+  Future<StoreMember> updateMember(
+    String memberId, {
+    required String stepUpToken,
+    String? displayName,
+    MemberRole? role,
+    bool? isActive,
+  });
+}

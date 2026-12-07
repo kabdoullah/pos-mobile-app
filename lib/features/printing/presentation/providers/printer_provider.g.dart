@@ -55,7 +55,7 @@ final class PrinterProvider extends $NotifierProvider<Printer, PrinterState> {
   }
 }
 
-String _$printerHash() => r'5adbcefabef35e35b0205a55cbdc45995f3d4bc0';
+String _$printerHash() => r'0d96f8347acc0bb2024823214a937718bfbf7a6f';
 
 /// Manages Bluetooth printer connection lifecycle and printing.
 ///

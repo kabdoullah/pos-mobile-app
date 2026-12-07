@@ -113,6 +113,22 @@ sealed class OperatorLoginRequestDto with _$OperatorLoginRequestDto {
       _$OperatorLoginRequestDtoFromJson(json);
 }
 
+/// `POST /auth/activate` : code d'activation donné par le propriétaire et
+/// PIN choisi par l'employé.
+@freezed
+sealed class ActivateRequestDto with _$ActivateRequestDto {
+  /// Crée la requête.
+  const factory ActivateRequestDto({
+    @JsonKey(name: 'member_id') required String memberId,
+    @JsonKey(name: 'activation_code') required String activationCode,
+    required String pin,
+  }) = _ActivateRequestDto;
+
+  /// Lit le JSON (tests).
+  factory ActivateRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$ActivateRequestDtoFromJson(json);
+}
+
 /// `POST /members/me/pin/initialize`.
 @freezed
 sealed class PinInitializeRequestDto with _$PinInitializeRequestDto {
