@@ -52,7 +52,6 @@ class UpgradeSheet extends ConsumerWidget {
         .watch(subscriptionCatalogProvider)
         .value
         ?.cheapestWith(feature);
-    final planName = offer?.name ?? 'Starter';
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -68,8 +67,13 @@ class UpgradeSheet extends ConsumerWidget {
             Text(feature.label, style: AppTypography.sectionTitle),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Cette fonction fait partie de la formule $planName. '
-              'Vos ventes et vos données restent accessibles.',
+              // Aucune formule en vente ne l'inclut (formule retirée de la
+              // vente, catalogue absent) : pas de nom de formule inventé.
+              offer == null
+                  ? 'Cette fonction n’est pas incluse dans votre formule. '
+                        'Vos ventes et vos données restent accessibles.'
+                  : 'Cette fonction fait partie de la formule ${offer.name}. '
+                        'Vos ventes et vos données restent accessibles.',
               style: AppTypography.body.copyWith(color: colors.textSecondary),
             ),
             if (offer != null) ...[

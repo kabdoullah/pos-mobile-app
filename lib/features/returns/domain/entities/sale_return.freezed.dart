@@ -289,7 +289,9 @@ mixin _$SaleReturn {
  String get id; String get saleId;/// Numéro attribué par le serveur (0 tant que non synchronisé).
  int get returnNumber; ReturnReason get reason; String? get note; RefundMethod get refundMethod;/// Montant rendu au client.
  Decimal get refundAmount; DateTime get createdAt; ReturnSyncStatus get syncStatus;/// Code du refus serveur (`quantity_exceeded`…), si refusé.
- String? get rejectionCode; List<SaleReturnLine> get lines;
+ String? get rejectionCode; List<SaleReturnLine> get lines;/// Membre auteur du retour (figé à la création), null pour un retour
+/// d'avant l'attribution.
+ String? get performedByMemberId;
 /// Create a copy of SaleReturn
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -300,16 +302,16 @@ $SaleReturnCopyWith<SaleReturn> get copyWith => _$SaleReturnCopyWithImpl<SaleRet
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleReturn&&(identical(other.id, id) || other.id == id)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.returnNumber, returnNumber) || other.returnNumber == returnNumber)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.note, note) || other.note == note)&&(identical(other.refundMethod, refundMethod) || other.refundMethod == refundMethod)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode)&&const DeepCollectionEquality().equals(other.lines, lines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SaleReturn&&(identical(other.id, id) || other.id == id)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.returnNumber, returnNumber) || other.returnNumber == returnNumber)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.note, note) || other.note == note)&&(identical(other.refundMethod, refundMethod) || other.refundMethod == refundMethod)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode)&&const DeepCollectionEquality().equals(other.lines, lines)&&(identical(other.performedByMemberId, performedByMemberId) || other.performedByMemberId == performedByMemberId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,saleId,returnNumber,reason,note,refundMethod,refundAmount,createdAt,syncStatus,rejectionCode,const DeepCollectionEquality().hash(lines));
+int get hashCode => Object.hash(runtimeType,id,saleId,returnNumber,reason,note,refundMethod,refundAmount,createdAt,syncStatus,rejectionCode,const DeepCollectionEquality().hash(lines),performedByMemberId);
 
 @override
 String toString() {
-  return 'SaleReturn(id: $id, saleId: $saleId, returnNumber: $returnNumber, reason: $reason, note: $note, refundMethod: $refundMethod, refundAmount: $refundAmount, createdAt: $createdAt, syncStatus: $syncStatus, rejectionCode: $rejectionCode, lines: $lines)';
+  return 'SaleReturn(id: $id, saleId: $saleId, returnNumber: $returnNumber, reason: $reason, note: $note, refundMethod: $refundMethod, refundAmount: $refundAmount, createdAt: $createdAt, syncStatus: $syncStatus, rejectionCode: $rejectionCode, lines: $lines, performedByMemberId: $performedByMemberId)';
 }
 
 
@@ -320,7 +322,7 @@ abstract mixin class $SaleReturnCopyWith<$Res>  {
   factory $SaleReturnCopyWith(SaleReturn value, $Res Function(SaleReturn) _then) = _$SaleReturnCopyWithImpl;
 @useResult
 $Res call({
- String id, String saleId, int returnNumber, ReturnReason reason, String? note, RefundMethod refundMethod, Decimal refundAmount, DateTime createdAt, ReturnSyncStatus syncStatus, String? rejectionCode, List<SaleReturnLine> lines
+ String id, String saleId, int returnNumber, ReturnReason reason, String? note, RefundMethod refundMethod, Decimal refundAmount, DateTime createdAt, ReturnSyncStatus syncStatus, String? rejectionCode, List<SaleReturnLine> lines, String? performedByMemberId
 });
 
 
@@ -337,7 +339,7 @@ class _$SaleReturnCopyWithImpl<$Res>
 
 /// Create a copy of SaleReturn
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? saleId = null,Object? returnNumber = null,Object? reason = null,Object? note = freezed,Object? refundMethod = null,Object? refundAmount = null,Object? createdAt = null,Object? syncStatus = null,Object? rejectionCode = freezed,Object? lines = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? saleId = null,Object? returnNumber = null,Object? reason = null,Object? note = freezed,Object? refundMethod = null,Object? refundAmount = null,Object? createdAt = null,Object? syncStatus = null,Object? rejectionCode = freezed,Object? lines = null,Object? performedByMemberId = freezed,}) {
   return _then(SaleReturn(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,saleId: null == saleId ? _self.saleId : saleId // ignore: cast_nullable_to_non_nullable
@@ -350,7 +352,8 @@ as Decimal,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore:
 as DateTime,syncStatus: null == syncStatus ? _self.syncStatus : syncStatus // ignore: cast_nullable_to_non_nullable
 as ReturnSyncStatus,rejectionCode: freezed == rejectionCode ? _self.rejectionCode : rejectionCode // ignore: cast_nullable_to_non_nullable
 as String?,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
-as List<SaleReturnLine>,
+as List<SaleReturnLine>,performedByMemberId: freezed == performedByMemberId ? _self.performedByMemberId : performedByMemberId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -432,10 +435,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String saleId,  int returnNumber,  ReturnReason reason,  String? note,  RefundMethod refundMethod,  Decimal refundAmount,  DateTime createdAt,  ReturnSyncStatus syncStatus,  String? rejectionCode,  List<SaleReturnLine> lines)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String saleId,  int returnNumber,  ReturnReason reason,  String? note,  RefundMethod refundMethod,  Decimal refundAmount,  DateTime createdAt,  ReturnSyncStatus syncStatus,  String? rejectionCode,  List<SaleReturnLine> lines,  String? performedByMemberId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SaleReturn() when $default != null:
-return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note,_that.refundMethod,_that.refundAmount,_that.createdAt,_that.syncStatus,_that.rejectionCode,_that.lines);case _:
+return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note,_that.refundMethod,_that.refundAmount,_that.createdAt,_that.syncStatus,_that.rejectionCode,_that.lines,_that.performedByMemberId);case _:
   return orElse();
 
 }
@@ -453,10 +456,10 @@ return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String saleId,  int returnNumber,  ReturnReason reason,  String? note,  RefundMethod refundMethod,  Decimal refundAmount,  DateTime createdAt,  ReturnSyncStatus syncStatus,  String? rejectionCode,  List<SaleReturnLine> lines)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String saleId,  int returnNumber,  ReturnReason reason,  String? note,  RefundMethod refundMethod,  Decimal refundAmount,  DateTime createdAt,  ReturnSyncStatus syncStatus,  String? rejectionCode,  List<SaleReturnLine> lines,  String? performedByMemberId)  $default,) {final _that = this;
 switch (_that) {
 case _SaleReturn():
-return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note,_that.refundMethod,_that.refundAmount,_that.createdAt,_that.syncStatus,_that.rejectionCode,_that.lines);}
+return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note,_that.refundMethod,_that.refundAmount,_that.createdAt,_that.syncStatus,_that.rejectionCode,_that.lines,_that.performedByMemberId);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -470,10 +473,10 @@ return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String saleId,  int returnNumber,  ReturnReason reason,  String? note,  RefundMethod refundMethod,  Decimal refundAmount,  DateTime createdAt,  ReturnSyncStatus syncStatus,  String? rejectionCode,  List<SaleReturnLine> lines)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String saleId,  int returnNumber,  ReturnReason reason,  String? note,  RefundMethod refundMethod,  Decimal refundAmount,  DateTime createdAt,  ReturnSyncStatus syncStatus,  String? rejectionCode,  List<SaleReturnLine> lines,  String? performedByMemberId)?  $default,) {final _that = this;
 switch (_that) {
 case _SaleReturn() when $default != null:
-return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note,_that.refundMethod,_that.refundAmount,_that.createdAt,_that.syncStatus,_that.rejectionCode,_that.lines);case _:
+return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note,_that.refundMethod,_that.refundAmount,_that.createdAt,_that.syncStatus,_that.rejectionCode,_that.lines,_that.performedByMemberId);case _:
   return null;
 
 }
@@ -485,7 +488,7 @@ return $default(_that.id,_that.saleId,_that.returnNumber,_that.reason,_that.note
 
 
 class _SaleReturn implements SaleReturn {
-  const _SaleReturn({required this.id, required this.saleId, required this.returnNumber, required this.reason, this.note, required this.refundMethod, required this.refundAmount, required this.createdAt, required this.syncStatus, this.rejectionCode, required  List<SaleReturnLine> lines}): _lines = lines;
+  const _SaleReturn({required this.id, required this.saleId, required this.returnNumber, required this.reason, this.note, required this.refundMethod, required this.refundAmount, required this.createdAt, required this.syncStatus, this.rejectionCode, required  List<SaleReturnLine> lines, this.performedByMemberId}): _lines = lines;
   
 
 @override final  String id;
@@ -508,6 +511,9 @@ class _SaleReturn implements SaleReturn {
   return EqualUnmodifiableListView(_lines);
 }
 
+/// Membre auteur du retour (figé à la création), null pour un retour
+/// d'avant l'attribution.
+@override final  String? performedByMemberId;
 
 /// Create a copy of SaleReturn
 /// with the given fields replaced by the non-null parameter values.
@@ -519,16 +525,16 @@ _$SaleReturnCopyWith<_SaleReturn> get copyWith => __$SaleReturnCopyWithImpl<_Sal
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleReturn&&(identical(other.id, id) || other.id == id)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.returnNumber, returnNumber) || other.returnNumber == returnNumber)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.note, note) || other.note == note)&&(identical(other.refundMethod, refundMethod) || other.refundMethod == refundMethod)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode)&&const DeepCollectionEquality().equals(other._lines, _lines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SaleReturn&&(identical(other.id, id) || other.id == id)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.returnNumber, returnNumber) || other.returnNumber == returnNumber)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.note, note) || other.note == note)&&(identical(other.refundMethod, refundMethod) || other.refundMethod == refundMethod)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode)&&const DeepCollectionEquality().equals(other._lines, _lines)&&(identical(other.performedByMemberId, performedByMemberId) || other.performedByMemberId == performedByMemberId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,saleId,returnNumber,reason,note,refundMethod,refundAmount,createdAt,syncStatus,rejectionCode,const DeepCollectionEquality().hash(_lines));
+int get hashCode => Object.hash(runtimeType,id,saleId,returnNumber,reason,note,refundMethod,refundAmount,createdAt,syncStatus,rejectionCode,const DeepCollectionEquality().hash(_lines),performedByMemberId);
 
 @override
 String toString() {
-  return 'SaleReturn(id: $id, saleId: $saleId, returnNumber: $returnNumber, reason: $reason, note: $note, refundMethod: $refundMethod, refundAmount: $refundAmount, createdAt: $createdAt, syncStatus: $syncStatus, rejectionCode: $rejectionCode, lines: $lines)';
+  return 'SaleReturn(id: $id, saleId: $saleId, returnNumber: $returnNumber, reason: $reason, note: $note, refundMethod: $refundMethod, refundAmount: $refundAmount, createdAt: $createdAt, syncStatus: $syncStatus, rejectionCode: $rejectionCode, lines: $lines, performedByMemberId: $performedByMemberId)';
 }
 
 
@@ -539,7 +545,7 @@ abstract mixin class _$SaleReturnCopyWith<$Res> implements $SaleReturnCopyWith<$
   factory _$SaleReturnCopyWith(_SaleReturn value, $Res Function(_SaleReturn) _then) = __$SaleReturnCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String saleId, int returnNumber, ReturnReason reason, String? note, RefundMethod refundMethod, Decimal refundAmount, DateTime createdAt, ReturnSyncStatus syncStatus, String? rejectionCode, List<SaleReturnLine> lines
+ String id, String saleId, int returnNumber, ReturnReason reason, String? note, RefundMethod refundMethod, Decimal refundAmount, DateTime createdAt, ReturnSyncStatus syncStatus, String? rejectionCode, List<SaleReturnLine> lines, String? performedByMemberId
 });
 
 
@@ -556,7 +562,7 @@ class __$SaleReturnCopyWithImpl<$Res>
 
 /// Create a copy of SaleReturn
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? saleId = null,Object? returnNumber = null,Object? reason = null,Object? note = freezed,Object? refundMethod = null,Object? refundAmount = null,Object? createdAt = null,Object? syncStatus = null,Object? rejectionCode = freezed,Object? lines = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? saleId = null,Object? returnNumber = null,Object? reason = null,Object? note = freezed,Object? refundMethod = null,Object? refundAmount = null,Object? createdAt = null,Object? syncStatus = null,Object? rejectionCode = freezed,Object? lines = null,Object? performedByMemberId = freezed,}) {
   return _then(_SaleReturn(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,saleId: null == saleId ? _self.saleId : saleId // ignore: cast_nullable_to_non_nullable
@@ -569,7 +575,8 @@ as Decimal,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore:
 as DateTime,syncStatus: null == syncStatus ? _self.syncStatus : syncStatus // ignore: cast_nullable_to_non_nullable
 as ReturnSyncStatus,rejectionCode: freezed == rejectionCode ? _self.rejectionCode : rejectionCode // ignore: cast_nullable_to_non_nullable
 as String?,lines: null == lines ? _self._lines : lines // ignore: cast_nullable_to_non_nullable
-as List<SaleReturnLine>,
+as List<SaleReturnLine>,performedByMemberId: freezed == performedByMemberId ? _self.performedByMemberId : performedByMemberId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -228,6 +228,8 @@ class PullService {
                   cashSessionId: drift.Value(
                     dto.cashSessionId ?? returnOrigins[dto.id],
                   ),
+                  // La ligne est remplacée : l'auteur doit être réécrit.
+                  performedByMemberId: drift.Value(dto.performedByMemberId),
                 ),
                 mode: drift.InsertMode.insertOrReplace,
               );

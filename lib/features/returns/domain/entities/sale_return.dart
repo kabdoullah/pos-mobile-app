@@ -109,5 +109,9 @@ sealed class SaleReturn with _$SaleReturn {
     /// Code du refus serveur (`quantity_exceeded`…), si refusé.
     String? rejectionCode,
     required List<SaleReturnLine> lines,
+
+    /// Membre auteur du retour (figé à la création), null pour un retour
+    /// d'avant l'attribution.
+    String? performedByMemberId,
   }) = _SaleReturn;
 }

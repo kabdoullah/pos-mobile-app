@@ -78,6 +78,9 @@ sealed class SaleReturnDto with _$SaleReturnDto {
     @JsonKey(name: 'created_at') required String createdAt,
     // Session de caisse ; absente d'un retour hors session ou antérieur.
     @JsonKey(name: 'cash_session_id') String? cashSessionId,
+
+    /// Membre auteur du retour (figé par le serveur).
+    @JsonKey(name: 'performed_by_member_id') String? performedByMemberId,
     required List<SaleReturnItemDto> items,
   }) = _SaleReturnDto;
 

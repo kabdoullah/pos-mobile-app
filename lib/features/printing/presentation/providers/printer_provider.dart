@@ -160,7 +160,8 @@ class Printer extends _$Printer {
       sale: sale,
       saleReturn: saleReturn,
       lines: lines,
-      sellerName: await _sellerName(null),
+      // Auteur du retour (même règle que la vente), pas celui de la vente.
+      sellerName: await _sellerName(saleReturn.performedByMemberId),
       logo: await _logo(),
     );
   });

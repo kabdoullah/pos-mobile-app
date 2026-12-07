@@ -259,6 +259,7 @@ void main() {
           refundMethod: 'mobile_money_wave',
           refundAmount: '1000.00',
           createdAt: _now,
+          performedByMemberId: 'c1',
           items: [
             SaleReturnItemDto(
               id: 'ri-1',
@@ -291,6 +292,8 @@ void main() {
     expect(r.returnNumber, 9);
     expect(r.refundMethod, RefundMethod.wave);
     expect(r.syncStatus, ReturnSyncStatus.synced);
+    // Auteur gardé : le reçu du retour porte son nom.
+    expect(r.performedByMemberId, 'c1');
     expect(r.lines, hasLength(1));
     final line = (await repository.watchReturnableLines(sale).first).single;
     expect(line.returnedQuantity, 1);
