@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/error_mapper.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../devices/presentation/providers/devices_providers.dart';
 import '../../../devices/presentation/widgets/step_up_sheet.dart';
 import '../../../subscription/domain/entities/subscription.dart';
@@ -229,6 +235,9 @@ class _MemberTile extends ConsumerWidget {
   }
 
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
+    final canViewActivity = ref
+        .read(permissionsProvider)
+        .can(AppPermission.activityView);
     final action = await showModalBottomSheet<_MemberAction>(
       context: context,
       builder: (context) => SafeArea(
@@ -244,7 +253,7 @@ class _MemberTile extends ConsumerWidget {
               ),
             ),
             for (final action in _MemberAction.values)
-              if (action.availableFor(member))
+              if (action.availableFor(member, canViewActivity: canViewActivity))
                 ListTile(
                   title: Text(action.label(member)),
                   onTap: () => Navigator.of(context).pop(action),
@@ -255,12 +264,31 @@ class _MemberTile extends ConsumerWidget {
       ),
     );
     if (action == null || !context.mounted) return;
-    if (!await ensureOnline(context, ref, action: 'La modification') ||
+    if (!await ensureOnline(
+          context,
+          ref,
+          action: action == _MemberAction.activity
+              ? 'L’activité'
+              : 'La modification',
+        ) ||
         !context.mounted) {
       return;
     }
     final actions = ref.read(memberActionsProvider.notifier);
     switch (action) {
+      case _MemberAction.activity:
+        // Écran en ligne, formule Business.
+        if (await requireFeature(context, ref, PlanFeature.employeeActivity) &&
+            context.mounted) {
+          unawaited(
+            context.push(
+              Uri(
+                path: Routes.activity,
+                queryParameters: {'member': member.id},
+              ).toString(),
+            ),
+          );
+        }
       case _MemberAction.newCode:
         await _run(context, () async {
           final code = await withStepUp(
@@ -346,14 +374,18 @@ class _MemberTile extends ConsumerWidget {
 }
 
 enum _MemberAction {
+  activity,
   newCode,
   edit,
   toggleActive;
 
-  bool availableFor(StoreMember member) => switch (this) {
-    newCode || edit => member.isActive,
-    toggleActive => true,
-  };
+  /// [canViewActivity] : permission `activity.view`.
+  bool availableFor(StoreMember member, {required bool canViewActivity}) =>
+      switch (this) {
+        activity => canViewActivity,
+        newCode || edit => member.isActive,
+        toggleActive => true,
+      };
 
   String label(StoreMember member) => switch (this) {
     newCode =>
@@ -362,6 +394,7 @@ enum _MemberAction {
           : 'Nouveau code d’activation',
     edit => 'Renommer ou changer le rôle',
     toggleActive => member.isActive ? 'Désactiver' : 'Réactiver',
+    activity => 'Voir l’activité',
   };
 }
 

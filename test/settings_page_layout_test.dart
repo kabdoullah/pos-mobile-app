@@ -128,6 +128,9 @@ void main() {
       expect(find.text('Opérations refusées'), findsNothing);
       // La file mêle ventes, retours, produits et caisse.
       expect(find.text('3 modifications en attente'), findsOneWidget);
+      // Propriétaire : `activity.view`, tuile « Activité » proposée.
+      await tester.scrollUntilVisible(find.text('Activité'), 200);
+      expect(find.text('Activité'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Se déconnecter'), 200);
       expect(
         find.text('+225 07 00 00 00 00 · Vendeur : Awa Koné'),
