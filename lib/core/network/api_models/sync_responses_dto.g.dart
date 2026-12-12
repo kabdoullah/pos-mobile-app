@@ -23,6 +23,7 @@ _SaleSyncResultDto _$SaleSyncResultDtoFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       status: json['status'] as String,
       receiptNumber: (json['receipt_number'] as num?)?.toInt(),
+      errorCode: json['error_code'] as String?,
       error: json['error'] as String?,
     );
 
@@ -31,6 +32,7 @@ Map<String, dynamic> _$SaleSyncResultDtoToJson(_SaleSyncResultDto instance) =>
       'id': instance.id,
       'status': instance.status,
       'receipt_number': instance.receiptNumber,
+      'error_code': instance.errorCode,
       'error': instance.error,
     };
 
@@ -65,3 +67,45 @@ Map<String, dynamic> _$ProductSyncResponseDtoToJson(
   'status': instance.status,
   'server_state': instance.serverState,
 };
+
+_ActivitySyncBatchRequestDto _$ActivitySyncBatchRequestDtoFromJson(
+  Map<String, dynamic> json,
+) => _ActivitySyncBatchRequestDto(
+  events: (json['events'] as List<dynamic>)
+      .map((e) => e as Map<String, dynamic>)
+      .toList(),
+);
+
+Map<String, dynamic> _$ActivitySyncBatchRequestDtoToJson(
+  _ActivitySyncBatchRequestDto instance,
+) => <String, dynamic>{'events': instance.events};
+
+_ActivitySyncResultDto _$ActivitySyncResultDtoFromJson(
+  Map<String, dynamic> json,
+) => _ActivitySyncResultDto(
+  id: json['id'] as String,
+  status: json['status'] as String,
+  errorCode: json['error_code'] as String?,
+  error: json['error'] as String?,
+);
+
+Map<String, dynamic> _$ActivitySyncResultDtoToJson(
+  _ActivitySyncResultDto instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'status': instance.status,
+  'error_code': instance.errorCode,
+  'error': instance.error,
+};
+
+_ActivitySyncBatchResponseDto _$ActivitySyncBatchResponseDtoFromJson(
+  Map<String, dynamic> json,
+) => _ActivitySyncBatchResponseDto(
+  results: (json['results'] as List<dynamic>)
+      .map((e) => ActivitySyncResultDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
+);
+
+Map<String, dynamic> _$ActivitySyncBatchResponseDtoToJson(
+  _ActivitySyncBatchResponseDto instance,
+) => <String, dynamic>{'results': instance.results};

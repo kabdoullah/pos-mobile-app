@@ -8,6 +8,7 @@ import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/sync/sync_orchestrator.dart';
 import '../../../cash_register/domain/repositories/cash_register_repository.dart';
 import '../../../cash_register/providers/cash_register_di_providers.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../catalog/domain/entities/product.dart';
 import '../../../catalog/providers/catalog_di_providers.dart';
 import '../../providers/sales_di_providers.dart';
@@ -96,9 +97,24 @@ Stream<List<sale_entity.Sale>> salesHistory(
   required DateTime startDate,
   required DateTime endDate,
 }) {
+  final (start, end, performedBy) = _scoped(ref, startDate, endDate);
   return ref
       .watch(salesRepositoryProvider)
-      .watchSalesByDateRange(startDate, endDate);
+      .watchSalesByDateRange(start, end, performedBy: performedBy);
+}
+
+/// Plage demandée, ramenée pour un caissier (TD-6) à aujourd'hui et à ses
+/// propres ventes ; inchangée avec `sales.view_all`.
+(DateTime, DateTime, String?) _scoped(
+  Ref ref,
+  DateTime startDate,
+  DateTime endDate,
+) {
+  final performedBy = ref.watch(salesScopeProvider);
+  if (performedBy == null) return (startDate, endDate, null);
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return (today, today, performedBy);
 }
 
 /// Observe les articles des ventes d'une plage de dates (incluse), groupés
@@ -109,9 +125,10 @@ Stream<Map<String, List<SaleItemBrief>>> salesHistoryItems(
   required DateTime startDate,
   required DateTime endDate,
 }) {
+  final (start, end, performedBy) = _scoped(ref, startDate, endDate);
   return ref
       .watch(salesRepositoryProvider)
-      .watchSaleItemsByDateRange(startDate, endDate);
+      .watchSaleItemsByDateRange(start, end, performedBy: performedBy);
 }
 
 /// Observe une vente — permet aux écrans ouverts d'afficher le numéro de reçu

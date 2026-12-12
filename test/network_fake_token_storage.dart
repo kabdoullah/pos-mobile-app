@@ -33,6 +33,12 @@ class FakeTokenStorage implements TokenStorage {
   Future<String?> getAccessToken() async => operatorToken ?? accessToken;
 
   @override
+  Future<String?> getDeviceAccessToken() async => accessToken;
+
+  @override
+  Future<String?> getDeviceId() async => deviceId;
+
+  @override
   Future<String?> getOperatorToken() async => operatorToken;
 
   @override

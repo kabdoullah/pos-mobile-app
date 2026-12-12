@@ -240,15 +240,19 @@ class SalesRepositoryImpl implements SalesRepository {
   @override
   Stream<List<sale_entity.Sale>> watchSalesByDateRange(
     DateTime startDate,
-    DateTime endDate,
-  ) {
+    DateTime endDate, {
+    String? performedBy,
+  }) {
     final (rangeStart, rangeEnd) = _dayBounds(startDate, endDate);
 
     return (db.select(db.sales)
           ..where(
             (t) =>
                 t.createdAt.isBiggerOrEqualValue(rangeStart) &
-                t.createdAt.isSmallerThanValue(rangeEnd),
+                t.createdAt.isSmallerThanValue(rangeEnd) &
+                (performedBy == null
+                    ? const drift.Constant(true)
+                    : t.performedByMemberId.equals(performedBy)),
           )
           ..orderBy([
             (t) => drift.OrderingTerm(
@@ -263,15 +267,19 @@ class SalesRepositoryImpl implements SalesRepository {
   @override
   Stream<Map<String, List<SaleItemBrief>>> watchSaleItemsByDateRange(
     DateTime startDate,
-    DateTime endDate,
-  ) {
+    DateTime endDate, {
+    String? performedBy,
+  }) {
     final (rangeStart, rangeEnd) = _dayBounds(startDate, endDate);
     final query =
         db.select(db.saleItems).join([
           drift.innerJoin(db.sales, db.sales.id.equalsExp(db.saleItems.saleId)),
         ])..where(
           db.sales.createdAt.isBiggerOrEqualValue(rangeStart) &
-              db.sales.createdAt.isSmallerThanValue(rangeEnd),
+              db.sales.createdAt.isSmallerThanValue(rangeEnd) &
+              (performedBy == null
+                  ? const drift.Constant(true)
+                  : db.sales.performedByMemberId.equals(performedBy)),
         );
     return query.watch().map((rows) {
       final bySale = <String, List<SaleItemBrief>>{};
@@ -354,9 +362,16 @@ class SalesRepositoryImpl implements SalesRepository {
       .map((row) => row.read<int>('has_sales') == 1);
 
   @override
-  Stream<DailyStats> watchTodayStats() {
+  Stream<DailyStats> watchTodayStats({String? performedBy}) {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
+    // Caissier : ses ventes et ses retours seulement.
+    final byMember = performedBy == null
+        ? ''
+        : ' AND performed_by_member_id = ?';
+    final member = [
+      if (performedBy != null) drift.Variable.withString(performedBy),
+    ];
 
     // Remboursements du jour (date du retour, pas de la vente) : ils sortent
     // de la caisse aujourd'hui (ADR-0010).
@@ -368,17 +383,20 @@ class SalesRepositoryImpl implements SalesRepository {
           '  COALESCE(SUM(CASE WHEN payment_method = ? THEN CAST(total_amount AS INTEGER) ELSE 0 END), 0) AS cash_total, '
           '  COALESCE(SUM(CASE WHEN payment_method != ? THEN CAST(total_amount AS INTEGER) ELSE 0 END), 0) AS mobile_total, '
           '  (SELECT COALESCE(SUM(CAST(refund_amount AS INTEGER)), 0) '
-          "     FROM sale_returns WHERE created_at >= ? AND sync_status != 'rejected') AS refund_total, "
+          "     FROM sale_returns WHERE created_at >= ? AND sync_status != 'rejected'$byMember) AS refund_total, "
           '  (SELECT COALESCE(SUM(CAST(refund_amount AS INTEGER)), 0) '
           "     FROM sale_returns WHERE created_at >= ? AND sync_status != 'rejected' "
-          "       AND refund_method = 'cash') AS cash_refund "
-          'FROM sales WHERE created_at >= ?',
+          "       AND refund_method = 'cash'$byMember) AS cash_refund "
+          'FROM sales WHERE created_at >= ?$byMember',
           variables: [
             drift.Variable.withString('cash'),
             drift.Variable.withString('cash'),
             drift.Variable.withDateTime(todayStart),
+            ...member,
             drift.Variable.withDateTime(todayStart),
+            ...member,
             drift.Variable.withDateTime(todayStart),
+            ...member,
           ],
           readsFrom: {db.sales, db.saleReturns},
         )

@@ -103,7 +103,7 @@ void main() {
       ),
     );
 
-    await push.pushPendingCashSessionOpens();
+    await push.pushPendingOperations();
 
     final body =
         verify(() => cashRemote.openSession(captureAny())).captured.single
@@ -143,7 +143,7 @@ void main() {
       ),
     );
 
-    await push.pushPendingCashMovements();
+    await push.pushPendingOperations();
 
     final captured = verify(
       () => cashRemote.createMovement(captureAny(), captureAny()),
@@ -201,7 +201,7 @@ void main() {
       ),
     );
 
-    await push.pushPendingCashSessionCloses();
+    await push.pushPendingOperations();
 
     final captured = verify(
       () => cashRemote.closeSession(captureAny(), captureAny()),
@@ -269,7 +269,7 @@ void main() {
         ),
       );
 
-      await push.pushPendingReturns();
+      await push.pushPendingOperations();
 
       final batch =
           verify(() => syncRemote.pushReturns(captureAny())).captured.single

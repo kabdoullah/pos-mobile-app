@@ -90,7 +90,7 @@ void main() {
         .toList();
     await Future<void>.delayed(Duration.zero);
 
-    await pushService.pushPendingSales();
+    await pushService.pushPendingOperations();
 
     expect(await numbers, [0, 42]);
     final entry = (await db.select(db.syncQueue).get()).single;
@@ -114,7 +114,7 @@ void main() {
     );
     stubPushResult(sale.id, receiptNumber: 1);
 
-    await pushService.pushPendingSales();
+    await pushService.pushPendingOperations();
 
     final batch =
         verify(() => remote.pushSales(captureAny())).captured.single
@@ -126,7 +126,7 @@ void main() {
     final sale = await createOfflineSale();
     stubPushResult(sale.id, receiptNumber: null);
 
-    await pushService.pushPendingSales();
+    await pushService.pushPendingOperations();
 
     expect((await salesRepository.getSale(sale.id))!.receiptNumber, 0);
     final entry = (await db.select(db.syncQueue).get()).single;
@@ -141,7 +141,7 @@ void main() {
         () => remote.pushSales(any()),
       ).thenThrow(DioException(requestOptions: RequestOptions()));
 
-      await pushService.pushPendingSales();
+      await pushService.pushPendingOperations();
 
       final entry = (await db.select(db.syncQueue).get()).single;
       expect(entry.status, 'pending');

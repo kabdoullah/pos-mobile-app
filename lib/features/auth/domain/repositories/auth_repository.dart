@@ -69,6 +69,23 @@ abstract class AuthRepository {
   /// repartent avec le jeton de l'appareil.
   Future<void> endOperatorSession();
 
+  /// Active l'employé [memberId] (en ligne) : code du propriétaire, puis PIN
+  /// choisi. Ouvre sa session d'opérateur. Lève [ActivationInvalid] ou
+  /// [PinTooWeak].
+  Future<Member> activate(String memberId, String code, String pin);
+
+  /// True si [memberId] peut ouvrir sa session hors ligne : vérificateur
+  /// local valable pour [credentialVersion].
+  Future<bool> canOpenOffline(String memberId, int credentialVersion);
+
+  /// True si l'appareil est hors ligne depuis plus de 7 jours (TD-9) : un
+  /// employé ne peut alors plus ouvrir de session hors ligne.
+  Future<bool> offlineTooLong();
+
+  /// True si une session d'opérateur ouverte par le serveur est en cours
+  /// (jeton d'opérateur présent).
+  Future<bool> hasOperatorSession();
+
   /// Demande un email de réinitialisation de mot de passe.
   Future<void> sendPasswordReset(String email);
 

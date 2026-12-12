@@ -8,6 +8,7 @@ import '../features/auth/presentation/providers/session_lock_provider.dart';
 import 'theme.dart';
 import 'theme/theme_mode_provider.dart';
 import '../core/router/app_router.dart';
+import '../features/cash_register/presentation/providers/cash_handover_provider.dart';
 
 /// Widget racine de l'application.
 class PosMobileApp extends ConsumerWidget {
@@ -24,6 +25,9 @@ class PosMobileApp extends ConsumerWidget {
     ref.listen(syncOrchestratorProvider, (_, _) {});
     // Idem pour le verrouillage de session après inactivité.
     ref.listen(sessionLockProvider, (_, _) {});
+    // Passation de caisse (TD-5) : doit observer chaque déverrouillage, y
+    // compris le premier.
+    ref.listen(cashHandoverProvider, (_, _) {});
 
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);

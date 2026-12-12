@@ -7,7 +7,10 @@ import 'page_transitions.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/pin_setup_page.dart';
+import '../../features/auth/presentation/pages/member_activation_page.dart';
 import '../../features/auth/presentation/pages/pin_login_page.dart';
+import '../../features/members/presentation/pages/members_page.dart';
+import '../../features/auth/presentation/pages/profile_picker_page.dart';
 import '../../features/auth/presentation/pages/phone_login_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/store_setup_page.dart';
@@ -22,6 +25,9 @@ import '../../features/cash_register/presentation/pages/cash_register_page.dart'
 import '../../features/cash_register/presentation/pages/cash_session_detail_page.dart';
 import '../../features/cash_register/presentation/pages/cash_session_history_page.dart';
 import '../../features/cash_register/presentation/pages/close_cash_session_page.dart';
+import '../../features/cash_register/presentation/widgets/handover_sheet.dart';
+import '../../features/activity/presentation/pages/activity_page.dart';
+import '../../features/activity/presentation/pages/operations_to_review_page.dart';
 import '../../features/catalog/presentation/pages/categories_page.dart';
 import '../../features/catalog/presentation/pages/product_form_page.dart';
 import '../../features/catalog/presentation/pages/product_import_page.dart';
@@ -38,6 +44,7 @@ import '../../features/returns/presentation/pages/sale_return_page.dart';
 import '../../features/sales/presentation/pages/sale_detail_page.dart';
 import '../../features/sales/domain/entities/sale.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/settings/presentation/pages/rejected_operations_page.dart';
 import '../../features/settings/presentation/pages/sync_status_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/subscription/domain/entities/subscription.dart';
@@ -65,6 +72,12 @@ abstract class Routes {
 
   /// Connexion quotidienne par PIN.
   static const String pinLogin = '/pin-login';
+
+  /// Choix du profil (appareil partagé).
+  static const String profiles = '/profiles';
+
+  /// Activation d'un employé (code puis PIN).
+  static const String activation = '/activation';
 
   /// Connexion par téléphone pour la récupération de compte / un nouvel
   /// appareil.
@@ -152,6 +165,20 @@ abstract class Routes {
   /// Appareils enregistrés de la boutique (propriétaire).
   static const String devices = '/settings/devices';
 
+  /// Employés de la boutique (propriétaire).
+  static const String employees = '/settings/employees';
+
+  /// Opérations refusées définitivement par le serveur (propriétaire).
+  static const String rejectedOperations = '/settings/rejected';
+
+  /// « Opérations à vérifier » : faites hors ligne pendant un changement de
+  /// droits de leur auteur (`activity.view`).
+  static const String operationsToReview = '/settings/to-review';
+
+  /// « Activité » de la boutique (`activity.view`, formule Business) ;
+  /// `?member=<id>` fixe le membre (fiche d'un employé).
+  static const String activity = '/settings/activity';
+
   /// « Mon abonnement » : formule, statut, formules disponibles (ADR-0017).
   static const String subscription = '/settings/subscription';
 
@@ -181,6 +208,8 @@ const _authRoutes = {
   Routes.emailLogin,
   Routes.pinSetup,
   Routes.pinLogin,
+  Routes.profiles,
+  Routes.activation,
   Routes.storeSetup,
   Routes.storeSuspended,
 };
@@ -201,7 +230,11 @@ String? authRedirect(AsyncValue<AuthStatus> auth, String? location) {
     // l'affiche.
     error: (_, _) {
       if (_publicRoutes.contains(location)) return null;
-      if (location == Routes.pinLogin || location == Routes.pinSetup) {
+      if (const {
+        Routes.pinLogin,
+        Routes.pinSetup,
+        Routes.activation,
+      }.contains(location)) {
         return null;
       }
       return Routes.emailLogin;
@@ -212,6 +245,8 @@ String? authRedirect(AsyncValue<AuthStatus> auth, String? location) {
       AuthStoreSetupRequired() => Routes.storeSetup,
       AuthPinSetupRequired() => Routes.pinSetup,
       AuthPinRequired() => Routes.pinLogin,
+      AuthProfileSelection() => Routes.profiles,
+      AuthActivationRequired() => Routes.activation,
       // Ancien PIN à 4 chiffres, en ligne : choix du PIN à 6 chiffres
       // proposé (« Plus tard » possible), sur l'écran de création du PIN.
       AuthAuthenticated(pinMigrationDue: true) => Routes.pinSetup,
@@ -238,7 +273,7 @@ const _routePermissions = <String, AppPermission>{
   Routes.barcodeScanner: AppPermission.catalogView,
   Routes.saleCheckout: AppPermission.salesCreate,
   Routes.saleScanner: AppPermission.salesCreate,
-  Routes.saleDetail: AppPermission.salesViewAll,
+  Routes.saleDetail: AppPermission.salesViewOwn,
   Routes.saleReturn: AppPermission.returnsCreate,
   Routes.cashHistory: AppPermission.cashView,
   Routes.cashSessionDetail: AppPermission.cashView,
@@ -246,6 +281,11 @@ const _routePermissions = <String, AppPermission>{
   Routes.subscription: AppPermission.subscriptionManage,
   Routes.subscriptionPayment: AppPermission.subscriptionManage,
   Routes.devices: AppPermission.devicesRevoke,
+  Routes.employees: AppPermission.membersManage,
+  // Propriétaire : les refus portent sur les membres et leurs rôles.
+  Routes.rejectedOperations: AppPermission.membersManage,
+  Routes.operationsToReview: AppPermission.activityView,
+  Routes.activity: AppPermission.activityView,
 };
 
 /// Garde des pages protégées : sans la permission de la page [location]
@@ -315,6 +355,16 @@ GoRouter appRouter(Ref ref) {
             PageTransitions.fade(context, state, const PinLoginPage()),
       ),
       GoRoute(
+        path: Routes.profiles,
+        pageBuilder: (context, state) =>
+            PageTransitions.fade(context, state, const ProfilePickerPage()),
+      ),
+      GoRoute(
+        path: Routes.activation,
+        pageBuilder: (context, state) =>
+            PageTransitions.fade(context, state, const MemberActivationPage()),
+      ),
+      GoRoute(
         path: Routes.storeSetup,
         pageBuilder: (context, state) =>
             PageTransitions.fade(context, state, const StoreSetupPage()),
@@ -335,11 +385,11 @@ GoRouter appRouter(Ref ref) {
       // ==========================================
       StatefulShellRoute.indexedStack(
         pageBuilder: (context, state, navigationShell) {
-          // On enveloppe le shell dans votre MainShell (qui contient Scaffold + votre AppBottomNavBar)
           return PageTransitions.fade(
             context,
             state,
-            MainShell(navigationShell: navigationShell),
+            // Passation de caisse proposée au déverrouillage (TD-5).
+            HandoverGate(child: MainShell(navigationShell: navigationShell)),
           );
         },
         // Ordre des branches = ordre de l'enum ShellBranch (main_shell.dart).
@@ -386,7 +436,8 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: Routes.salesHistory,
                 builder: (context, state) => const RequirePermission(
-                  permission: AppPermission.salesViewAll,
+                  // Caissier : ses ventes du jour seulement (salesScope).
+                  permission: AppPermission.salesViewOwn,
                   fallback: NoAccessView(),
                   child: SalesHistoryPage(),
                 ),
@@ -442,8 +493,25 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const SyncStatusPage(),
       ),
       GoRoute(
+        path: Routes.operationsToReview,
+        builder: (context, state) => const OperationsToReviewPage(),
+      ),
+      GoRoute(
+        path: Routes.activity,
+        builder: (context, state) =>
+            ActivityPage(memberId: state.uri.queryParameters['member']),
+      ),
+      GoRoute(
+        path: Routes.rejectedOperations,
+        builder: (context, state) => const RejectedOperationsPage(),
+      ),
+      GoRoute(
         path: Routes.devices,
         builder: (context, state) => const DevicesPage(),
+      ),
+      GoRoute(
+        path: Routes.employees,
+        builder: (context, state) => const MembersPage(),
       ),
       GoRoute(
         path: Routes.subscription,
@@ -508,7 +576,9 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: Routes.cashClose,
-        builder: (context, state) => const CloseCashSessionPage(),
+        builder: (context, state) => CloseCashSessionPage(
+          then: CloseFollowUp.fromQuery(state.uri.queryParameters['then']),
+        ),
       ),
       GoRoute(
         path: Routes.cashHistory,

@@ -11,6 +11,9 @@ import 'pull_service.dart';
 import 'push_service.dart';
 import 'sync_queue_repository.dart';
 import '../storage/image_file_cache.dart';
+import '../session/current_operator.dart';
+import '../session/roster.dart';
+import 'rejected_operation.dart';
 
 part 'sync_providers.g.dart';
 
@@ -33,6 +36,7 @@ PullService pullService(Ref ref) {
     db: ref.read(databaseProvider),
     queueRepository: ref.read(syncQueueRepositoryProvider),
     logger: Logger(),
+    rosterStore: ref.read(rosterStoreProvider),
   );
 }
 
@@ -40,7 +44,14 @@ PullService pullService(Ref ref) {
 /// attente.
 @riverpod
 SyncQueueRepository syncQueueRepository(Ref ref) {
-  return SyncQueueRepository(db: ref.read(databaseProvider));
+  // Instances gardées en vie : lues plus tard, à chaque mise en file.
+  final operator = ref.read(currentOperatorProvider.notifier);
+  final tokens = ref.read(tokenStorageProvider);
+  return SyncQueueRepository(
+    db: ref.read(databaseProvider),
+    currentOperator: () => operator.current,
+    deviceId: tokens.getDeviceId,
+  );
 }
 
 /// Fournit le service d'envoi des changements locaux au serveur.
@@ -59,6 +70,12 @@ PushService pushService(Ref ref) {
 @riverpod
 Stream<int> pendingSyncCount(Ref ref) {
   return ref.watch(syncQueueRepositoryProvider).watchPendingCount();
+}
+
+/// Opérations refusées définitivement par le serveur, en direct.
+@riverpod
+Stream<List<RejectedOperation>> rejectedOperations(Ref ref) {
+  return ref.watch(syncQueueRepositoryProvider).watchRejectedOperations();
 }
 
 /// Cache disque des images serveur (photos produit, logo).

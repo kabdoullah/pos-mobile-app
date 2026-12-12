@@ -73,5 +73,9 @@ sealed class CashSession with _$CashSession {
 
     /// Code du refus serveur, null sinon.
     String? rejectionCode,
+
+    /// Membre qui a ouvert la session (responsable de son écart), null pour
+    /// une session antérieure à l'attribution.
+    String? openedByMemberId,
   }) = _CashSession;
 }

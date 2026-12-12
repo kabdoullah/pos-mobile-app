@@ -53,6 +53,7 @@ _SaleDto _$SaleDtoFromJson(Map<String, dynamic> json) => _SaleDto(
   items: (json['items'] as List<dynamic>)
       .map((e) => SaleItemDto.fromJson(e as Map<String, dynamic>))
       .toList(),
+  performedByMemberId: json['performed_by_member_id'] as String?,
 );
 
 Map<String, dynamic> _$SaleDtoToJson(_SaleDto instance) => <String, dynamic>{
@@ -71,6 +72,7 @@ Map<String, dynamic> _$SaleDtoToJson(_SaleDto instance) => <String, dynamic>{
   'discount_amount': instance.discountAmount,
   'cash_session_id': instance.cashSessionId,
   'items': instance.items,
+  'performed_by_member_id': instance.performedByMemberId,
 };
 
 _SaleItemCreateDto _$SaleItemCreateDtoFromJson(Map<String, dynamic> json) =>
@@ -120,6 +122,7 @@ _SaleCreateDto _$SaleCreateDtoFromJson(Map<String, dynamic> json) =>
       discountValue: json['discount_value'] as String?,
       discountAmount: json['discount_amount'] as String? ?? '0',
       cashSessionId: json['cash_session_id'] as String?,
+      author: json['author'] as Map<String, dynamic>?,
     );
 
 Map<String, dynamic> _$SaleCreateDtoToJson(_SaleCreateDto instance) =>
@@ -136,6 +139,7 @@ Map<String, dynamic> _$SaleCreateDtoToJson(_SaleCreateDto instance) =>
       'discount_value': instance.discountValue,
       'discount_amount': instance.discountAmount,
       'cash_session_id': instance.cashSessionId,
+      'author': ?instance.author,
     };
 
 const _$PaymentMethodDtoEnumMap = {

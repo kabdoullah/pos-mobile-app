@@ -7,6 +7,7 @@ import '../config.dart';
 import '../device/device_descriptor.dart';
 import 'api_exception.dart';
 import 'auth_interceptor.dart';
+import 'device_contact_interceptor.dart';
 import 'member_access_interceptor.dart';
 import 'refresh_interceptor.dart';
 import 'session_refresher.dart';
@@ -19,6 +20,8 @@ SessionRefresher buildSessionRefresher({
   required TokenStorage tokenStorage,
   required Future<DeviceDescriptor> Function() deviceDescriptor,
   void Function()? onOperatorSessionEnded,
+  DeviceContactInterceptor? deviceContact,
+  Future<void> Function(Object? roster)? onRoster,
 }) {
   final refreshDio = Dio(
     BaseOptions(
@@ -33,6 +36,9 @@ SessionRefresher buildSessionRefresher({
       validateStatus: null,
     ),
   );
+  // En-têtes de contact sur le refresh aussi, même s'il répond 401
+  // DEVICE_REVOKED : c'est lui qui fixe la limite des opérations acceptées.
+  if (deviceContact != null) refreshDio.interceptors.add(deviceContact);
 
   /// POST [path] ; le corps JSON de la réponse 200, sinon l'exception du
   /// projet (réseau, refus du serveur).
@@ -76,7 +82,15 @@ SessionRefresher buildSessionRefresher({
       final data = await post('/api/v1/auth/device/refresh', {
         'device_refresh': secret,
         'operator_token': ?operatorToken,
+        // Version installée : le serveur refuse de créer des employés tant
+        // qu'un appareil a une version trop ancienne (DEVICES_OUTDATED).
+        'app_build': (await deviceDescriptor()).appBuild,
       });
+      if (data['min_next_seq'] case final num min) {
+        await deviceContact?.onMinNextSeq(min.toInt());
+      }
+      // Membres changés : appliqués avant de rendre la main (phase 7a).
+      if (data['roster'] != null) await onRoster?.call(data['roster']);
       final operator = data['operator'];
       return (
         device: deviceSessionOf(data),
@@ -112,6 +126,7 @@ Dio buildDio({
   required SessionRefresher refresher,
   required void Function(SessionEndReason reason) onSessionEnded,
   required void Function(StoreSuspendedException suspension) onStoreSuspended,
+  DeviceContactInterceptor? deviceContact,
 }) {
   // Instance Dio principale.
   final dio = Dio(
@@ -131,6 +146,7 @@ Dio buildDio({
 
   // Ajout des intercepteurs.
   dio.interceptors.add(AuthInterceptor(tokenStorage: tokenStorage));
+  if (deviceContact != null) dio.interceptors.add(deviceContact);
   dio.interceptors.add(
     RefreshInterceptor(
       refresher: refresher,

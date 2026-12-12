@@ -107,6 +107,10 @@ class Sales extends Table {
   /// Date de création.
   DateTimeColumn get createdAt => dateTime()();
 
+  /// Membre auteur (ADR-0020 du backend), figé à la création ; null pour
+  /// une opération antérieure ou faite sans profil connu.
+  TextColumn get performedByMemberId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -185,6 +189,10 @@ class SaleReturns extends Table {
 
   /// Session de caisse du retour, null si enregistré hors session.
   TextColumn get cashSessionId => text().nullable()();
+
+  /// Membre auteur (ADR-0020 du backend), figé à la création ; null pour
+  /// une opération antérieure ou faite sans profil connu.
+  TextColumn get performedByMemberId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -269,6 +277,12 @@ class CashSessions extends Table {
   /// Code du refus serveur, null sinon.
   TextColumn get rejectionCode => text().nullable()();
 
+  /// Membre qui a ouvert la session, null si inconnu.
+  TextColumn get openedByMemberId => text().nullable()();
+
+  /// Membre qui a clôturé la session, null si inconnu ou encore ouverte.
+  TextColumn get closedByMemberId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -331,6 +345,10 @@ class CashMovements extends Table {
   /// Code du refus serveur, null sinon.
   TextColumn get rejectionCode => text().nullable()();
 
+  /// Membre auteur (ADR-0020 du backend), figé à la création ; null pour
+  /// une opération antérieure ou faite sans profil connu.
+  TextColumn get performedByMemberId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -378,6 +396,76 @@ class SyncQueue extends Table {
 
   /// Horodatage de la dernière tentative de sync.
   DateTimeColumn get lastAttemptAt => dateTime().nullable()();
+
+  /// Séquence de l'appareil (`author.device_seq`), null pour une opération
+  /// sans auteur (catalogue, ou antérieure à l'attribution).
+  IntColumn get deviceSeq => integer().nullable()();
+}
+
+/// Compteur de séquence et version des membres appliquée, par
+/// enregistrement d'appareil (phases 6a et 7a du backend). **Jamais effacée**
+/// au changement de compte : un `device_id` ne réutilise jamais une
+/// séquence.
+class DeviceState extends Table {
+  /// `store_devices.id` de l'enregistrement.
+  TextColumn get deviceId => text()();
+
+  /// Prochaine séquence à allouer (1 au départ).
+  IntColumn get nextSeq => integer().withDefault(const Constant(1))();
+
+  /// `roster_version` des membres appliquée localement, null avant le
+  /// premier delta.
+  IntColumn get rosterVersion => integer().nullable()();
+
+  /// Dernier contact réussi avec le serveur (horloge murale, UTC), null
+  /// avant le premier (TD-9).
+  DateTimeColumn get lastContactWall => dateTime().nullable()();
+
+  /// Temps hors ligne cumulé à la dernière sauvegarde, mesuré avec l'horloge
+  /// monotone (ms). Remis à zéro à chaque contact (TD-9).
+  IntColumn get offlineMonotonicMs =>
+      integer().withDefault(const Constant(0))();
+
+  /// Horloge monotone lue à la dernière sauvegarde (ms) : une valeur plus
+  /// grande que l'horloge courante signale un redémarrage du téléphone.
+  IntColumn get lastMonotonicMs => integer().nullable()();
+
+  /// Dernier membre à avoir pris la main sur l'appareil : `from_member_id`
+  /// du prochain `operator_switched` (phase 9), null avant le premier.
+  TextColumn get lastOperatorMemberId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {deviceId};
+}
+
+/// Membres de la boutique (miroir lecture seule du serveur, phase 7a).
+class Members extends Table {
+  /// Identifiant serveur.
+  TextColumn get id => text()();
+
+  /// Nom affiché.
+  TextColumn get displayName => text()();
+
+  /// Rôle (`owner`, `manager`, `cashier`).
+  TextColumn get role => text()();
+
+  /// False pour un membre désactivé.
+  BoolColumn get isActive => boolean()();
+
+  /// `manual` ou `plan_downgrade`, null si actif.
+  TextColumn get disabledReason => text().nullable()();
+
+  /// Version du PIN.
+  IntColumn get credentialVersion => integer()();
+
+  /// True si le membre a un PIN serveur.
+  BoolColumn get pinSet => boolean()();
+
+  /// Permissions du rôle (liste JSON de clés).
+  TextColumn get permissions => text().withDefault(const Constant('[]'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 /// Base de données drift de l'application.
@@ -394,6 +482,8 @@ class SyncQueue extends Table {
     CashCountLines,
     SyncQueue,
     SyncMetadata,
+    DeviceState,
+    Members,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -405,7 +495,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version courante du schéma drift.
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -506,8 +596,66 @@ class AppDatabase extends _$AppDatabase {
         // existantes n'ont pas de comptage détaillé.
         await m.createTable(cashCountLines);
       }
+      if (from < 12) {
+        // v11 → v12 (Business, phases 6a et 7a) : séquence de l'appareil,
+        // miroir des membres, auteur des opérations. Les lignes existantes
+        // restent sans auteur.
+        // Les étapes précédentes créent leurs tables avec le schéma courant :
+        // une colonne n'est ajoutée que si elle manque.
+        await m.createTable(deviceState);
+        await m.createTable(members);
+        for (final (table, column)
+            in <(TableInfo<Table, Object?>, GeneratedColumn<Object>)>[
+              (syncQueue, syncQueue.deviceSeq),
+              (sales, sales.performedByMemberId),
+              (saleReturns, saleReturns.performedByMemberId),
+              (cashMovements, cashMovements.performedByMemberId),
+              (cashSessions, cashSessions.openedByMemberId),
+              (cashSessions, cashSessions.closedByMemberId),
+            ]) {
+          // Table absente : rien à ajouter. Colonne déjà là : table créée
+          // par une étape précédente avec le schéma courant.
+          final columns = await _columnsOf(table.actualTableName);
+          if (columns.isNotEmpty && !columns.contains(column.name)) {
+            await m.addColumn(table, column);
+          }
+        }
+      }
+      if (from < 13) {
+        // v12 → v13 (Business 8.6) : durée hors ligne (TD-9).
+        await _addMissingDeviceStateColumns(m);
+      }
+      if (from < 14) {
+        // v13 → v14 (Business 9.1) : dernier opérateur de l'appareil ; les
+        // événements d'activité passent par la file de synchro. La table
+        // locale de la 8.6 (jamais publiée, événements sans séquence) est
+        // supprimée.
+        await _addMissingDeviceStateColumns(m);
+        await customStatement('DROP TABLE IF EXISTS activity_events');
+      }
     },
   );
+
+  /// `device_state` créée par une étape plus récente a déjà les colonnes :
+  /// on n'ajoute que celles qui manquent.
+  Future<void> _addMissingDeviceStateColumns(Migrator m) async {
+    final columns = await _columnsOf(deviceState.actualTableName);
+    for (final column in [
+      deviceState.lastContactWall,
+      deviceState.offlineMonotonicMs,
+      deviceState.lastMonotonicMs,
+      deviceState.lastOperatorMemberId,
+    ]) {
+      if (!columns.contains(column.name)) {
+        await m.addColumn(deviceState, column);
+      }
+    }
+  }
+
+  Future<Set<String>> _columnsOf(String table) async {
+    final rows = await customSelect('PRAGMA table_info($table)').get();
+    return {for (final row in rows) row.read<String>('name')};
+  }
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'pos_mobile');

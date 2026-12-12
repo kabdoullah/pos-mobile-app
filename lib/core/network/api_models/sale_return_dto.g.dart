@@ -41,6 +41,7 @@ _SaleReturnCreateDto _$SaleReturnCreateDtoFromJson(Map<String, dynamic> json) =>
             (e) => SaleReturnItemCreateDto.fromJson(e as Map<String, dynamic>),
           )
           .toList(),
+      author: json['author'] as Map<String, dynamic>?,
     );
 
 Map<String, dynamic> _$SaleReturnCreateDtoToJson(
@@ -55,6 +56,7 @@ Map<String, dynamic> _$SaleReturnCreateDtoToJson(
   'created_at': instance.createdAt,
   'cash_session_id': instance.cashSessionId,
   'items': instance.items,
+  'author': ?instance.author,
 };
 
 _SaleReturnItemDto _$SaleReturnItemDtoFromJson(Map<String, dynamic> json) =>
@@ -92,6 +94,7 @@ _SaleReturnDto _$SaleReturnDtoFromJson(Map<String, dynamic> json) =>
       refundAmount: json['refund_amount'] as String,
       createdAt: json['created_at'] as String,
       cashSessionId: json['cash_session_id'] as String?,
+      performedByMemberId: json['performed_by_member_id'] as String?,
       items: (json['items'] as List<dynamic>)
           .map((e) => SaleReturnItemDto.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -108,6 +111,7 @@ Map<String, dynamic> _$SaleReturnDtoToJson(_SaleReturnDto instance) =>
       'refund_amount': instance.refundAmount,
       'created_at': instance.createdAt,
       'cash_session_id': instance.cashSessionId,
+      'performed_by_member_id': instance.performedByMemberId,
       'items': instance.items,
     };
 

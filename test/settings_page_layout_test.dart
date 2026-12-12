@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -9,6 +10,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/core/widgets/amount_display.dart';
+import 'package:mobile/core/sync/rejected_operation.dart';
 import 'package:mobile/core/sync/sync_orchestrator.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/features/auth/domain/entities/account_email.dart';
@@ -20,6 +23,7 @@ import 'package:mobile/features/auth/providers/seller_profile_provider.dart';
 import 'package:mobile/features/auth/providers/store_provider.dart';
 import 'package:mobile/features/cash_register/domain/repositories/cash_register_repository.dart';
 import 'package:mobile/features/cash_register/providers/cash_register_di_providers.dart';
+import 'package:mobile/features/settings/presentation/pages/rejected_operations_page.dart';
 import 'package:mobile/features/settings/presentation/pages/settings_page.dart';
 import 'package:mobile/features/settings/presentation/widgets/receipt_settings_sheet.dart';
 
@@ -70,6 +74,7 @@ Future<void> pump(
   Widget home,
   ThemeData theme, {
   GoRouter? router,
+  List<RejectedOperation> rejected = const [],
 }) async {
   // Caisse fermée : la déconnexion reste possible
   // (`cash_register_guards_test.dart` couvre le refus).
@@ -95,6 +100,9 @@ Future<void> pump(
         syncOrchestratorProvider.overrideWith(_IdleSync.new),
         isOnlineProvider.overrideWith((ref) => Stream.value(true)),
         pendingSyncCountProvider.overrideWith((ref) => Stream.value(3)),
+        rejectedOperationsProvider.overrideWith(
+          (ref) => Stream.value(rejected),
+        ),
         cashRegisterRepositoryProvider.overrideWithValue(cash),
       ],
       child: router == null
@@ -116,8 +124,13 @@ void main() {
       await pump(tester, const SettingsPage(), theme);
       expect(tester.takeException(), isNull);
       expect(find.text('Commerce'), findsOneWidget);
+      // Aucun refus : pas de tuile.
+      expect(find.text('Opérations refusées'), findsNothing);
       // La file mêle ventes, retours, produits et caisse.
       expect(find.text('3 modifications en attente'), findsOneWidget);
+      // Propriétaire : `activity.view`, tuile « Activité » proposée.
+      await tester.scrollUntilVisible(find.text('Activité'), 200);
+      expect(find.text('Activité'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Se déconnecter'), 200);
       expect(
         find.text('+225 07 00 00 00 00 · Vendeur : Awa Koné'),
@@ -150,6 +163,50 @@ void main() {
       await tester.tap(find.text('Synchronisation'));
       await tester.pumpAndSettle();
       expect(find.text('écran synchro'), findsOneWidget);
+    });
+
+    testWidgets('opérations refusées : tuile et écran, thème $name', (
+      tester,
+    ) async {
+      final rejected = [
+        RejectedOperation(
+          entityType: 'sale',
+          entityId: 's1',
+          code: 'member_disabled',
+          createdAt: DateTime(2026, 12, 1, 9, 30),
+          amount: Decimal.parse('12500'),
+        ),
+      ];
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const SettingsPage()),
+          GoRoute(
+            path: Routes.rejectedOperations,
+            builder: (_, _) => const RejectedOperationsPage(),
+          ),
+        ],
+      );
+      await pump(
+        tester,
+        const SizedBox(),
+        theme,
+        router: router,
+        rejected: rejected,
+      );
+      await tester.scrollUntilVisible(find.text('Opérations refusées'), 200);
+      expect(find.text('1 opération non enregistrée'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Opérations refusées'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Opérations refusées'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vente'), findsOneWidget);
+      expect(find.text('Membre désactivé'), findsOneWidget);
+      expect(
+        tester.widget<AmountDisplay>(find.byType(AmountDisplay)).amount,
+        Decimal.parse('12500'),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('feuille Reçus avec aperçu, thème $name', (tester) async {

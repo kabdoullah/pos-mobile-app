@@ -53,24 +53,146 @@ class PushService {
     return true;
   }
 
-  /// Envoie toutes les ventes en attente au serveur.
-  /// Synchro par lots au mieux, avec gestion de l'idempotence.
-  Future<void> pushPendingSales() async {
+  /// Envoie ventes, retours et opérations de caisse **dans l'ordre de leur
+  /// création** (`device_seq`, phase 6a du backend) : le serveur ne
+  /// réordonne pas. Ventes consécutives regroupées en lots ; la caisse
+  /// s'arrête à la première entrée non envoyée (ouverture → mouvements →
+  /// clôture, et pas de 2e ouverture avant la 1re clôture) ; ventes et
+  /// retours continuent. Les événements de l'appareil partent ensuite
+  /// (phase 9) : ils citent parfois une session de caisse.
+  Future<void> pushPendingOperations() async {
     try {
-      final entries = await _queueRepository.getEntriesByType('sale');
-      if (entries.isEmpty) {
-        _logger?.d('No pending sales to push');
-        return;
+      final entries = await _queueRepository.getPendingOperations();
+      final sales = <SyncQueueData>[];
+      final events = <SyncQueueData>[];
+      var cashBlocked = false;
+
+      Future<void> flushSales() async {
+        if (sales.isEmpty) return;
+        await _pushSalesBatch(List.of(sales));
+        sales.clear();
       }
 
-      // Traitement par lots de 50 (limite du backend)
-      const batchSize = 50;
-      for (var i = 0; i < entries.length; i += batchSize) {
-        final batch = entries.skip(i).take(batchSize).toList();
-        await _pushSalesBatch(batch);
+      for (final entry in entries) {
+        if (entry.entityType == SyncQueueRepository.activityEventType) {
+          events.add(entry);
+          continue;
+        }
+        if (entry.entityType == 'sale') {
+          sales.add(entry);
+          if (sales.length == _salesBatchSize) await flushSales();
+          continue;
+        }
+        await flushSales();
+        if (entry.entityType == 'sale_return') {
+          await _pushReturn(entry);
+          continue;
+        }
+        if (cashBlocked) continue;
+        switch (entry.entityType) {
+          case 'cash_session_open':
+            await _pushCashSessionOpen(entry);
+          case 'cash_movement':
+            await _pushCashMovement(entry);
+          case 'cash_session_close':
+            await _pushCloseEntry(entry);
+        }
+        final status = await _queueRepository.statusOf(entry.id);
+        if (status != 'synced' && status != 'rejected') cashBlocked = true;
       }
+      await flushSales();
+      await _pushActivityEvents(events);
     } catch (e, st) {
-      _logger?.e('Push pending sales failed', error: e, stackTrace: st);
+      _logger?.e('Push pending operations failed', error: e, stackTrace: st);
+    }
+  }
+
+  /// Taille maximale d'un lot de ventes (limite du backend).
+  static const _salesBatchSize = 50;
+
+  /// Taille maximale d'un lot d'événements (limite du backend).
+  static const _activityBatchSize = 50;
+
+  /// Envoie les événements de l'appareil par lots, dans l'ordre de la file.
+  /// Un événement qui cite une session dont l'ouverture est encore en file
+  /// attend, sans essai compté : le serveur le refuserait définitivement
+  /// (`cash_session_not_found`).
+  Future<void> _pushActivityEvents(List<SyncQueueData> entries) async {
+    final ready = <SyncQueueData>[];
+    for (final entry in entries) {
+      final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
+      final details = payload['details'];
+      final sessionId = details is Map ? details['cash_session_id'] : null;
+      if (sessionId is String &&
+          await _hasQueuedEntry('cash_session_open', sessionId)) {
+        _logger?.d('Activity ${entry.entityId} waits for its cash session');
+        continue;
+      }
+      ready.add(entry);
+    }
+    for (var i = 0; i < ready.length; i += _activityBatchSize) {
+      final end = i + _activityBatchSize;
+      await _pushActivityBatch(
+        ready.sublist(i, end < ready.length ? end : ready.length),
+      );
+    }
+  }
+
+  Future<void> _pushActivityBatch(List<SyncQueueData> entries) async {
+    await _queueRepository.markSyncingBatch(entries.map((e) => e.id).toList());
+    final byId = {for (final e in entries) e.entityId: e};
+    try {
+      final response = await _remoteDataSource.pushActivity(
+        ActivitySyncBatchRequestDto(
+          events: [
+            for (final e in entries)
+              jsonDecode(e.payload) as Map<String, dynamic>,
+          ],
+        ),
+      );
+      for (final result in response.results) {
+        final entry = byId.remove(result.id);
+        if (entry == null) continue;
+        switch (result.status) {
+          case 'created' || 'already_exists':
+            await _queueRepository.markSynced(entry.id);
+          case 'rejected':
+            // Refus d'auteur, membre ou session inconnus : jamais renvoyé,
+            // visible dans « Opérations refusées ».
+            await _queueRepository.markRejected(
+              entry.id,
+              result.errorCode ?? 'rejected',
+            );
+            _logger?.w('Activity ${result.id} rejected: ${result.errorCode}');
+          default:
+            await _queueRepository.incrementRetry(
+              entry.id,
+              result.error ?? 'Activity sync status: ${result.status}',
+            );
+        }
+      }
+      // Sans résultat (réponse incomplète) : réessayé.
+      for (final entry in byId.values) {
+        await _queueRepository.incrementRetry(entry.id, 'No result');
+      }
+    } catch (e) {
+      if (await _keepIfSuspended(e, entries)) return;
+      final status = e is DioException ? e.response?.statusCode : null;
+      if (status != null &&
+          status >= 400 &&
+          status < 500 &&
+          !const {401, 408, 429}.contains(status)) {
+        // Lot refusé (422 : schéma) : le renvoyer échouerait de nouveau.
+        for (final entry in entries) {
+          await _queueRepository.markRejected(entry.id, 'invalid_payload');
+        }
+        _logger?.w('Activity batch rejected: $status');
+        return;
+      }
+      for (final entry in entries) {
+        await _queueRepository.incrementRetry(entry.id, 'Push failed: $e');
+      }
+      _logger?.i('Activity push failed (will retry): $e');
     }
   }
 
@@ -134,6 +256,16 @@ class PushService {
               _logger?.i('Sale ${result.id} already synced (idempotent)');
             }
             break;
+          case 'rejected':
+            // Refus définitif (auteur désactivé, rôle insuffisant, appareil
+            // inconnu…) : jamais renvoyée, visible dans « Opérations
+            // refusées ». La vente reste sur le téléphone : l'argent a été
+            // encaissé.
+            await _queueRepository.markRejected(
+              entry.id,
+              result.errorCode ?? 'rejected',
+            );
+            _logger?.w('Sale ${result.id} rejected: ${result.errorCode}');
           case 'failed':
             // Incrémente le compteur d'essais ; la vente reste réessayée
             // même au-delà du seuil (une vente n'est jamais abandonnée).
@@ -160,19 +292,6 @@ class PushService {
         await _queueRepository.incrementRetry(entry.id, 'Network error: $e');
       }
       _logger?.e('Push sales batch failed', error: e, stackTrace: st);
-    }
-  }
-
-  /// Envoie les retours clients en attente (ADR-0010), un par requête : un
-  /// retour refusé ne bloque pas les autres. À appeler après les ventes.
-  Future<void> pushPendingReturns() async {
-    try {
-      final entries = await _queueRepository.getEntriesByType('sale_return');
-      for (final entry in entries) {
-        await _pushReturn(entry);
-      }
-    } catch (e, st) {
-      _logger?.e('Push pending returns failed', error: e, stackTrace: st);
     }
   }
 
@@ -279,21 +398,6 @@ class PushService {
 
   static const _queuedStatuses = ['pending', 'syncing', 'failed'];
 
-  /// Envoie les ouvertures de session en attente. À appeler avant les
-  /// ventes : une vente rattachée à une session inconnue du serveur échoue.
-  Future<void> pushPendingCashSessionOpens() async {
-    try {
-      final entries = await _queueRepository.getEntriesByType(
-        'cash_session_open',
-      );
-      for (final entry in entries) {
-        await _pushCashSessionOpen(entry);
-      }
-    } catch (e, st) {
-      _logger?.e('Push pending cash opens failed', error: e, stackTrace: st);
-    }
-  }
-
   Future<void> _pushCashSessionOpen(SyncQueueData entry) async {
     await _queueRepository.markSyncing(entry.id);
     try {
@@ -316,23 +420,6 @@ class PushService {
       // CASH_SESSION_ALREADY_OPEN, IDEMPOTENCY_CONFLICT, VALIDATION_ERROR…
       await _rejectCashSession(entry, code);
       _logger?.w('Cash session ${entry.entityId} open rejected: $code');
-    }
-  }
-
-  /// Envoie les mouvements d'espèces en attente. À appeler après les
-  /// ouvertures, les ventes et les retours (le solde serveur en dépend).
-  Future<void> pushPendingCashMovements() async {
-    try {
-      final entries = await _queueRepository.getEntriesByType('cash_movement');
-      for (final entry in entries) {
-        await _pushCashMovement(entry);
-      }
-    } catch (e, st) {
-      _logger?.e(
-        'Push pending cash movements failed',
-        error: e,
-        stackTrace: st,
-      );
     }
   }
 
@@ -388,32 +475,21 @@ class PushService {
     _logger?.w('Cash movement ${entry.entityId} rejected: $code');
   }
 
-  /// Envoie les clôtures en attente, en dernier parmi les opérations de
-  /// caisse. Une clôture attend que l'ouverture, les ventes, les retours et
-  /// les mouvements de sa session soient acceptés ou refusés : le serveur
-  /// fige le solde théorique à la clôture.
-  Future<void> pushPendingCashSessionCloses() async {
-    try {
-      final entries = await _queueRepository.getEntriesByType(
-        'cash_session_close',
-      );
-      for (final entry in entries) {
-        // Avant l'attente : les ventes d'une session inconnue du serveur
-        // échouent indéfiniment et la retiendraient pour toujours.
-        if (await _isCashOpenRejected(entry.entityId)) {
-          await _rejectCashSession(entry, cashSessionOpenRejectedCode);
-          continue;
-        }
-        if (await _hasUnsyncedSessionOperations(entry.entityId)) {
-          // Reste en attente, sans essai compté.
-          _logger?.d('Cash session ${entry.entityId} close waits');
-          continue;
-        }
-        await _pushCashSessionClose(await _repairCloseBeforeOpen(entry));
-      }
-    } catch (e, st) {
-      _logger?.e('Push pending cash closes failed', error: e, stackTrace: st);
+  /// Clôture : refusée si l'ouverture l'a été, retenue tant qu'une
+  /// opération de la session attend, sinon envoyée.
+  Future<void> _pushCloseEntry(SyncQueueData entry) async {
+    // Avant l'attente : les ventes d'une session inconnue du serveur
+    // échouent indéfiniment et la retiendraient pour toujours.
+    if (await _isCashOpenRejected(entry.entityId)) {
+      await _rejectCashSession(entry, cashSessionOpenRejectedCode);
+      return;
     }
+    if (await _hasUnsyncedSessionOperations(entry.entityId)) {
+      // Reste en attente, sans essai compté.
+      _logger?.d('Cash session ${entry.entityId} close waits');
+      return;
+    }
+    await _pushCashSessionClose(await _repairCloseBeforeOpen(entry));
   }
 
   /// Vrai s'il reste en file (en attente, en cours ou en échec) l'ouverture
@@ -543,11 +619,11 @@ class PushService {
     return (closedAt: closedAt, openedAt: session.openedAt);
   }
 
-  /// Le serveur répond la même erreur (VALIDATION_ERROR sur `closed_at`) à
-  /// une horloge en avance, réessayable, et à une clôture antérieure à
-  /// l'ouverture, jamais valide. Vrai si `closed_at` en file précède
-  /// l'`opened_at` enregistré par le serveur. Lecture impossible : faux, la
-  /// clôture reste réessayée.
+  /// Distingue, parmi les VALIDATION_ERROR sur `closed_at` (toujours
+  /// définitives), la clôture antérieure à l'ouverture, refusée avec son
+  /// propre motif. Vrai si `closed_at` en file précède l'`opened_at`
+  /// enregistré par le serveur. Lecture impossible : faux, la clôture est
+  /// refusée avec le motif générique.
   Future<bool> _closedBeforeServerOpen(SyncQueueData entry) async {
     try {
       final times = await _closeTimes(entry);
@@ -722,33 +798,24 @@ class PushService {
     return parsed is ApiException ? parsed : null;
   }
 
-  /// Horodatages client refusés par le serveur s'ils dépassent `now + 5 min`
-  /// (api.md) : une horloge d'appareil en avance, pas un payload invalide.
-  static const _clientTimestampFields = {
-    'opened_at',
-    'created_at',
-    'closed_at',
-  };
-
   /// Traite l'échec d'une requête de caisse. Retourne le code du refus
   /// définitif (4xx), ou null après avoir laissé [entries] en attente :
   /// boutique suspendue (sans essai compté), réseau, 5xx, 404 (session pas
-  /// encore connue du serveur), 401, 408, 429 et VALIDATION_ERROR sur un
-  /// horodatage client (essai compté). L'horodatage en file ne change pas :
-  /// un essai suivant passe une fois l'heure réelle rattrapée.
+  /// encore connue du serveur), 401, 408 et 429 (essai compté).
+  ///
+  /// Une heure de téléphone en avance n'est plus refusée (phase 10 du
+  /// backend : l'opération est enregistrée à l'heure du serveur) ; un
+  /// VALIDATION_ERROR sur un horodatage (heure sans fuseau, clôture avant
+  /// l'ouverture) est donc définitif comme les autres.
   Future<String?> _definitiveCashError(
     Object error,
     List<SyncQueueData> entries,
   ) async {
     if (await _keepIfSuspended(error, entries)) return null;
     final api = _cashApiError(error);
-    final clockAhead =
-        api?.code == 'VALIDATION_ERROR' &&
-        _clientTimestampFields.contains(api?.field);
     if (api != null &&
         api.statusCode >= 400 &&
         api.statusCode < 500 &&
-        !clockAhead &&
         !const {401, 404, 408, 429}.contains(api.statusCode)) {
       return api.code;
     }

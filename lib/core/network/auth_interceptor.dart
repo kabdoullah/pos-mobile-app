@@ -14,6 +14,13 @@ const publicApiPaths = {
   '/health',
 };
 
+/// Clé de `RequestOptions.extra` (`@Extra(deviceTokenExtra)` côté Retrofit) :
+/// la requête part avec le jeton de l'appareil, même pendant une session
+/// d'opérateur. C'est le cas de la file de synchronisation (phase 6a du
+/// backend) : chaque opération porte son propre auteur, l'expéditeur n'est
+/// pas l'opérateur connecté.
+const deviceTokenExtra = {'device_token': true};
+
 /// Injecte le token Bearer dans les en-têtes des requêtes vers les endpoints
 /// authentifiés.
 class AuthInterceptor extends Interceptor {
@@ -33,7 +40,9 @@ class AuthInterceptor extends Interceptor {
       return;
     }
 
-    final token = await tokenStorage.getAccessToken();
+    final token = options.extra['device_token'] == true
+        ? await tokenStorage.getDeviceAccessToken()
+        : await tokenStorage.getAccessToken();
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }

@@ -183,6 +183,7 @@ _CashSessionOpenRequestDto _$CashSessionOpenRequestDtoFromJson(
   openingCount: (json['opening_count'] as List<dynamic>?)
       ?.map((e) => CashCountLineRequestDto.fromJson(e as Map<String, dynamic>))
       .toList(),
+  author: json['author'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$CashSessionOpenRequestDtoToJson(
@@ -194,6 +195,7 @@ Map<String, dynamic> _$CashSessionOpenRequestDtoToJson(
   'opening_note': instance.openingNote,
   'opened_at': instance.openedAt,
   'opening_count': ?instance.openingCount,
+  'author': ?instance.author,
 };
 
 _CashMovementCreateRequestDto _$CashMovementCreateRequestDtoFromJson(
@@ -205,6 +207,7 @@ _CashMovementCreateRequestDto _$CashMovementCreateRequestDtoFromJson(
   amount: json['amount'] as String,
   note: json['note'] as String?,
   createdAt: json['created_at'] as String,
+  author: json['author'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$CashMovementCreateRequestDtoToJson(
@@ -216,6 +219,7 @@ Map<String, dynamic> _$CashMovementCreateRequestDtoToJson(
   'amount': instance.amount,
   'note': instance.note,
   'created_at': instance.createdAt,
+  'author': ?instance.author,
 };
 
 _CashSessionCloseRequestDto _$CashSessionCloseRequestDtoFromJson(
@@ -228,6 +232,7 @@ _CashSessionCloseRequestDto _$CashSessionCloseRequestDtoFromJson(
   closingCount: (json['closing_count'] as List<dynamic>?)
       ?.map((e) => CashCountLineRequestDto.fromJson(e as Map<String, dynamic>))
       .toList(),
+  author: json['author'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$CashSessionCloseRequestDtoToJson(
@@ -238,6 +243,7 @@ Map<String, dynamic> _$CashSessionCloseRequestDtoToJson(
   'closing_note': instance.closingNote,
   'closed_at': instance.closedAt,
   'closing_count': ?instance.closingCount,
+  'author': ?instance.author,
 };
 
 _CashCountLineRequestDto _$CashCountLineRequestDtoFromJson(

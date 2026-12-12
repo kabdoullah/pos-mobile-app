@@ -19,3 +19,19 @@ OperatorPermissions permissions(Ref ref) {
     _ => OperatorPermissions.none,
   };
 }
+
+/// Ventes visibles par l'opérateur courant (TD-6) : null = toutes
+/// (`sales.view_all`) ; sinon l'id du membre, dont seules les ventes du
+/// jour sont montrées (caissier : `sales.view_own`).
+@riverpod
+String? salesScope(Ref ref) {
+  if (ref.watch(permissionsProvider).can(AppPermission.salesViewAll)) {
+    return null;
+  }
+  return switch (ref.watch(authProvider).value) {
+    AuthAuthenticated(:final member?) => member.id,
+    // Sans membre connu : rien à montrer (id qui ne correspond à aucune
+    // vente).
+    _ => '',
+  };
+}

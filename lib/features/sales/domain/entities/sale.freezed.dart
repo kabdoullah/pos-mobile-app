@@ -19,7 +19,9 @@ mixin _$Sale {
  Decimal get totalAmount; Decimal get vatAmount; PaymentMethod get paymentMethod; DateTime get createdAt;/// Remise globale sur la vente (null = aucune), distincte des réductions
 /// de ligne (ADR-0009).
  Discount? get discount;/// Montant de la remise globale tel qu'enregistré à la vente.
- Decimal get discountAmount;
+ Decimal get discountAmount;/// Membre auteur de la vente (figé à la création), null pour une vente
+/// d'avant l'attribution.
+ String? get performedByMemberId;
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,16 +32,16 @@ $SaleCopyWith<Sale> get copyWith => _$SaleCopyWithImpl<Sale>(this as Sale, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discount, discount) || other.discount == discount)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discount, discount) || other.discount == discount)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.performedByMemberId, performedByMemberId) || other.performedByMemberId == performedByMemberId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,receiptNumber,totalAmount,vatAmount,paymentMethod,createdAt,discount,discountAmount);
+int get hashCode => Object.hash(runtimeType,id,receiptNumber,totalAmount,vatAmount,paymentMethod,createdAt,discount,discountAmount,performedByMemberId);
 
 @override
 String toString() {
-  return 'Sale(id: $id, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, createdAt: $createdAt, discount: $discount, discountAmount: $discountAmount)';
+  return 'Sale(id: $id, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, createdAt: $createdAt, discount: $discount, discountAmount: $discountAmount, performedByMemberId: $performedByMemberId)';
 }
 
 
@@ -50,7 +52,7 @@ abstract mixin class $SaleCopyWith<$Res>  {
   factory $SaleCopyWith(Sale value, $Res Function(Sale) _then) = _$SaleCopyWithImpl;
 @useResult
 $Res call({
- String id, int receiptNumber, Decimal totalAmount, Decimal vatAmount, PaymentMethod paymentMethod, DateTime createdAt, Discount? discount, Decimal discountAmount
+ String id, int receiptNumber, Decimal totalAmount, Decimal vatAmount, PaymentMethod paymentMethod, DateTime createdAt, Discount? discount, Decimal discountAmount, String? performedByMemberId
 });
 
 
@@ -67,7 +69,7 @@ class _$SaleCopyWithImpl<$Res>
 
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? receiptNumber = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? createdAt = null,Object? discount = freezed,Object? discountAmount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? receiptNumber = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? createdAt = null,Object? discount = freezed,Object? discountAmount = null,Object? performedByMemberId = freezed,}) {
   return _then(Sale(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,receiptNumber: null == receiptNumber ? _self.receiptNumber : receiptNumber // ignore: cast_nullable_to_non_nullable
@@ -77,7 +79,8 @@ as Decimal,paymentMethod: null == paymentMethod ? _self.paymentMethod : paymentM
 as PaymentMethod,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,discount: freezed == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
 as Discount?,discountAmount: null == discountAmount ? _self.discountAmount : discountAmount // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,performedByMemberId: freezed == performedByMemberId ? _self.performedByMemberId : performedByMemberId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of Sale
@@ -171,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int receiptNumber,  Decimal totalAmount,  Decimal vatAmount,  PaymentMethod paymentMethod,  DateTime createdAt,  Discount? discount,  Decimal discountAmount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int receiptNumber,  Decimal totalAmount,  Decimal vatAmount,  PaymentMethod paymentMethod,  DateTime createdAt,  Discount? discount,  Decimal discountAmount,  String? performedByMemberId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Sale() when $default != null:
-return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.createdAt,_that.discount,_that.discountAmount);case _:
+return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.createdAt,_that.discount,_that.discountAmount,_that.performedByMemberId);case _:
   return orElse();
 
 }
@@ -192,10 +195,10 @@ return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int receiptNumber,  Decimal totalAmount,  Decimal vatAmount,  PaymentMethod paymentMethod,  DateTime createdAt,  Discount? discount,  Decimal discountAmount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int receiptNumber,  Decimal totalAmount,  Decimal vatAmount,  PaymentMethod paymentMethod,  DateTime createdAt,  Discount? discount,  Decimal discountAmount,  String? performedByMemberId)  $default,) {final _that = this;
 switch (_that) {
 case _Sale():
-return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.createdAt,_that.discount,_that.discountAmount);}
+return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.createdAt,_that.discount,_that.discountAmount,_that.performedByMemberId);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -209,10 +212,10 @@ return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int receiptNumber,  Decimal totalAmount,  Decimal vatAmount,  PaymentMethod paymentMethod,  DateTime createdAt,  Discount? discount,  Decimal discountAmount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int receiptNumber,  Decimal totalAmount,  Decimal vatAmount,  PaymentMethod paymentMethod,  DateTime createdAt,  Discount? discount,  Decimal discountAmount,  String? performedByMemberId)?  $default,) {final _that = this;
 switch (_that) {
 case _Sale() when $default != null:
-return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.createdAt,_that.discount,_that.discountAmount);case _:
+return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_that.paymentMethod,_that.createdAt,_that.discount,_that.discountAmount,_that.performedByMemberId);case _:
   return null;
 
 }
@@ -224,7 +227,7 @@ return $default(_that.id,_that.receiptNumber,_that.totalAmount,_that.vatAmount,_
 
 
 class _Sale extends Sale {
-  const _Sale({required this.id, required this.receiptNumber, required this.totalAmount, required this.vatAmount, required this.paymentMethod, required this.createdAt, this.discount, required this.discountAmount}): super._();
+  const _Sale({required this.id, required this.receiptNumber, required this.totalAmount, required this.vatAmount, required this.paymentMethod, required this.createdAt, this.discount, required this.discountAmount, this.performedByMemberId}): super._();
   
 
 @override final  String id;
@@ -239,6 +242,9 @@ class _Sale extends Sale {
 @override final  Discount? discount;
 /// Montant de la remise globale tel qu'enregistré à la vente.
 @override final  Decimal discountAmount;
+/// Membre auteur de la vente (figé à la création), null pour une vente
+/// d'avant l'attribution.
+@override final  String? performedByMemberId;
 
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
@@ -250,16 +256,16 @@ _$SaleCopyWith<_Sale> get copyWith => __$SaleCopyWithImpl<_Sale>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discount, discount) || other.discount == discount)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.receiptNumber, receiptNumber) || other.receiptNumber == receiptNumber)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.vatAmount, vatAmount) || other.vatAmount == vatAmount)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.discount, discount) || other.discount == discount)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.performedByMemberId, performedByMemberId) || other.performedByMemberId == performedByMemberId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,receiptNumber,totalAmount,vatAmount,paymentMethod,createdAt,discount,discountAmount);
+int get hashCode => Object.hash(runtimeType,id,receiptNumber,totalAmount,vatAmount,paymentMethod,createdAt,discount,discountAmount,performedByMemberId);
 
 @override
 String toString() {
-  return 'Sale(id: $id, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, createdAt: $createdAt, discount: $discount, discountAmount: $discountAmount)';
+  return 'Sale(id: $id, receiptNumber: $receiptNumber, totalAmount: $totalAmount, vatAmount: $vatAmount, paymentMethod: $paymentMethod, createdAt: $createdAt, discount: $discount, discountAmount: $discountAmount, performedByMemberId: $performedByMemberId)';
 }
 
 
@@ -270,7 +276,7 @@ abstract mixin class _$SaleCopyWith<$Res> implements $SaleCopyWith<$Res> {
   factory _$SaleCopyWith(_Sale value, $Res Function(_Sale) _then) = __$SaleCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int receiptNumber, Decimal totalAmount, Decimal vatAmount, PaymentMethod paymentMethod, DateTime createdAt, Discount? discount, Decimal discountAmount
+ String id, int receiptNumber, Decimal totalAmount, Decimal vatAmount, PaymentMethod paymentMethod, DateTime createdAt, Discount? discount, Decimal discountAmount, String? performedByMemberId
 });
 
 
@@ -287,7 +293,7 @@ class __$SaleCopyWithImpl<$Res>
 
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? receiptNumber = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? createdAt = null,Object? discount = freezed,Object? discountAmount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? receiptNumber = null,Object? totalAmount = null,Object? vatAmount = null,Object? paymentMethod = null,Object? createdAt = null,Object? discount = freezed,Object? discountAmount = null,Object? performedByMemberId = freezed,}) {
   return _then(_Sale(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,receiptNumber: null == receiptNumber ? _self.receiptNumber : receiptNumber // ignore: cast_nullable_to_non_nullable
@@ -297,7 +303,8 @@ as Decimal,paymentMethod: null == paymentMethod ? _self.paymentMethod : paymentM
 as PaymentMethod,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,discount: freezed == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
 as Discount?,discountAmount: null == discountAmount ? _self.discountAmount : discountAmount // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,performedByMemberId: freezed == performedByMemberId ? _self.performedByMemberId : performedByMemberId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

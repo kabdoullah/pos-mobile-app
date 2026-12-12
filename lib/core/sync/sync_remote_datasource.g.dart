@@ -60,7 +60,7 @@ class _SyncRemoteDataSource implements SyncRemoteDataSource {
   Future<SalesSyncBatchResponseDto> pushSales(
     SalesSyncBatchRequestDto batch,
   ) async {
-    final _extra = <String, dynamic>{};
+    final _extra = <String, dynamic>{'device_token': true};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
@@ -90,7 +90,7 @@ class _SyncRemoteDataSource implements SyncRemoteDataSource {
   Future<ReturnsSyncBatchResponseDto> pushReturns(
     ReturnsSyncBatchRequestDto batch,
   ) async {
-    final _extra = <String, dynamic>{};
+    final _extra = <String, dynamic>{'device_token': true};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
@@ -109,6 +109,36 @@ class _SyncRemoteDataSource implements SyncRemoteDataSource {
     late ReturnsSyncBatchResponseDto _value;
     try {
       _value = ReturnsSyncBatchResponseDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<ActivitySyncBatchResponseDto> pushActivity(
+    ActivitySyncBatchRequestDto batch,
+  ) async {
+    final _extra = <String, dynamic>{'device_token': true};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(batch.toJson());
+    final _options = _setStreamType<ActivitySyncBatchResponseDto>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/sync/activity',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late ActivitySyncBatchResponseDto _value;
+    try {
+      _value = ActivitySyncBatchResponseDto.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

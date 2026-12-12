@@ -117,7 +117,20 @@ POST   /api/v1/auth/reset-password       Confirmer le reset avec token
 GET    /api/v1/members/me                Membre de cet appareil (pin_set, credential_version, permissions)
 POST   /api/v1/members/me/pin/initialize Premier PIN du propriétaire (X-Step-Up-Token ; 422 PIN_TOO_WEAK, 409 PIN_ALREADY_SET)
 PUT    /api/v1/members/me/pin            Changer son PIN (PIN actuel, ou X-Step-Up-Token si oublié/bloqué)
+GET    /api/v1/members                   Tous les membres, désactivés compris (members.manage)
+POST   /api/v1/members                   Ajouter un gérant ou un caissier → {member, activation_code, expires_at} (X-Step-Up-Token, formule Business)
+POST   /api/v1/members/{id}/pin/reset    Nouveau code d'activation, PIN effacé (X-Step-Up-Token)
+PATCH  /api/v1/members/{id}              Renommer, rôle, is_active (X-Step-Up-Token)
+POST   /api/v1/auth/activate             Activation d'un employé {member_id, activation_code, pin} → session d'opérateur
 ```
+
+**Employés (phase 7a)** : le code d'activation (8 chiffres, 24 h, usage
+unique) n'est montré qu'une fois et n'est jamais gardé. Erreurs propres :
+`OWNER_PIN_MIGRATION_REQUIRED` (le propriétaire doit d'abord passer au PIN à
+6 chiffres), `DEVICES_OUTDATED` (un appareil de la boutique a une app trop
+ancienne), `MEMBER_NAME_TAKEN`, `OWNER_NOT_EDITABLE`, `ACTIVATION_INVALID`
+(code faux, expiré ou déjà utilisé) ; messages par code dans
+`error_mapper.dart` (`_codeMap`).
 
 **Permissions (phase 5)** : chaque route métier exige une permission accordée
 par le rôle (`owner`, `manager`, `cashier`). `member.permissions` (liste de
@@ -141,6 +154,31 @@ POST   /api/v1/devices/{id}/revoke       Révoquer un appareil (en-tête X-Step-
 POST   /api/v1/devices/me/unenroll       Retirer cet appareil (file vide ; 409 CASH_SESSION_OPEN)
 POST   /api/v1/devices/enroll            Transition d'une session historique (ancien refresh token + device)
 ```
+
+### Événements de l'appareil (phase 9)
+
+```
+POST   /api/v1/sync/activity             50 événements au plus, jeton d'appareil (store.view)
+```
+
+Corps `{events: [{id, event_type, occurred_at, details, author}]}`, tel que mis en file par `SyncQueueRepository.enqueueActivityEvent` (`device_seq` alloué à la mise en file, comme une opération) :
+- `operator_switched` : auteur = l'entrant, `details.from_member_id` absent au premier choix ;
+- `pin_locked` : auteur = le membre bloqué hors ligne, sans `details` ;
+- `cash_handover_skipped` : auteur = le sortant, `details` = `{to_member_id, cash_session_id}`.
+
+`details` n'accepte que ces champs (422 sinon). Envoyé après les ventes, retours et opérations de caisse. Résultats par événement :
+- `created` et `already_exists` : retiré de la file ;
+- `rejected`, avec `error_code` (refus d'auteur, `member_not_in_store`, `cash_session_not_found`) : rangé dans « Opérations refusées » ;
+- `failed` : réessayé.
+
+### Opérations à vérifier (propriétaire, gérant)
+
+```
+GET    /api/v1/operations/to-review?limit=50&cursor=…   Opérations hors ligne classées offline_window (activity.view)
+GET    /api/v1/activity?from=…&to=…&member_id=…&kind=…&cursor=…&limit=50   Activité de la boutique (activity.view, formule employee_activity) ; kind répétable, to exclu
+```
+
+Réponse `{items, next_cursor, has_more}` ; chaque élément porte `kind` (`sale`, `return`, `cash_movement`, `cash_open`, `cash_close` — pour les deux derniers, `id` est la session), `member_id`, `device_seq`, `created_at` (heure du téléphone, informative), `received_at` (ordre de la liste) et `amount` (chaîne décimale). Une nature inconnue est ignorée par l'app. Toute réponse du serveur, quelle que soit la route, remet à zéro la durée hors ligne de l'appareil (TD-9, `OfflineDurationGuard`).
 
 Identifiant : numéro de téléphone au format E.164 (ADR-0006). L'email ne sert qu'à la récupération du compte ; sans email, la récupération passe par le support. Le PIN à 6 chiffres d'un membre est vérifié par le serveur en ligne, et hors ligne par un vérificateur local (ADR-0012) ; `401 OPERATOR_SESSION_EXPIRED` ne déclenche aucun renouvellement.
 
@@ -215,7 +253,13 @@ PUT    /api/v1/sync/products             Push état produit
 GET    /api/v1/sync/changes              Pull des changements depuis un timestamp
 ```
 
-Ordre de push côté app : ventes → retours → catégories → produits.
+Ordre de push côté app : ventes, retours et opérations de caisse **dans l'ordre de leur création** (`device_seq`), puis catégories → produits. La caisse s'arrête à sa première entrée non envoyée (pas de 2e ouverture avant la 1re clôture) ; ventes et retours continuent.
+
+**Attribution (Business phase 6a).** Chaque vente, retour et opération de caisse porte, figée à sa création (même hors ligne), une enveloppe `author` : `member_id`, `device_id` (`store_devices.id`), `device_seq` (compteur de l'appareil, table drift `DeviceState`, jamais remis à zéro) et `auth_level` (`server` si le PIN a été vérifié par `POST /auth/operator`, `device` s'il l'a été hors ligne). Absente tant qu'aucun opérateur ni appareil enregistré n'est connu (ancien PIN sans profil). La file part avec le **jeton de l'appareil** (`@Extra(deviceTokenExtra)`), jamais celui de l'opérateur. Un résultat `rejected` (`error_code` : `member_disabled`, `member_not_in_store`, `permission_denied`, `device_mismatch`, `author_device_revoked`, `author_not_seen_on_device`…) n'est jamais renvoyé : l'entrée reste en file au statut `rejected` et le propriétaire la voit dans Réglages › « Opérations refusées ».
+
+**En-têtes de contact (phases 6a, 6b).** Sur `/sync/*`, `/cash-sessions*`, `POST /sales` et `POST /auth/device/refresh` : `X-Device-Seq-Head` (dernière séquence allouée) et `X-Roster-Version` (version des membres appliquée). En réponse, `X-Min-Next-Seq` relève le compteur local (`DeviceContactInterceptor`). Le refresh envoie aussi `app_build` et applique `min_next_seq` et `roster`.
+
+**Membres (phase 7a).** Le delta `roster` (refresh, première page de `/sync/changes`) met à jour le miroir drift `Members` (effacé au changement de compte) : vérificateur de PIN effacé pour un membre désactivé ou dont le PIN a changé ailleurs ; membre de l'appareil désactivé ou PIN changé → session d'opérateur terminée ; rôle changé → permissions relues. La version n'est enregistrée qu'après.
 
 `POST /sync/returns` (ADR-0010) renvoie un résultat par retour : `created`, `already_exists` (renvoi du même UUID), `rejected` avec un `error_code` définitif (`sale_not_found`, `item_not_in_sale`, `quantity_exceeded`, `amount_mismatch`) — à ne pas renvoyer — ou `failed` (erreur inattendue, à renvoyer). Le serveur verrouille la vente, recalcule le montant remboursé et refuse tout écart avec celui de l'app.
 

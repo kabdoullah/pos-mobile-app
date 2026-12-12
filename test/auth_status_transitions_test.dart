@@ -41,8 +41,13 @@ import 'package:mobile/features/subscription/providers/subscription_di_providers
 
 import 'pin_storage_test.dart' show InMemorySecureStorage;
 import 'sync_store_suspended_test.dart' show suspendedError;
+import 'package:mobile/core/session/operation_author.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
+import 'package:mobile/features/members/domain/entities/store_member.dart';
 import 'package:mobile/features/auth/presentation/providers/permissions_provider.dart';
+import 'package:drift/native.dart';
+import 'package:mobile/database/app_database.dart' hide Member, Product;
+import 'package:mobile/database/database_provider.dart';
 
 class _MockRemote extends Mock implements AuthRemoteDataSource {}
 
@@ -152,6 +157,10 @@ class _Device {
     when(() => remote.openOperatorSession(any())).thenAnswer((inv) async {
       _requireNetwork();
       final dto = inv.positionalArguments.first as OperatorLoginRequestDto;
+      if (otherMembers[dto.memberId] case (final pin, final token)) {
+        if (dto.pin != pin) throw _apiError(403, 'PIN_INVALID');
+        return token;
+      }
       if (!memberPinSet) throw _apiError(403, 'PIN_NOT_SET');
       if (pinFailures >= 10) throw _apiError(403, 'PIN_BLOCKED');
       if (dto.pin != serverPin) {
@@ -191,6 +200,9 @@ class _Device {
 
   /// Réseau coupé : toute requête échoue sans réponse.
   bool offline = false;
+
+  /// Autres membres (employés) : leur PIN et la réponse du serveur.
+  final otherMembers = <String, (String, OperatorTokenDto)>{};
 
   /// Le propriétaire a un PIN serveur.
   bool memberPinSet = false;
@@ -260,6 +272,12 @@ class _Device {
 
   late final tokenStorage = SecureTokenStorage(secureStorage: storage);
 
+  /// Hors ligne depuis plus de 7 jours (TD-9).
+  bool offlineTooLong = false;
+
+  /// Membres dont le PIN s'est bloqué hors ligne (`pin_locked`, phase 9).
+  final pinLocked = <String>[];
+
   final storeRepo = _MockStoreRepo();
   final profileRepo = _MockProfileRepo();
 
@@ -285,6 +303,8 @@ class _Device {
             ),
             verifiers: MemberPinVerifierStorage(secureStorage: storage),
             monotonicClock: monotonic,
+            isOfflineTooLong: () async => offlineTooLong,
+            onPinLocked: (memberId) async => pinLocked.add(memberId),
             deviceDescriptor: () async => const DeviceDescriptor(
               installationId: 'install-1',
               name: 'Samsung SM-A125F',
@@ -1204,6 +1224,329 @@ void main() {
         app.read(permissionsProvider).can(AppPermission.storeDelete),
         isTrue,
       );
+    });
+  });
+
+  group('employés : choix du profil et activation (8.5)', () {
+    setUpAll(() {
+      registerFallbackValue(
+        const ActivateRequestDto(memberId: '', activationCode: '', pin: ''),
+      );
+    });
+
+    const cashierDto = MemberDto(
+      id: 'c1',
+      displayName: 'Koffi',
+      role: 'cashier',
+      credentialVersion: 1,
+      pinSet: true,
+      permissions: ['sales.create', 'sales.view_own'],
+    );
+
+    StoreMember cashier({required bool pinSet}) => StoreMember(
+      id: 'c1',
+      displayName: 'Koffi',
+      role: MemberRole.cashier,
+      isActive: true,
+      pinSet: pinSet,
+      credentialVersion: 1,
+    );
+
+    /// Propriétaire connecté (PIN serveur), verrouillé, serveur des
+    /// activations prêt (code 12345678).
+    Future<(ProviderContainer, _Device)> lockedOwner() async {
+      final device = _Device();
+      when(() => device.remote.activate(any())).thenAnswer((inv) async {
+        device._requireNetwork();
+        final dto = inv.positionalArguments.first as ActivateRequestDto;
+        if (dto.activationCode != '12345678') {
+          throw _apiError(403, 'ACTIVATION_INVALID');
+        }
+        if (dto.pin == '111111') {
+          throw _apiError(422, 'PIN_TOO_WEAK', details: {'reason': 'repeated'});
+        }
+        return const OperatorTokenDto(
+          accessToken: 'op-cashier',
+          member: cashierDto,
+        );
+      });
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      await auth.setupPin('482915');
+      auth.lock();
+      return (app, device);
+    }
+
+    test('employé sans PIN choisi → activation', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)..chooseProfile();
+      expect(_status(app), isA<AuthProfileSelection>());
+
+      auth.selectProfile(cashier(pinSet: false));
+
+      final status = _status(app);
+      expect(status, isA<AuthActivationRequired>());
+      expect((status! as AuthActivationRequired).member.id, 'c1');
+    });
+
+    test('employé avec PIN choisi → son PIN demandé', () async {
+      final (app, _) = await lockedOwner();
+      app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: true));
+
+      final status = _status(app);
+      expect(status, isA<AuthPinRequired>());
+      expect((status! as AuthPinRequired).member?.id, 'c1');
+      expect((status as AuthPinRequired).legacyPin, isFalse);
+    });
+
+    test(
+      'activation acceptée → session du caissier, ses permissions',
+      () async {
+        final (app, device) = await lockedOwner();
+        final auth = app.read(authProvider.notifier)
+          ..chooseProfile()
+          ..selectProfile(cashier(pinSet: false));
+
+        await auth.activate('12345678', '482916');
+
+        final status = _status(app);
+        expect(status, isA<AuthAuthenticated>());
+        expect((status! as AuthAuthenticated).member?.id, 'c1');
+        expect((status as AuthAuthenticated).authLevel, AuthLevel.server);
+        expect(await device.tokenStorage.getOperatorToken(), 'op-cashier');
+        expect(
+          app.read(permissionsProvider).can(AppPermission.salesViewAll),
+          isFalse,
+        );
+      },
+    );
+
+    test('code refusé → ActivationInvalid, reste sur l’activation', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await expectLater(
+        auth.activate('00000000', '482916'),
+        throwsA(isA<ActivationInvalid>()),
+      );
+      expect(_status(app), isA<AuthActivationRequired>());
+    });
+
+    test('PIN trop faible refusé par le serveur → PinTooWeak', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await expectLater(
+        auth.activate('12345678', '111111'),
+        throwsA(isA<PinTooWeak>()),
+      );
+    });
+
+    test('caissier activé, puis hors ligne : son PIN local ouvre sa '
+        'session avec ses permissions', () async {
+      final (app, device) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+      await auth.activate('12345678', '482916');
+      auth.lock();
+      device.offline = true;
+
+      auth
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: true));
+      await auth.verifyPin('482916');
+
+      final status = _status(app);
+      expect(status, isA<AuthAuthenticated>());
+      expect((status! as AuthAuthenticated).member?.role, 'cashier');
+      expect(
+        app.read(permissionsProvider).can(AppPermission.salesViewOwn),
+        isTrue,
+      );
+      expect(
+        app.read(permissionsProvider).can(AppPermission.salesViewAll),
+        isFalse,
+      );
+    });
+  });
+
+  group('appareil partagé : changement d’opérateur (8.6)', () {
+    const cashierDto = MemberDto(
+      id: 'c1',
+      displayName: 'Koffi',
+      role: 'cashier',
+      credentialVersion: 1,
+      pinSet: true,
+      permissions: ['sales.create', 'sales.view_own'],
+    );
+    const cashier = StoreMember(
+      id: 'c1',
+      displayName: 'Koffi',
+      role: MemberRole.cashier,
+      isActive: true,
+      pinSet: true,
+      credentialVersion: 1,
+    );
+
+    /// Propriétaire connecté (PIN serveur), base en mémoire pour le journal
+    /// d'activité, PIN du caissier « 482916 » accepté par le serveur.
+    /// `operator_switched` en file, dans l'ordre.
+    Future<List<Map<String, dynamic>>> switches(AppDatabase db) async => [
+      for (final entry in await db.select(db.syncQueue).get())
+        if (jsonDecode(entry.payload) case final Map<String, dynamic> event
+            when event['event_type'] == 'operator_switched')
+          event,
+    ];
+
+    Future<(ProviderContainer, _Device, AppDatabase)> ownerSignedIn() async {
+      final device = _Device();
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      device.otherMembers['c1'] = (
+        '482916',
+        const OperatorTokenDto(accessToken: 'op-cashier', member: cashierDto),
+      );
+      // Installation enregistrée : les événements d'appareil ont un auteur.
+      when(() => device.remote.login(any())).thenAnswer(
+        (_) async => TokenResponseDto(
+          accessToken: _jwt('u1'),
+          tokenType: 'bearer',
+          expiresIn: 900,
+          deviceId: 'd1',
+          deviceRefresh: 'secret-1',
+        ),
+      );
+      final app = await device.launch(
+        extra: [
+          databaseProvider.overrideWithValue(db),
+          tokenStorageProvider.overrideWithValue(device.tokenStorage),
+        ],
+      );
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      await auth.setupPin('482915');
+      return (app, device, db);
+    }
+
+    void addToCart(ProviderContainer app) => app
+        .read(cartProvider.notifier)
+        .addItem(
+          Product(
+            id: 'p1',
+            name: 'Coca-Cola',
+            sellingPrice: Decimal.parse('2500'),
+            updatedAt: DateTime(2026),
+          ),
+        );
+
+    test('« Changer d’utilisateur » → choix du profil, jeton d’opérateur '
+        'oublié', () async {
+      final (app, device, _) = await ownerSignedIn();
+      expect(await device.tokenStorage.getOperatorToken(), isNotNull);
+
+      await app.read(authProvider.notifier).switchOperator();
+
+      expect(_status(app), isA<AuthProfileSelection>());
+      expect(await device.tokenStorage.getOperatorToken(), isNull);
+    });
+
+    test('un autre membre prend la main : panier vidé, changement '
+        'journalisé', () async {
+      final (app, _, db) = await ownerSignedIn();
+      addToCart(app);
+      final auth = app.read(authProvider.notifier);
+
+      await auth.switchOperator();
+      auth.selectProfile(cashier);
+      await auth.verifyPin('482916');
+      await pumpEventQueue();
+
+      expect((_status(app)! as AuthAuthenticated).member?.id, 'c1');
+      expect(app.read(cartProvider).isEmpty, isTrue);
+      // Premier choix (propriétaire) sans `from_member_id`, puis l'entrant.
+      final events = await switches(db);
+      expect(events, hasLength(2));
+      expect(events.first['details'], isNull);
+      final first = events.first['author'] as Map<String, dynamic>;
+      final last = events.last['author'] as Map<String, dynamic>;
+      expect(last['member_id'], 'c1');
+      expect(events.last['details'], {'from_member_id': first['member_id']});
+      expect(last['device_seq'], (first['device_seq'] as int) + 1);
+    });
+
+    test('le même membre revient : panier gardé, rien de journalisé', () async {
+      final (app, _, db) = await ownerSignedIn();
+      addToCart(app);
+      final auth = app.read(authProvider.notifier)..lock();
+
+      await auth.verifyPin('482915');
+      await pumpEventQueue();
+
+      expect(app.read(cartProvider).items, hasLength(1));
+      // Seul le premier choix est journalisé.
+      expect(await switches(db), hasLength(1));
+    });
+
+    test('hors ligne depuis plus de 7 jours : le caissier est refusé, pas le '
+        'propriétaire (TD-9)', () async {
+      final (app, device, _) = await ownerSignedIn();
+      final auth = app.read(authProvider.notifier);
+      // Le caissier s'est connecté une fois en ligne (vérificateur local).
+      await auth.switchOperator();
+      auth.selectProfile(cashier);
+      await auth.verifyPin('482916');
+      await auth.switchOperator();
+      device
+        ..offline = true
+        ..offlineTooLong = true;
+
+      auth.selectProfile(cashier);
+      await auth.verifyPin('482916');
+      expect(_error(app), isA<OfflineTooLong>());
+
+      auth
+        ..chooseProfile()
+        ..selectProfile(
+          StoreMember(
+            id: 'm1',
+            displayName: 'Awa',
+            role: MemberRole.owner,
+            isActive: true,
+            pinSet: true,
+            credentialVersion: device.credentialVersion,
+          ),
+        );
+      await auth.verifyPin('482915');
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
+    test('PIN bloqué hors ligne : `pin_locked` à chaque attente, pas '
+        'avant (phase 9)', () async {
+      final (app, device, _) = await ownerSignedIn();
+      final auth = app.read(authProvider.notifier);
+      await auth.switchOperator();
+      auth.selectProfile(cashier);
+      await auth.verifyPin('482916');
+      await auth.switchOperator();
+      device.offline = true;
+
+      auth.selectProfile(cashier);
+      for (var i = 0; i < 4; i++) {
+        await auth.verifyPin('000000');
+      }
+      expect(device.pinLocked, isEmpty);
+      // Le 5e échec déclenche la première attente.
+      await auth.verifyPin('000000');
+      expect(device.pinLocked, ['c1']);
+      expect(_error(app), isA<WrongPin>());
     });
   });
 }

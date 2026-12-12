@@ -9,6 +9,7 @@ import '../../../../core/network/network_providers.dart';
 import '../../../../core/network/refresh_interceptor.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../domain/entities/member.dart';
+import '../../../members/domain/entities/store_member.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -19,6 +20,9 @@ import '../../../sales/presentation/providers/cart_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../providers/seller_profile_provider.dart';
 import '../../../subscription/providers/subscription_di_providers.dart';
+import '../../../../core/session/activity_log.dart';
+import '../../../../core/session/current_operator.dart';
+import '../../../../core/session/operation_author.dart';
 
 part 'auth_providers.g.dart';
 
@@ -94,6 +98,23 @@ class AuthPinRequired extends AuthStatus {
   bool get legacyPin => member?.pinSet != true;
 }
 
+/// Choix du profil sur un appareil partagé (boutique avec des employés) :
+/// la liste vient du miroir local des membres.
+class AuthProfileSelection extends AuthStatus {
+  /// Constructeur.
+  const AuthProfileSelection();
+}
+
+/// Employé sans PIN choisi dans le sélecteur : activation (code du
+/// propriétaire, puis PIN choisi), en ligne.
+class AuthActivationRequired extends AuthStatus {
+  /// Constructeur.
+  const AuthActivationRequired({required this.member});
+
+  /// Employé à activer.
+  final Member member;
+}
+
 /// Token valide + utilisateur authentifié + PIN vérifié dans cette session.
 /// L'utilisateur a accès à toute l'app.
 class AuthAuthenticated extends AuthStatus {
@@ -102,6 +123,7 @@ class AuthAuthenticated extends AuthStatus {
     this.user, {
     this.member,
     this.pinMigrationDue = false,
+    this.authLevel = AuthLevel.device,
   });
 
   /// L'utilisateur authentifié (extrait des claims JWT).
@@ -113,6 +135,19 @@ class AuthAuthenticated extends AuthStatus {
   /// Déverrouillé avec l'ancien PIN à 4 chiffres et en ligne : l'écran de
   /// choix du PIN à 6 chiffres est proposé (« Plus tard » possible).
   final bool pinMigrationDue;
+
+  /// PIN vérifié par le serveur (session d'opérateur) ou localement : figé
+  /// dans l'auteur des opérations créées pendant la session.
+  final AuthLevel authLevel;
+
+  /// Même session, autre membre ou autre proposition de migration.
+  AuthAuthenticated copyWith({Member? member, bool? pinMigrationDue}) =>
+      AuthAuthenticated(
+        user,
+        member: member ?? this.member,
+        pinMigrationDue: pinMigrationDue ?? this.pinMigrationDue,
+        authLevel: authLevel,
+      );
 }
 
 /// La plateforme a suspendu la boutique : l'app est bloquée sur l'écran de
@@ -209,6 +244,11 @@ class RegisterFieldError implements Exception {
 class Auth extends _$Auth {
   static final _logger = Logger();
 
+  /// Dernier membre déverrouillé sur l'appareil (en mémoire) : un autre
+  /// membre qui prend la main vide le panier et laisse une trace
+  /// `operator_switched`.
+  String? _lastOperatorId;
+
   @override
   Future<AuthStatus> build() async {
     _logger.i('[Auth.build] Initializing auth state');
@@ -229,9 +269,47 @@ class Auth extends _$Auth {
     final suspendedSub = suspendedController.stream.listen(_onStoreSuspended);
     ref.onDispose(suspendedSub.cancel);
 
+    // Opérateur courant pour l'auteur des opérations : le membre de la
+    // session déverrouillée, personne sinon.
+    listenSelf((_, next) {
+      final operator = ref.read(currentOperatorProvider.notifier);
+      final memberId = switch (next.value) {
+        AuthAuthenticated(:final member?) => member.id,
+        _ => null,
+      };
+      final status = next.value;
+      if (memberId != null && status is AuthAuthenticated) {
+        operator.set(memberId, status.authLevel);
+        _onOperator(memberId);
+      } else if (!next.isLoading) {
+        operator.clear();
+      }
+    });
+
     // Init asynchrone (directe — pas besoin d'astuce fire-and-forget dans un
     // AsyncNotifier).
     return _resolveInitialStatus();
+  }
+
+  /// [memberId] vient de déverrouiller. Si un autre membre tenait
+  /// l'appareil depuis le lancement, son panier est vidé (il ne passe jamais
+  /// au suivant). Le changement d'opérateur est journalisé par rapport au
+  /// dernier opérateur gardé en base (`operator_switched`, phase 9), donc
+  /// aussi au premier déverrouillage après un redémarrage.
+  void _onOperator(String memberId) {
+    final previous = _lastOperatorId;
+    _lastOperatorId = memberId;
+    if (previous != null && previous != memberId) {
+      _logger.i('[Auth] Operator switched');
+      ref.invalidate(cartProvider);
+    }
+    if (previous == memberId) return;
+    // Journal non bloquant : un échec n'empêche jamais le déverrouillage.
+    unawaited(
+      Future(
+        () => ref.read(activityLogProvider).operatorUnlocked(memberId),
+      ).catchError((Object e) => _logger.w('[Auth] Activity not saved: $e')),
+    );
   }
 
   Future<void> _onSessionEnded(SessionEndReason reason) async {
@@ -522,6 +600,7 @@ class Auth extends _$Auth {
       try {
         final repo = ref.read(authRepositoryProvider);
         var unlocked = member;
+        var level = AuthLevel.device;
         if (member != null && member.pinSet) {
           try {
             unlocked = await repo.openOperatorSession(member, pin);
@@ -529,9 +608,13 @@ class Auth extends _$Auth {
             // PIN effacé côté serveur : en choisir un nouveau.
             return const AuthPinSetupRequired();
           }
+          // Hors ligne, le vérificateur local ne donne pas de jeton.
+          if (await repo.hasOperatorSession()) level = AuthLevel.server;
         } else {
           await repo.verifyPin(pin);
           legacyUnlock = true;
+          // Profil du propriétaire s'il est connu : auteur des opérations.
+          unlocked = await repo.cachedMember();
         }
 
         final user = await repo.getCurrentUser();
@@ -540,13 +623,18 @@ class Auth extends _$Auth {
           return const AuthUnauthenticated();
         }
         _logger.i('[Auth.verifyPin] Unlocked');
-        return AuthAuthenticated(user, member: unlocked);
+        return AuthAuthenticated(user, member: unlocked, authLevel: level);
       } on PinFailure catch (e) {
         _logger.w('[Auth.verifyPin] Rejected: $e');
         rethrow;
-      } catch (e) {
+      } catch (e, stack) {
         final msg = errorToFrench(e);
-        _logger.e('[Auth.verifyPin] Failed: $msg');
+        // Le type seul (jamais le PIN) : « Une erreur est survenue » ne dit
+        // rien de la cause.
+        _logger.e(
+          '[Auth.verifyPin] Failed: $msg (${e.runtimeType})',
+          stackTrace: stack,
+        );
         throw msg;
       }
     });
@@ -568,11 +656,7 @@ class Auth extends _$Auth {
     final current = state.value;
     if (member == null || current is! AuthAuthenticated) return;
     state = AsyncData(
-      AuthAuthenticated(
-        current.user,
-        member: member,
-        pinMigrationDue: !member.pinSet,
-      ),
+      current.copyWith(member: member, pinMigrationDue: !member.pinSet),
     );
   }
 
@@ -584,13 +668,7 @@ class Auth extends _$Auth {
     if (!ref.mounted) return;
     final current = state.value;
     if (member == null || current is! AuthAuthenticated) return;
-    state = AsyncData(
-      AuthAuthenticated(
-        current.user,
-        member: member,
-        pinMigrationDue: current.pinMigrationDue,
-      ),
-    );
+    state = AsyncData(current.copyWith(member: member));
   }
 
   /// « Plus tard » sur l'écran de choix du PIN à 6 chiffres : l'ancien PIN
@@ -598,10 +676,74 @@ class Auth extends _$Auth {
   void postponePinMigration() {
     final current = state.value;
     if (current is AuthAuthenticated && current.pinMigrationDue) {
-      state = AsyncData(
-        AuthAuthenticated(current.user, member: current.member),
-      );
+      state = AsyncData(current.copyWith(pinMigrationDue: false));
     }
+  }
+
+  /// « Changer d'utilisateur » : l'opérateur courant rend la main sans se
+  /// déconnecter (file de synchro intacte) et le choix du profil s'affiche.
+  /// Son jeton d'opérateur est oublié ; le panier est vidé si un autre
+  /// membre prend la main.
+  Future<void> switchOperator() async {
+    if (state.value is! AuthAuthenticated) return;
+    _logger.i('[Auth.switchOperator] Operator hands over');
+    await ref.read(authRepositoryProvider).endOperatorSession();
+    if (!ref.mounted) return;
+    state = const AsyncData(AuthProfileSelection());
+  }
+
+  /// Ouvre le choix du profil (lien « Changer de profil » de l'écran PIN).
+  void chooseProfile() {
+    final current = state.value;
+    if (current is AuthPinRequired || current is AuthActivationRequired) {
+      state = const AsyncData(AuthProfileSelection());
+    }
+  }
+
+  /// Profil choisi : son PIN s'il en a un ; sinon l'ancien PIN pour le
+  /// propriétaire, l'activation pour un employé.
+  void selectProfile(StoreMember selected) {
+    if (state.value is! AuthProfileSelection) return;
+    final member = Member(
+      id: selected.id,
+      displayName: selected.displayName,
+      role: selected.role.key,
+      credentialVersion: selected.credentialVersion,
+      pinSet: selected.pinSet,
+    );
+    state = AsyncData(switch (selected) {
+      StoreMember(pinSet: true) => AuthPinRequired(member: member),
+      StoreMember(isOwner: true) => const AuthPinRequired(),
+      _ => AuthActivationRequired(member: member),
+    });
+  }
+
+  /// Active l'employé choisi : code du propriétaire, puis PIN. Ouvre sa
+  /// session (vérifiée par le serveur). Lève [ActivationInvalid],
+  /// [PinTooWeak] ou un message en français.
+  Future<void> activate(String code, String pin) async {
+    final current = state.value;
+    if (current is! AuthActivationRequired) return;
+    final repo = ref.read(authRepositoryProvider);
+    final Member member;
+    try {
+      member = await repo.activate(current.member.id, code, pin);
+    } on PinFailure {
+      rethrow;
+    } catch (e) {
+      throw errorToFrench(e);
+    }
+    _logger.i('[Auth.activate] Member activated, operator session open');
+    final user = await repo.getCurrentUser();
+    state = AsyncData(
+      user == null
+          ? const AuthUnauthenticated()
+          : AuthAuthenticated(
+              user,
+              member: member,
+              authLevel: AuthLevel.server,
+            ),
+    );
   }
 
   /// Verrouille la session : redemande le PIN sans déconnecter (inactivité,
@@ -702,7 +844,11 @@ class Auth extends _$Auth {
     state = AsyncData(
       user == null
           ? const AuthUnauthenticated()
-          : AuthAuthenticated(user, member: member),
+          : AuthAuthenticated(
+              user,
+              member: member,
+              authLevel: AuthLevel.server,
+            ),
     );
   }
 
@@ -789,6 +935,7 @@ class Auth extends _$Auth {
   /// Vide aussi le panier, conservé pendant un verrouillage de session.
   Future<void> _resetStoreCache() async {
     ref.invalidate(cartProvider);
+    _lastOperatorId = null;
     await ref.read(storeRepositoryProvider).clearLocal();
     ref.invalidate(storeConfigProvider);
     // Le nom du vendeur appartient au compte : même traitement.

@@ -2,16 +2,21 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/device/device_descriptor.dart';
 import '../../../core/network/network_providers.dart';
+import '../../../core/session/roster.dart';
+import '../../../database/database_provider.dart';
 import '../../../core/time/monotonic_clock.dart';
 import '../data/datasources/member_pin_verifier_storage.dart';
 import '../data/datasources/auth_remote_datasource.dart';
 import '../data/datasources/stores_remote_datasource.dart';
 import '../data/repositories/auth_repository_impl.dart';
+import '../data/repositories/roster_store_impl.dart';
 import '../data/repositories/store_repository_impl.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/store_repository.dart';
 import '../data/repositories/profile_repository_impl.dart';
 import '../domain/repositories/profile_repository.dart';
+import '../../../core/session/activity_log.dart';
+import '../../../core/sync/offline_duration_guard.dart';
 import '../../../core/sync/sync_providers.dart';
 
 part 'auth_di_providers.g.dart';
@@ -31,6 +36,11 @@ StoresRemoteDataSource storesRemoteDataSource(Ref ref) {
 /// Fournit l'implémentation du repository d'auth.
 @riverpod
 AuthRepository authRepository(Ref ref) {
+  // Lus ici, pas dans les closures : ce provider est libéré dès sa lecture
+  // par `Auth` (ref.read), et un `ref` libéré lève UnmountedRefException.
+  // Hors ligne, le déverrouillage d'un employé échouait ainsi à chaque PIN.
+  final offlineGuard = ref.read(offlineDurationGuardProvider);
+  final activityLog = ref.read(activityLogProvider);
   return AuthRepositoryImpl(
     dataSource: ref.read(authRemoteDataSourceProvider),
     tokenStorage: ref.read(secureTokenStorageProvider),
@@ -39,6 +49,22 @@ AuthRepository authRepository(Ref ref) {
     deviceDescriptor: loadDeviceDescriptor,
     verifiers: MemberPinVerifierStorage(),
     monotonicClock: ref.read(monotonicClockProvider),
+    isOfflineTooLong: offlineGuard.isBeyondLimit,
+    onPinLocked: activityLog.pinLocked,
+  );
+}
+
+/// `ApplyRosterDelta` : membres reçus au refresh et au pull (phase 7a).
+/// Surcharge `rosterStoreProvider` (core) dans `main.dart`.
+@Riverpod(keepAlive: true)
+RosterStore rosterStoreImpl(Ref ref) {
+  // ignore: close_sinks — cycle de vie géré par authExpiredControllerProvider
+  final ended = ref.watch(authExpiredControllerProvider);
+  return RosterStoreImpl(
+    db: ref.watch(databaseProvider),
+    tokenStorage: ref.watch(tokenStorageProvider),
+    verifiers: MemberPinVerifierStorage(),
+    onSessionEnded: ended.add,
   );
 }
 

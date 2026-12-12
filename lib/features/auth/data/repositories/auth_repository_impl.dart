@@ -32,7 +32,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.deviceDescriptor,
     required this.verifiers,
     required this.monotonicClock,
-  });
+    Future<bool> Function()? isOfflineTooLong,
+    this.onPinLocked,
+  }) : isOfflineTooLong = isOfflineTooLong ?? _never;
 
   /// Vérificateurs locaux des PIN de membre, leur barème et le membre en
   /// cache.
@@ -40,6 +42,15 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Horloge monotone du barème hors ligne.
   final MonotonicClock monotonicClock;
+
+  /// True si l'appareil est hors ligne depuis plus de 7 jours (TD-9).
+  final Future<bool> Function() isOfflineTooLong;
+
+  static Future<bool> _never() async => false;
+
+  /// Appelé quand le PIN d'un membre se bloque hors ligne (attente ou
+  /// blocage) : événement `pin_locked` (phase 9). Un échec est ignoré.
+  final Future<void> Function(String memberId)? onPinLocked;
 
   /// Data source distante.
   final AuthRemoteDataSource dataSource;
@@ -231,6 +242,11 @@ class AuthRepositoryImpl implements AuthRepository {
   /// locale, sans jeton d'opérateur (les requêtes partiront avec le jeton de
   /// l'appareil).
   Future<Member> _openOffline(Member member, String pin) async {
+    // TD-9 : au-delà de 7 jours sans contact, seul le propriétaire ouvre
+    // hors ligne. Vérifié avant le PIN : aucun essai n'est compté.
+    if (!member.isOwner && await isOfflineTooLong()) {
+      throw const OfflineTooLong();
+    }
     final now = await monotonicClock.elapsed();
     final check = (await verifiers.readLockout(member.id)).remaining(now);
     var lockout = check.state;
@@ -250,10 +266,20 @@ class AuthRepositoryImpl implements AuthRepository {
         throw const PinNeedsNetwork();
       case VerifierCheck.match:
         await verifiers.writeLockout(member.id, lockout.succeeded());
-        return member;
+        // Profil gardé à la dernière session en ligne (permissions) ; il
+        // devient le membre de l'appareil, comme en ligne.
+        final profile = await verifiers.readProfile(member.id);
+        if (profile == null) return member;
+        await verifiers.writeDeviceMember(profile);
+        return _toMember(
+          MemberDto.fromJson(jsonDecode(profile) as Map<String, dynamic>),
+        );
       case VerifierCheck.mismatch:
         lockout = lockout.failed(now: now);
         await verifiers.writeLockout(member.id, lockout);
+        if (lockout.isBlocked || lockout.lockFor > Duration.zero) {
+          await _notifyPinLocked(member.id);
+        }
         if (lockout.isBlocked) throw const PinBlocked();
         throw WrongPin(
           retryAfter: lockout.lockFor == Duration.zero ? null : lockout.lockFor,
@@ -290,6 +316,45 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> endOperatorSession() => tokenStorage.clearOperatorToken();
 
+  @override
+  Future<Member> activate(String memberId, String code, String pin) async {
+    await tokenStorage.clearOperatorToken();
+    final OperatorTokenDto response;
+    try {
+      response = await dataSource.activate(
+        ActivateRequestDto(memberId: memberId, activationCode: code, pin: pin),
+      );
+    } on DioException catch (e) {
+      throw switch (_networkError(e)) {
+        ApiException(code: 'ACTIVATION_INVALID') => const ActivationInvalid(),
+        PinTooWeakException(:final reason) => PinTooWeak(
+          PinWeakness.fromReason(reason),
+        ),
+        final other => other,
+      };
+    }
+    return _openedOnline(response, pin);
+  }
+
+  @override
+  Future<bool> canOpenOffline(String memberId, int credentialVersion) =>
+      verifiers.has(memberId, credentialVersion: credentialVersion);
+
+  @override
+  Future<bool> offlineTooLong() => isOfflineTooLong();
+
+  Future<void> _notifyPinLocked(String memberId) async {
+    try {
+      await onPinLocked?.call(memberId);
+    } on Object {
+      // Journal non bloquant : l'échec du PIN est rapporté quand même.
+    }
+  }
+
+  @override
+  Future<bool> hasOperatorSession() async =>
+      await tokenStorage.getOperatorToken() != null;
+
   /// PIN accepté par le serveur : jeton d'opérateur, vérificateur recalculé
   /// avec le PIN tapé, barème local remis à zéro, membre en cache, ancien
   /// PIN à 4 chiffres effacé (refusé désormais).
@@ -308,7 +373,9 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Met le membre en cache. Un PIN serveur rend l'ancien PIN à 4 chiffres
   /// caduc : il est effacé.
   Future<Member> _remember(MemberDto dto) async {
-    await verifiers.writeDeviceMember(jsonEncode(dto.toJson()));
+    final json = jsonEncode(dto.toJson());
+    await verifiers.writeDeviceMember(json);
+    await verifiers.writeProfile(dto.id, json);
     if (dto.pinSet) await pinStorage.clearPin();
     return _toMember(dto);
   }

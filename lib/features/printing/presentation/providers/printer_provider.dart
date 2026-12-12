@@ -7,7 +7,7 @@ import '../../../auth/domain/entities/store.dart';
 import '../../domain/repositories/printer_repository.dart';
 import '../../domain/repositories/saved_printer_repository.dart';
 import '../../providers/printing_di_providers.dart';
-import '../../../auth/providers/seller_profile_provider.dart';
+import '../../../members/providers/receipt_seller_provider.dart';
 import '../../../auth/providers/store_provider.dart';
 import '../../../sales/domain/entities/cart_item.dart';
 import '../../../returns/domain/entities/sale_return.dart';
@@ -143,7 +143,7 @@ class Printer extends _$Printer {
           store: store,
           sale: sale,
           items: items,
-          sellerName: await _sellerName(),
+          sellerName: await _sellerName(sale.performedByMemberId),
           logo: await _logo(),
         );
       });
@@ -160,16 +160,18 @@ class Printer extends _$Printer {
       sale: sale,
       saleReturn: saleReturn,
       lines: lines,
-      sellerName: await _sellerName(),
+      // Auteur du retour (même règle que la vente), pas celui de la vente.
+      sellerName: await _sellerName(saleReturn.performedByMemberId),
       logo: await _logo(),
     );
   });
 
   /// Nom du vendeur depuis le cache local : l'impression reste possible hors
-  /// ligne (ligne absente si le nom n'est pas défini ou inconnu).
-  Future<String?> _sellerName() async {
+  /// ligne (ligne absente si le nom n'est pas défini ou inconnu). Auteur de
+  /// la vente [memberId] s'il est employé.
+  Future<String?> _sellerName(String? memberId) async {
     try {
-      return await ref.read(sellerProfileProvider.future);
+      return await ref.read(receiptSellerNameProvider(memberId).future);
     } on Exception {
       return null;
     }

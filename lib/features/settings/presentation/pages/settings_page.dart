@@ -36,9 +36,12 @@ import '../widgets/seller_name_sheet.dart';
 import '../widgets/settings_section.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/pages/subscription_page.dart';
+import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
+import '../../../auth/presentation/providers/profile_providers.dart';
+import '../../../cash_register/presentation/widgets/handover_sheet.dart';
 
 /// Paramètres, par sections : commerce, caisse, application, compte.
 class SettingsPage extends ConsumerStatefulWidget {
@@ -69,8 +72,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final store = ref.watch(storeConfigProvider).value;
     final auth = ref.watch(authProvider).value;
     final phone = auth is AuthAuthenticated ? auth.user.phoneNumber : null;
+    final operatorName = auth is AuthAuthenticated
+        ? auth.member?.displayName
+        : null;
+    final severalProfiles = ref.watch(hasSeveralProfilesProvider);
     final sellerName = ref.watch(sellerProfileProvider).value;
     final can = ref.watch(permissionsProvider).can;
+    final rejected = ref.watch(rejectedOperationsProvider).value?.length ?? 0;
     final storeAddress = store?.address;
     final footer = store?.receiptFooterText;
     final subscription =
@@ -177,6 +185,50 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   child: const Text('Relancer'),
                 ),
               ),
+              if (can(AppPermission.membersManage) && rejected > 0)
+                SettingsTile(
+                  title: 'Opérations refusées',
+                  subtitle: Text(
+                    rejected == 1
+                        ? '1 opération non enregistrée'
+                        : '$rejected opérations non enregistrées',
+                  ),
+                  showChevron: true,
+                  onTap: () => context.push(Routes.rejectedOperations),
+                ),
+              // Boutique avec employés (formule) : les opérations classées
+              // « à vérifier » viennent d'un employé dont les droits ont
+              // changé pendant qu'il travaillait hors ligne.
+              if (can(AppPermission.activityView) &&
+                  ref.watch(entitlementsProvider).can(PlanFeature.employees))
+                SettingsTile(
+                  title: 'Opérations à vérifier',
+                  subtitle: const Text(
+                    'Faites hors ligne pendant un changement',
+                  ),
+                  showChevron: true,
+                  onTap: () => context.push(Routes.operationsToReview),
+                ),
+              // Activité par employé : formule Business, sinon la feuille
+              // de formule s'ouvre.
+              if (can(AppPermission.activityView))
+                SettingsTile(
+                  title: 'Activité',
+                  subtitle: const Text(
+                    'Ventes, caisse et changements par employé',
+                  ),
+                  showChevron: true,
+                  onTap: () async {
+                    if (await requireFeature(
+                          context,
+                          ref,
+                          PlanFeature.employeeActivity,
+                        ) &&
+                        context.mounted) {
+                      unawaited(context.push(Routes.activity));
+                    }
+                  },
+                ),
               SettingsTile(
                 title: 'Apparence',
                 below: SegmentedControl<ThemeMode>(
@@ -212,6 +264,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsSection(
             title: 'Compte',
             children: [
+              // Appareil partagé : rendre la main sans se déconnecter.
+              if (severalProfiles)
+                SettingsTile(
+                  title: 'Changer d’utilisateur',
+                  subtitle: operatorName == null
+                      ? null
+                      : Text('Connecté : $operatorName'),
+                  showChevron: true,
+                  onTap: () => startOperatorSwitch(context, ref),
+                ),
               if (phone != null && can(AppPermission.accountManage))
                 SettingsTile(
                   title: 'Mon compte',
@@ -231,6 +293,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               if (phone != null && can(AppPermission.accountManage))
                 const AccountEmailTile(),
+              if (can(AppPermission.membersManage))
+                SettingsTile(
+                  title: 'Employés',
+                  subtitle: const Text('Codes PIN, rôles, activation'),
+                  showChevron: true,
+                  onTap: () => context.push(Routes.employees),
+                ),
               if (can(AppPermission.devicesRevoke))
                 SettingsTile(
                   title: 'Appareils',

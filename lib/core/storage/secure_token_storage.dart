@@ -96,6 +96,14 @@ class SecureTokenStorage implements TokenStorage {
       await _storage.read(key: _TokenStorageKeys.accessToken);
 
   @override
+  Future<String?> getDeviceAccessToken() =>
+      _storage.read(key: _TokenStorageKeys.accessToken);
+
+  @override
+  Future<String?> getDeviceId() =>
+      _storage.read(key: _TokenStorageKeys.deviceId);
+
+  @override
   Future<String?> getOperatorToken() =>
       _storage.read(key: _TokenStorageKeys.operatorToken);
 

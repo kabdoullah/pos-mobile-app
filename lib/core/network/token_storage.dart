@@ -7,6 +7,14 @@ abstract interface class TokenStorage {
   /// sinon celui de l'appareil. Null sans session.
   Future<String?> getAccessToken();
 
+  /// Jeton de l'appareil seul (sans session d'opérateur) : celui qui envoie
+  /// la file de synchronisation (phase 6a du backend). Null sans session.
+  Future<String?> getDeviceAccessToken();
+
+  /// `store_devices.id` de l'enregistrement courant, ou null si cette
+  /// installation n'est pas enregistrée.
+  Future<String?> getDeviceId();
+
   /// Jeton de la session d'opérateur en cours (même expiré), ou null.
   Future<String?> getOperatorToken();
 

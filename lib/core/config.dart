@@ -52,6 +52,14 @@ class AppConfig {
   /// PIN, en minutes.
   static const int sessionLockMinutes = 5;
 
+  /// Durée maximale sans contact avec le serveur au-delà de laquelle un
+  /// employé ne peut plus ouvrir de session hors ligne (TD-9), en jours. Le
+  /// propriétaire n'est jamais bloqué.
+  static const int maxOfflineDays = 7;
+
+  /// Intervalle de sauvegarde du temps hors ligne cumulé (TD-9), en minutes.
+  static const int offlineCheckpointMinutes = 5;
+
   /// Largeur du papier d'imprimante thermique en millimètres.
   static const int receiptPaperWidthMm = 58;
 

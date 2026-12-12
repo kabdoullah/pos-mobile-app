@@ -158,7 +158,56 @@ final class AuthRepositoryProvider
   }
 }
 
-String _$authRepositoryHash() => r'839b95c6a5f99167fcd0f4ecf09f6b6d4ce093a1';
+String _$authRepositoryHash() => r'53abb931a38c1d925912952d3198e21d3a34450b';
+
+/// `ApplyRosterDelta` : membres reçus au refresh et au pull (phase 7a).
+/// Surcharge `rosterStoreProvider` (core) dans `main.dart`.
+
+@ProviderFor(rosterStoreImpl)
+final rosterStoreImplProvider = RosterStoreImplProvider._();
+
+/// `ApplyRosterDelta` : membres reçus au refresh et au pull (phase 7a).
+/// Surcharge `rosterStoreProvider` (core) dans `main.dart`.
+
+final class RosterStoreImplProvider
+    extends $FunctionalProvider<RosterStore, RosterStore, RosterStore>
+    with $Provider<RosterStore> {
+  /// `ApplyRosterDelta` : membres reçus au refresh et au pull (phase 7a).
+  /// Surcharge `rosterStoreProvider` (core) dans `main.dart`.
+  RosterStoreImplProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rosterStoreImplProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rosterStoreImplHash();
+
+  @$internal
+  @override
+  $ProviderElement<RosterStore> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  RosterStore create(Ref ref) {
+    return rosterStoreImpl(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RosterStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RosterStore>(value),
+    );
+  }
+}
+
+String _$rosterStoreImplHash() => r'e749c29b4ad6b0f0e233b25f854d8bf353a1e118';
 
 /// Fournit le repository boutique (cache secure storage + `/stores/me`).
 

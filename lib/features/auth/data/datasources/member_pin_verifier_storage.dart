@@ -36,6 +36,7 @@ class MemberPinVerifierStorage {
   static const _verifierPrefix = 'pin:';
   static const _lockoutPrefix = 'pin_lockout:';
   static const _deviceMemberKey = 'device_member';
+  static const _profilePrefix = 'member_profile:';
 
   /// Crée ou remplace le vérificateur de [memberId] avec le PIN qui vient
   /// d'être accepté par le serveur.
@@ -53,6 +54,19 @@ class MemberPinVerifierStorage {
         'cv': credentialVersion,
       }),
     );
+  }
+
+  /// True si [memberId] a un vérificateur valable pour [credentialVersion]
+  /// (ouverture de session possible hors ligne).
+  Future<bool> has(String memberId, {required int credentialVersion}) async {
+    final raw = await _storage.read(key: '$_verifierPrefix$memberId');
+    if (raw == null) return false;
+    try {
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      return json['cv'] == credentialVersion;
+    } on FormatException {
+      return false;
+    }
   }
 
   /// Compare [pin] au vérificateur de [memberId], valable seulement pour la
@@ -111,12 +125,24 @@ class MemberPinVerifierStorage {
   Future<void> writeDeviceMember(String json) =>
       _storage.write(key: _deviceMemberKey, value: json);
 
-  /// Changement de compte : efface vérificateurs, barèmes et membre en cache.
+  /// Profil (JSON de `MemberDto`, permissions comprises) de [memberId],
+  /// gardé à chaque session ouverte en ligne : ses permissions restent
+  /// connues hors ligne (le delta `roster` ne les porte pas).
+  Future<String?> readProfile(String memberId) =>
+      _storage.read(key: '$_profilePrefix$memberId');
+
+  /// Garde le profil de [memberId].
+  Future<void> writeProfile(String memberId, String json) =>
+      _storage.write(key: '$_profilePrefix$memberId', value: json);
+
+  /// Changement de compte : efface vérificateurs, barèmes, profils et
+  /// membre en cache.
   Future<void> clearAll() async {
     final keys = (await _storage.readAll()).keys.where(
       (k) =>
           k.startsWith(_verifierPrefix) ||
           k.startsWith(_lockoutPrefix) ||
+          k.startsWith(_profilePrefix) ||
           k == _deviceMemberKey,
     );
     await Future.wait([for (final key in keys) _storage.delete(key: key)]);

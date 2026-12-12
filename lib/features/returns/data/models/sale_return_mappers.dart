@@ -87,5 +87,6 @@ extension DriftSaleReturnToDomain on drift_db.SaleReturn {
     syncStatus: returnSyncStatusFromString(syncStatus),
     rejectionCode: rejectionCode,
     lines: [for (final item in items) item.toDomain()],
+    performedByMemberId: performedByMemberId,
   );
 }
