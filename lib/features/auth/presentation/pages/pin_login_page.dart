@@ -173,6 +173,11 @@ class _PinLoginPageState extends ConsumerState<PinLoginPage>
         'Connexion internet requise pour ce profil',
         'Ce code n’a pas encore été vérifié sur ce téléphone.',
       ),
+      OfflineTooLong() => (
+        'Connexion internet requise pour ce profil',
+        'Ce téléphone n’a pas été connecté depuis plus de '
+            '${AppConfig.maxOfflineDays} jours.',
+      ),
       // Blocage terminé : on peut réessayer.
       PinLocked() => (null, null),
       null => (null, null),

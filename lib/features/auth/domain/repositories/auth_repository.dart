@@ -78,6 +78,10 @@ abstract class AuthRepository {
   /// local valable pour [credentialVersion].
   Future<bool> canOpenOffline(String memberId, int credentialVersion);
 
+  /// True si l'appareil est hors ligne depuis plus de 7 jours (TD-9) : un
+  /// employé ne peut alors plus ouvrir de session hors ligne.
+  Future<bool> offlineTooLong();
+
   /// True si une session d'opérateur ouverte par le serveur est en cours
   /// (jeton d'opérateur présent).
   Future<bool> hasOperatorSession();

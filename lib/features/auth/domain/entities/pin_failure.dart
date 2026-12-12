@@ -57,6 +57,18 @@ class PinNeedsNetwork extends PinFailure {
   String toString() => 'Connexion internet requise pour ce profil.';
 }
 
+/// Hors ligne depuis plus de 7 jours : un employé ne peut plus ouvrir de
+/// session sans contact avec le serveur (TD-9). Jamais pour le propriétaire.
+class OfflineTooLong extends PinFailure {
+  /// Crée le refus.
+  const OfflineTooLong();
+
+  @override
+  String toString() =>
+      'Plus de 7 jours sans connexion : connectez ce téléphone à internet '
+      'pour ouvrir ce profil.';
+}
+
 /// Code d'activation faux, expiré ou déjà utilisé ; effacé après 5 codes
 /// faux (`ACTIVATION_INVALID`).
 class ActivationInvalid extends PinFailure {

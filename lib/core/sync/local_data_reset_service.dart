@@ -35,6 +35,7 @@ class LocalDataResetService {
       await _db.delete(_db.syncQueue).go();
       await _db.delete(_db.syncMetadata).go();
       await _db.delete(_db.members).go();
+      await _db.delete(_db.activityEvents).go();
       // DeviceState est gardée : la séquence d'un enregistrement d'appareil
       // ne revient jamais en arrière (phase 6a du backend).
     });

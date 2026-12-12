@@ -417,8 +417,42 @@ class DeviceState extends Table {
   /// premier delta.
   IntColumn get rosterVersion => integer().nullable()();
 
+  /// Dernier contact réussi avec le serveur (horloge murale, UTC), null
+  /// avant le premier (TD-9).
+  DateTimeColumn get lastContactWall => dateTime().nullable()();
+
+  /// Temps hors ligne cumulé à la dernière sauvegarde, mesuré avec l'horloge
+  /// monotone (ms). Remis à zéro à chaque contact (TD-9).
+  IntColumn get offlineMonotonicMs =>
+      integer().withDefault(const Constant(0))();
+
+  /// Horloge monotone lue à la dernière sauvegarde (ms) : une valeur plus
+  /// grande que l'horloge courante signale un redémarrage du téléphone.
+  IntColumn get lastMonotonicMs => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {deviceId};
+}
+
+/// Événements d'activité de l'appareil partagé (`operator_switched`,
+/// `cash_handover_skipped`), gardés en attendant la route
+/// `POST /sync/activity` de la phase 9. Hors de [SyncQueue] : ils ne
+/// comptent pas comme opérations en attente et ne bloquent rien.
+class ActivityEvents extends Table {
+  /// UUID v4 généré côté client.
+  TextColumn get id => text()();
+
+  /// Type d'événement (`operator_switched`, `cash_handover_skipped`).
+  TextColumn get type => text()();
+
+  /// Détail JSON (`from_member_id`, `to_member_id`, `cash_session_id`).
+  TextColumn get payload => text()();
+
+  /// Date de l'événement (UTC, horloge du téléphone, informative).
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 /// Membres de la boutique (miroir lecture seule du serveur, phase 7a).
@@ -467,6 +501,7 @@ class Members extends Table {
     SyncMetadata,
     DeviceState,
     Members,
+    ActivityEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -478,7 +513,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version courante du schéma drift.
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -603,6 +638,22 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(table, column);
           }
         }
+      }
+      if (from < 13) {
+        // v12 → v13 (Business 8.6) : durée hors ligne (TD-9) et événements
+        // d'activité. `device_state` créée par l'étape v12 a déjà les
+        // colonnes : on n'ajoute que celles qui manquent.
+        final columns = await _columnsOf(deviceState.actualTableName);
+        for (final column in [
+          deviceState.lastContactWall,
+          deviceState.offlineMonotonicMs,
+          deviceState.lastMonotonicMs,
+        ]) {
+          if (!columns.contains(column.name)) {
+            await m.addColumn(deviceState, column);
+          }
+        }
+        await m.createTable(activityEvents);
       }
     },
   );

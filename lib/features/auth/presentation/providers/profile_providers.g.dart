@@ -106,14 +106,16 @@ String _$hasSeveralProfilesHash() =>
 
 /// Profils du sélecteur. Hors ligne, seuls ceux qui peuvent ouvrir leur
 /// session sur ce téléphone sont disponibles : vérificateur local à jour,
-/// ou ancien PIN du propriétaire. Une activation demande le réseau.
+/// ou ancien PIN du propriétaire, et moins de 7 jours sans contact pour un
+/// employé (TD-9). Une activation demande le réseau.
 
 @ProviderFor(profileChoices)
 final profileChoicesProvider = ProfileChoicesProvider._();
 
 /// Profils du sélecteur. Hors ligne, seuls ceux qui peuvent ouvrir leur
 /// session sur ce téléphone sont disponibles : vérificateur local à jour,
-/// ou ancien PIN du propriétaire. Une activation demande le réseau.
+/// ou ancien PIN du propriétaire, et moins de 7 jours sans contact pour un
+/// employé (TD-9). Une activation demande le réseau.
 
 final class ProfileChoicesProvider
     extends
@@ -127,7 +129,8 @@ final class ProfileChoicesProvider
         $FutureProvider<List<ProfileChoice>> {
   /// Profils du sélecteur. Hors ligne, seuls ceux qui peuvent ouvrir leur
   /// session sur ce téléphone sont disponibles : vérificateur local à jour,
-  /// ou ancien PIN du propriétaire. Une activation demande le réseau.
+  /// ou ancien PIN du propriétaire, et moins de 7 jours sans contact pour un
+  /// employé (TD-9). Une activation demande le réseau.
   ProfileChoicesProvider._()
     : super(
         from: null,
@@ -154,4 +157,4 @@ final class ProfileChoicesProvider
   }
 }
 
-String _$profileChoicesHash() => r'3708a129b71daadf8c251da47f558dd4a0abfb49';
+String _$profileChoicesHash() => r'5c443b2f3c1c1afa6ac9a65920b953e803d189d3';

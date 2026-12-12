@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/config.dart';
+import '../../../../core/sync/offline_duration_guard.dart';
 import '../../../../core/time/monotonic_clock.dart';
 import 'auth_providers.dart';
 
@@ -37,9 +38,16 @@ class SessionLock extends _$SessionLock with WidgetsBindingObserver {
   Duration? _sessionStart;
   Timer? _sessionTimer;
 
+  /// Sauvegarde régulière du temps hors ligne (TD-9).
+  Timer? _offlineCheckpoint;
+
   @override
   void build() {
     WidgetsBinding.instance.addObserver(this);
+    _offlineCheckpoint = Timer.periodic(
+      const Duration(minutes: AppConfig.offlineCheckpointMinutes),
+      (_) => _saveOfflineTime(),
+    );
     ref.listen<AsyncValue<AuthStatus>>(authProvider, (previous, next) {
       if (next.value is AuthAuthenticated) {
         // Déjà armé (ex. AsyncLoading qui conserve la valeur) : on garde
@@ -53,6 +61,7 @@ class SessionLock extends _$SessionLock with WidgetsBindingObserver {
     }, fireImmediately: true);
     ref.onDispose(() {
       WidgetsBinding.instance.removeObserver(this);
+      _offlineCheckpoint?.cancel();
       _cancel();
       _endOperatorSessionWatch();
     });
@@ -105,6 +114,7 @@ class SessionLock extends _$SessionLock with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _saveOfflineTime();
     if (state != AppLifecycleState.resumed || !_isAuthenticated) return;
     unawaited(_checkOperatorSession());
     final remaining = _timeout - clock.now().difference(_lastActivity);
@@ -113,6 +123,16 @@ class SessionLock extends _$SessionLock with WidgetsBindingObserver {
     } else {
       _arm(remaining);
     }
+  }
+
+  /// Sauvegarde le temps hors ligne cumulé ; un échec n'est pas bloquant
+  /// (seul le temps depuis la dernière sauvegarde serait perdu).
+  void _saveOfflineTime() {
+    unawaited(
+      Future(
+        () => ref.read(offlineDurationGuardProvider).checkpoint(),
+      ).catchError((Object _) {}),
+    );
   }
 
   void _arm(Duration delay) {

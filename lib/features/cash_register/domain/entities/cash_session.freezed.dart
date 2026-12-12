@@ -30,7 +30,9 @@ mixin _$CashSession {
  Decimal? get discrepancyAmount;/// Commentaire de clôture.
  String? get closingNote;/// Date de clôture (UTC), identique à chaque retry.
  DateTime? get closedAt;/// Code du refus serveur, null sinon.
- String? get rejectionCode;
+ String? get rejectionCode;/// Membre qui a ouvert la session (responsable de son écart), null pour
+/// une session antérieure à l'attribution.
+ String? get openedByMemberId;
 /// Create a copy of CashSession
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -41,16 +43,16 @@ $CashSessionCopyWith<CashSession> get copyWith => _$CashSessionCopyWithImpl<Cash
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashSession&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.status, status) || other.status == status)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.serverRecalculated, serverRecalculated) || other.serverRecalculated == serverRecalculated)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.expectedAmount, expectedAmount) || other.expectedAmount == expectedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.discrepancyAmount, discrepancyAmount) || other.discrepancyAmount == discrepancyAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashSession&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.status, status) || other.status == status)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.serverRecalculated, serverRecalculated) || other.serverRecalculated == serverRecalculated)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.expectedAmount, expectedAmount) || other.expectedAmount == expectedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.discrepancyAmount, discrepancyAmount) || other.discrepancyAmount == discrepancyAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode)&&(identical(other.openedByMemberId, openedByMemberId) || other.openedByMemberId == openedByMemberId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,deviceId,status,openingAmount,openedAt,syncStatus,serverRecalculated,openingNote,expectedAmount,clientExpectedAmount,countedAmount,discrepancyAmount,closingNote,closedAt,rejectionCode);
+int get hashCode => Object.hash(runtimeType,id,deviceId,status,openingAmount,openedAt,syncStatus,serverRecalculated,openingNote,expectedAmount,clientExpectedAmount,countedAmount,discrepancyAmount,closingNote,closedAt,rejectionCode,openedByMemberId);
 
 @override
 String toString() {
-  return 'CashSession(id: $id, deviceId: $deviceId, status: $status, openingAmount: $openingAmount, openedAt: $openedAt, syncStatus: $syncStatus, serverRecalculated: $serverRecalculated, openingNote: $openingNote, expectedAmount: $expectedAmount, clientExpectedAmount: $clientExpectedAmount, countedAmount: $countedAmount, discrepancyAmount: $discrepancyAmount, closingNote: $closingNote, closedAt: $closedAt, rejectionCode: $rejectionCode)';
+  return 'CashSession(id: $id, deviceId: $deviceId, status: $status, openingAmount: $openingAmount, openedAt: $openedAt, syncStatus: $syncStatus, serverRecalculated: $serverRecalculated, openingNote: $openingNote, expectedAmount: $expectedAmount, clientExpectedAmount: $clientExpectedAmount, countedAmount: $countedAmount, discrepancyAmount: $discrepancyAmount, closingNote: $closingNote, closedAt: $closedAt, rejectionCode: $rejectionCode, openedByMemberId: $openedByMemberId)';
 }
 
 
@@ -61,7 +63,7 @@ abstract mixin class $CashSessionCopyWith<$Res>  {
   factory $CashSessionCopyWith(CashSession value, $Res Function(CashSession) _then) = _$CashSessionCopyWithImpl;
 @useResult
 $Res call({
- String id, String deviceId, CashSessionStatus status, Decimal openingAmount, DateTime openedAt, CashSyncStatus syncStatus, bool serverRecalculated, String? openingNote, Decimal? expectedAmount, Decimal? clientExpectedAmount, Decimal? countedAmount, Decimal? discrepancyAmount, String? closingNote, DateTime? closedAt, String? rejectionCode
+ String id, String deviceId, CashSessionStatus status, Decimal openingAmount, DateTime openedAt, CashSyncStatus syncStatus, bool serverRecalculated, String? openingNote, Decimal? expectedAmount, Decimal? clientExpectedAmount, Decimal? countedAmount, Decimal? discrepancyAmount, String? closingNote, DateTime? closedAt, String? rejectionCode, String? openedByMemberId
 });
 
 
@@ -78,7 +80,7 @@ class _$CashSessionCopyWithImpl<$Res>
 
 /// Create a copy of CashSession
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? deviceId = null,Object? status = null,Object? openingAmount = null,Object? openedAt = null,Object? syncStatus = null,Object? serverRecalculated = null,Object? openingNote = freezed,Object? expectedAmount = freezed,Object? clientExpectedAmount = freezed,Object? countedAmount = freezed,Object? discrepancyAmount = freezed,Object? closingNote = freezed,Object? closedAt = freezed,Object? rejectionCode = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? deviceId = null,Object? status = null,Object? openingAmount = null,Object? openedAt = null,Object? syncStatus = null,Object? serverRecalculated = null,Object? openingNote = freezed,Object? expectedAmount = freezed,Object? clientExpectedAmount = freezed,Object? countedAmount = freezed,Object? discrepancyAmount = freezed,Object? closingNote = freezed,Object? closedAt = freezed,Object? rejectionCode = freezed,Object? openedByMemberId = freezed,}) {
   return _then(CashSession(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
@@ -95,6 +97,7 @@ as Decimal?,discrepancyAmount: freezed == discrepancyAmount ? _self.discrepancyA
 as Decimal?,closingNote: freezed == closingNote ? _self.closingNote : closingNote // ignore: cast_nullable_to_non_nullable
 as String?,closedAt: freezed == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,rejectionCode: freezed == rejectionCode ? _self.rejectionCode : rejectionCode // ignore: cast_nullable_to_non_nullable
+as String?,openedByMemberId: freezed == openedByMemberId ? _self.openedByMemberId : openedByMemberId // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -177,10 +180,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String deviceId,  CashSessionStatus status,  Decimal openingAmount,  DateTime openedAt,  CashSyncStatus syncStatus,  bool serverRecalculated,  String? openingNote,  Decimal? expectedAmount,  Decimal? clientExpectedAmount,  Decimal? countedAmount,  Decimal? discrepancyAmount,  String? closingNote,  DateTime? closedAt,  String? rejectionCode)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String deviceId,  CashSessionStatus status,  Decimal openingAmount,  DateTime openedAt,  CashSyncStatus syncStatus,  bool serverRecalculated,  String? openingNote,  Decimal? expectedAmount,  Decimal? clientExpectedAmount,  Decimal? countedAmount,  Decimal? discrepancyAmount,  String? closingNote,  DateTime? closedAt,  String? rejectionCode,  String? openedByMemberId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CashSession() when $default != null:
-return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.openedAt,_that.syncStatus,_that.serverRecalculated,_that.openingNote,_that.expectedAmount,_that.clientExpectedAmount,_that.countedAmount,_that.discrepancyAmount,_that.closingNote,_that.closedAt,_that.rejectionCode);case _:
+return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.openedAt,_that.syncStatus,_that.serverRecalculated,_that.openingNote,_that.expectedAmount,_that.clientExpectedAmount,_that.countedAmount,_that.discrepancyAmount,_that.closingNote,_that.closedAt,_that.rejectionCode,_that.openedByMemberId);case _:
   return orElse();
 
 }
@@ -198,10 +201,10 @@ return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.o
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String deviceId,  CashSessionStatus status,  Decimal openingAmount,  DateTime openedAt,  CashSyncStatus syncStatus,  bool serverRecalculated,  String? openingNote,  Decimal? expectedAmount,  Decimal? clientExpectedAmount,  Decimal? countedAmount,  Decimal? discrepancyAmount,  String? closingNote,  DateTime? closedAt,  String? rejectionCode)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String deviceId,  CashSessionStatus status,  Decimal openingAmount,  DateTime openedAt,  CashSyncStatus syncStatus,  bool serverRecalculated,  String? openingNote,  Decimal? expectedAmount,  Decimal? clientExpectedAmount,  Decimal? countedAmount,  Decimal? discrepancyAmount,  String? closingNote,  DateTime? closedAt,  String? rejectionCode,  String? openedByMemberId)  $default,) {final _that = this;
 switch (_that) {
 case _CashSession():
-return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.openedAt,_that.syncStatus,_that.serverRecalculated,_that.openingNote,_that.expectedAmount,_that.clientExpectedAmount,_that.countedAmount,_that.discrepancyAmount,_that.closingNote,_that.closedAt,_that.rejectionCode);}
+return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.openedAt,_that.syncStatus,_that.serverRecalculated,_that.openingNote,_that.expectedAmount,_that.clientExpectedAmount,_that.countedAmount,_that.discrepancyAmount,_that.closingNote,_that.closedAt,_that.rejectionCode,_that.openedByMemberId);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -215,10 +218,10 @@ return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.o
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String deviceId,  CashSessionStatus status,  Decimal openingAmount,  DateTime openedAt,  CashSyncStatus syncStatus,  bool serverRecalculated,  String? openingNote,  Decimal? expectedAmount,  Decimal? clientExpectedAmount,  Decimal? countedAmount,  Decimal? discrepancyAmount,  String? closingNote,  DateTime? closedAt,  String? rejectionCode)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String deviceId,  CashSessionStatus status,  Decimal openingAmount,  DateTime openedAt,  CashSyncStatus syncStatus,  bool serverRecalculated,  String? openingNote,  Decimal? expectedAmount,  Decimal? clientExpectedAmount,  Decimal? countedAmount,  Decimal? discrepancyAmount,  String? closingNote,  DateTime? closedAt,  String? rejectionCode,  String? openedByMemberId)?  $default,) {final _that = this;
 switch (_that) {
 case _CashSession() when $default != null:
-return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.openedAt,_that.syncStatus,_that.serverRecalculated,_that.openingNote,_that.expectedAmount,_that.clientExpectedAmount,_that.countedAmount,_that.discrepancyAmount,_that.closingNote,_that.closedAt,_that.rejectionCode);case _:
+return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.openedAt,_that.syncStatus,_that.serverRecalculated,_that.openingNote,_that.expectedAmount,_that.clientExpectedAmount,_that.countedAmount,_that.discrepancyAmount,_that.closingNote,_that.closedAt,_that.rejectionCode,_that.openedByMemberId);case _:
   return null;
 
 }
@@ -230,7 +233,7 @@ return $default(_that.id,_that.deviceId,_that.status,_that.openingAmount,_that.o
 
 
 class _CashSession implements CashSession {
-  const _CashSession({required this.id, required this.deviceId, required this.status, required this.openingAmount, required this.openedAt, required this.syncStatus, required this.serverRecalculated, this.openingNote, this.expectedAmount, this.clientExpectedAmount, this.countedAmount, this.discrepancyAmount, this.closingNote, this.closedAt, this.rejectionCode});
+  const _CashSession({required this.id, required this.deviceId, required this.status, required this.openingAmount, required this.openedAt, required this.syncStatus, required this.serverRecalculated, this.openingNote, this.expectedAmount, this.clientExpectedAmount, this.countedAmount, this.discrepancyAmount, this.closingNote, this.closedAt, this.rejectionCode, this.openedByMemberId});
   
 
 /// UUID v4 généré côté client.
@@ -263,6 +266,9 @@ class _CashSession implements CashSession {
 @override final  DateTime? closedAt;
 /// Code du refus serveur, null sinon.
 @override final  String? rejectionCode;
+/// Membre qui a ouvert la session (responsable de son écart), null pour
+/// une session antérieure à l'attribution.
+@override final  String? openedByMemberId;
 
 /// Create a copy of CashSession
 /// with the given fields replaced by the non-null parameter values.
@@ -274,16 +280,16 @@ _$CashSessionCopyWith<_CashSession> get copyWith => __$CashSessionCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashSession&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.status, status) || other.status == status)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.serverRecalculated, serverRecalculated) || other.serverRecalculated == serverRecalculated)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.expectedAmount, expectedAmount) || other.expectedAmount == expectedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.discrepancyAmount, discrepancyAmount) || other.discrepancyAmount == discrepancyAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashSession&&(identical(other.id, id) || other.id == id)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.status, status) || other.status == status)&&(identical(other.openingAmount, openingAmount) || other.openingAmount == openingAmount)&&(identical(other.openedAt, openedAt) || other.openedAt == openedAt)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.serverRecalculated, serverRecalculated) || other.serverRecalculated == serverRecalculated)&&(identical(other.openingNote, openingNote) || other.openingNote == openingNote)&&(identical(other.expectedAmount, expectedAmount) || other.expectedAmount == expectedAmount)&&(identical(other.clientExpectedAmount, clientExpectedAmount) || other.clientExpectedAmount == clientExpectedAmount)&&(identical(other.countedAmount, countedAmount) || other.countedAmount == countedAmount)&&(identical(other.discrepancyAmount, discrepancyAmount) || other.discrepancyAmount == discrepancyAmount)&&(identical(other.closingNote, closingNote) || other.closingNote == closingNote)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&(identical(other.rejectionCode, rejectionCode) || other.rejectionCode == rejectionCode)&&(identical(other.openedByMemberId, openedByMemberId) || other.openedByMemberId == openedByMemberId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,deviceId,status,openingAmount,openedAt,syncStatus,serverRecalculated,openingNote,expectedAmount,clientExpectedAmount,countedAmount,discrepancyAmount,closingNote,closedAt,rejectionCode);
+int get hashCode => Object.hash(runtimeType,id,deviceId,status,openingAmount,openedAt,syncStatus,serverRecalculated,openingNote,expectedAmount,clientExpectedAmount,countedAmount,discrepancyAmount,closingNote,closedAt,rejectionCode,openedByMemberId);
 
 @override
 String toString() {
-  return 'CashSession(id: $id, deviceId: $deviceId, status: $status, openingAmount: $openingAmount, openedAt: $openedAt, syncStatus: $syncStatus, serverRecalculated: $serverRecalculated, openingNote: $openingNote, expectedAmount: $expectedAmount, clientExpectedAmount: $clientExpectedAmount, countedAmount: $countedAmount, discrepancyAmount: $discrepancyAmount, closingNote: $closingNote, closedAt: $closedAt, rejectionCode: $rejectionCode)';
+  return 'CashSession(id: $id, deviceId: $deviceId, status: $status, openingAmount: $openingAmount, openedAt: $openedAt, syncStatus: $syncStatus, serverRecalculated: $serverRecalculated, openingNote: $openingNote, expectedAmount: $expectedAmount, clientExpectedAmount: $clientExpectedAmount, countedAmount: $countedAmount, discrepancyAmount: $discrepancyAmount, closingNote: $closingNote, closedAt: $closedAt, rejectionCode: $rejectionCode, openedByMemberId: $openedByMemberId)';
 }
 
 
@@ -294,7 +300,7 @@ abstract mixin class _$CashSessionCopyWith<$Res> implements $CashSessionCopyWith
   factory _$CashSessionCopyWith(_CashSession value, $Res Function(_CashSession) _then) = __$CashSessionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String deviceId, CashSessionStatus status, Decimal openingAmount, DateTime openedAt, CashSyncStatus syncStatus, bool serverRecalculated, String? openingNote, Decimal? expectedAmount, Decimal? clientExpectedAmount, Decimal? countedAmount, Decimal? discrepancyAmount, String? closingNote, DateTime? closedAt, String? rejectionCode
+ String id, String deviceId, CashSessionStatus status, Decimal openingAmount, DateTime openedAt, CashSyncStatus syncStatus, bool serverRecalculated, String? openingNote, Decimal? expectedAmount, Decimal? clientExpectedAmount, Decimal? countedAmount, Decimal? discrepancyAmount, String? closingNote, DateTime? closedAt, String? rejectionCode, String? openedByMemberId
 });
 
 
@@ -311,7 +317,7 @@ class __$CashSessionCopyWithImpl<$Res>
 
 /// Create a copy of CashSession
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? deviceId = null,Object? status = null,Object? openingAmount = null,Object? openedAt = null,Object? syncStatus = null,Object? serverRecalculated = null,Object? openingNote = freezed,Object? expectedAmount = freezed,Object? clientExpectedAmount = freezed,Object? countedAmount = freezed,Object? discrepancyAmount = freezed,Object? closingNote = freezed,Object? closedAt = freezed,Object? rejectionCode = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? deviceId = null,Object? status = null,Object? openingAmount = null,Object? openedAt = null,Object? syncStatus = null,Object? serverRecalculated = null,Object? openingNote = freezed,Object? expectedAmount = freezed,Object? clientExpectedAmount = freezed,Object? countedAmount = freezed,Object? discrepancyAmount = freezed,Object? closingNote = freezed,Object? closedAt = freezed,Object? rejectionCode = freezed,Object? openedByMemberId = freezed,}) {
   return _then(_CashSession(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
@@ -328,6 +334,7 @@ as Decimal?,discrepancyAmount: freezed == discrepancyAmount ? _self.discrepancyA
 as Decimal?,closingNote: freezed == closingNote ? _self.closingNote : closingNote // ignore: cast_nullable_to_non_nullable
 as String?,closedAt: freezed == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,rejectionCode: freezed == rejectionCode ? _self.rejectionCode : rejectionCode // ignore: cast_nullable_to_non_nullable
+as String?,openedByMemberId: freezed == openedByMemberId ? _self.openedByMemberId : openedByMemberId // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
