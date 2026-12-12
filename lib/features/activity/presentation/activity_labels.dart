@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/widgets/amount_display.dart';
 import '../domain/entities/activity_item.dart';
@@ -148,3 +149,85 @@ String activityPeople(
       ? '$other → $who'
       : '$who → $other';
 }
+
+/// Écart au-delà duquel une opération est dite « faite hors ligne » (R4) :
+/// en deçà, c'est un simple délai réseau.
+const offlineThreshold = Duration(minutes: 2);
+
+/// Heure du téléphone d'une opération faite hors ligne (reçue par le
+/// serveur plus de [offlineThreshold] après), null sinon.
+DateTime? offlineAt(ActivityItem item) {
+  final client = item.clientAt;
+  if (client == null) return null;
+  return item.at.difference(client) > offlineThreshold ? client : null;
+}
+
+/// Événement de sécurité (R5) : appareils, PIN, membres et anomalies
+/// d'attribution. Catalogue, changements d'utilisateur et passations
+/// restent des événements métier.
+bool isSecurityEvent(ActivityItem item) {
+  final type = item.eventType;
+  if (item.kind != ActivityKind.event || type == null) return false;
+  return type.startsWith('device_') ||
+      type.startsWith('pin_') ||
+      type.startsWith('member_') ||
+      type.startsWith('members_') ||
+      type == 'owner_pin_initialized' ||
+      type == 'attribution_anomaly';
+}
+
+/// Montant signé tel qu'affiché : une sortie d'espèces et un retour
+/// (remboursement) diminuent la caisse.
+Decimal? signedAmount(ActivityItem item) {
+  final amount = item.amount;
+  if (amount == null) return null;
+  final outgoing =
+      item.kind == ActivityKind.saleReturn ||
+      (item.kind == ActivityKind.cashMovement &&
+          item.details['type'] == 'cash_out');
+  return outgoing ? -amount.abs() : amount;
+}
+
+/// Compteur de la pastille « À vérifier » : lignes marquées parmi celles
+/// chargées, « + » s'il reste des pages. Null s'il n'y en a aucune.
+String? reviewCount(List<ActivityItem> items, {required bool more}) {
+  final count = items.where((item) => item.toReview).length;
+  if (count == 0) return null;
+  return more ? '$count+' : '$count';
+}
+
+/// Jour de la frise : son titre (« Aujourd'hui », « Hier », « Lundi 7 déc. »),
+/// sa date courte (« sam. 12 déc. ») pour les deux premiers, et ses lignes.
+typedef ActivityDay = ({String label, String? date, List<ActivityItem> items});
+
+/// Regroupe [items] (du plus récent au plus ancien) par jour local.
+List<ActivityDay> groupByDay(List<ActivityItem> items, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final short = DateFormat('EEE d MMM', 'fr_FR');
+  final long = DateFormat('EEEE d MMM', 'fr_FR');
+  final days = <ActivityDay>[];
+  DateTime? current;
+  for (final item in items) {
+    final local = item.at.toLocal();
+    final day = DateTime(local.year, local.month, local.day);
+    if (day != current) {
+      current = day;
+      final ago = today.difference(day).inDays;
+      final (label, date) = switch (ago) {
+        0 => ('Aujourd’hui', short.format(day)),
+        1 => ('Hier', short.format(day)),
+        _ => (_capitalized(long.format(day)), null),
+      };
+      days.add((label: label, date: date, items: []));
+    }
+    days.last.items.add(item);
+  }
+  return days;
+}
+
+String _capitalized(String text) =>
+    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+/// « 1 opération », « 3 opérations ».
+String operationCount(int count) =>
+    count == 1 ? '1 opération' : '$count opérations';
