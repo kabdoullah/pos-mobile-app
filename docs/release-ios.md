@@ -60,7 +60,7 @@ Un fichier déposé dans le mauvais emplacement donne « File dimensions are inv
 ## Review Apple
 
 - **Compte de démo** : obligatoire, l'app exige une connexion. Les identifiants sont dans App Store Connect → App Review → Sign-In Information (ne pas les commiter). Le compte doit avoir une boutique, des produits et quelques ventes.
-- **Notes au testeur** : après la connexion, créer un PIN à 4 chiffres (local à l'appareil) ; ouvrir la caisse avant de vendre ; l'imprimante Bluetooth est facultative ; le serveur peut mettre jusqu'à une minute à répondre au premier lancement.
+- **Notes au testeur** : après la connexion, créer le code PIN à 6 chiffres du propriétaire (le mot de passe du compte est redemandé ; un code trop simple, comme 123456, est refusé) ; il est redemandé après 5 minutes d'inactivité ; ouvrir la caisse avant de vendre ; l'imprimante Bluetooth est facultative ; le serveur peut mettre jusqu'à une minute à répondre au premier lancement.
 - **Suppression de compte** : exigée par Apple, disponible dans Paramètres (ADR-0011).
 - **App Privacy** : coordonnées (téléphone, nom, e-mail facultatif), photos (produits, logo), historique des ventes — liées à l'utilisateur, sans suivi publicitaire, finalité « fonctionnement de l'app ».
 - **Classification d'âge** : « Non » partout (pas de contenu généré partagé entre utilisateurs, pas de navigateur, pas de messagerie).
