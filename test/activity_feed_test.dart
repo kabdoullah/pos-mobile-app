@@ -1,3 +1,4 @@
+import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,13 +50,16 @@ ActivityItem _item(
   Map<String, Object?> details = const {},
   String? amount,
   bool toReview = false,
+  DateTime? at,
+  DateTime? clientAt,
 }) => ActivityItem(
   kind: kind,
   eventType: eventType,
   id: 'id-${kind.key}-$eventType',
   memberId: memberId,
   targetMemberId: target,
-  at: DateTime.utc(2026, 12, 7, 15, 26),
+  at: at ?? DateTime.utc(2026, 12, 7, 15, 26),
+  clientAt: clientAt,
   amount: amount == null ? null : Decimal.parse(amount),
   toReview: toReview,
   details: details,
@@ -299,10 +303,15 @@ void main() {
         call as ActivityQuery,
     ];
 
-    Future<void> pumpPage(WidgetTester tester, {String? memberId}) async {
+    Future<void> pumpPage(
+      WidgetTester tester, {
+      String? memberId,
+      bool online = true,
+    }) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            isOnlineProvider.overrideWith((ref) => Stream.value(online)),
             activityRepositoryProvider.overrideWithValue(activity),
             membersRepositoryProvider.overrideWithValue(members),
           ],
@@ -347,11 +356,14 @@ void main() {
 
       expect(find.text('Vente n° 4'), findsOneWidget);
       expect(find.text('Par Koffi'), findsOneWidget);
-      expect(find.text('À vérifier'), findsOneWidget);
       expect(
-        tester.widget<AmountDisplay>(find.byType(AmountDisplay)).amount,
-        Decimal.parse('5000'),
+        find.text('À vérifier : changement d’utilisateur hors ligne'),
+        findsOneWidget,
       );
+      // Une page de plus à charger : le compte peut encore grandir.
+      expect(find.text('À vérifier · 1+'), findsOneWidget);
+      expect(find.text('5\u00A0000 FCFA'), findsOneWidget);
+      expect(find.text('1 opération'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Voir plus'));
       await tester.tap(find.text('Voir plus'));
@@ -368,8 +380,6 @@ void main() {
       await pumpPage(tester);
       expect(find.text('Aucune activité'), findsOneWidget);
 
-      await tester.tap(find.text('Toutes natures'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Caisse'));
       await tester.pumpAndSettle();
 
@@ -389,7 +399,7 @@ void main() {
       answer(const ActivityFeedPage(items: []));
       await pumpPage(tester);
 
-      await tester.tap(find.text('Tous les membres'));
+      await tester.tap(find.text('Toute l’équipe'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Koffi (désactivé)'));
       await tester.pumpAndSettle();
@@ -405,7 +415,7 @@ void main() {
       await pumpPage(tester, memberId: 'c1');
 
       expect(find.text('Activité de Koffi'), findsOneWidget);
-      expect(find.text('Tous les membres'), findsNothing);
+      expect(find.text('Toute l’équipe'), findsNothing);
       expect(queries().single.memberId, 'c1');
     });
 
@@ -416,6 +426,127 @@ void main() {
       await pumpPage(tester);
       expect(find.text('Chargement impossible'), findsOneWidget);
       expect(find.text('Réessayer'), findsOneWidget);
+    });
+
+    testWidgets('« À vérifier » : ne garde que les lignes marquées, sans '
+        'filtre de nature côté serveur', (tester) async {
+      answer(
+        ActivityFeedPage(
+          items: [
+            _item(
+              ActivityKind.sale,
+              details: {'receipt_number': 9},
+              amount: '12400',
+              toReview: true,
+            ),
+            _item(ActivityKind.sale, details: {'receipt_number': 8}),
+          ],
+        ),
+      );
+      await pumpPage(tester);
+      expect(find.text('Vente n° 8'), findsOneWidget);
+
+      await tester.tap(find.text('À vérifier · 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vente n° 9'), findsOneWidget);
+      expect(find.text('Vente n° 8'), findsNothing);
+      expect(queries().last.kinds, isEmpty);
+    });
+
+    testWidgets('hors ligne, sécurité, montant sortant', (tester) async {
+      answer(
+        ActivityFeedPage(
+          items: [
+            _item(
+              ActivityKind.sale,
+              details: {'receipt_number': 5},
+              at: DateTime.utc(2026, 12, 7, 12, 30),
+              clientAt: DateTime.utc(2026, 12, 7, 11, 58),
+            ),
+            _item(ActivityKind.event, eventType: 'pin_locked'),
+            _item(
+              ActivityKind.cashMovement,
+              details: {'type': 'cash_out', 'reason': 'Transport'},
+              amount: '2000',
+            ),
+          ],
+        ),
+      );
+      await pumpPage(tester);
+      final local = DateTime.utc(2026, 12, 7, 11, 58).toLocal();
+      expect(
+        find.text(
+          'Faite hors ligne à ${local.hour}:'
+          '${local.minute.toString().padLeft(2, '0')}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('SÉCURITÉ'), findsOneWidget);
+      expect(find.text('−2 000 FCFA'), findsOneWidget);
+      expect(find.text('3 opérations'), findsOneWidget);
+    });
+
+    testWidgets('hors ligne : journal disponible en ligne', (tester) async {
+      answer(const ActivityFeedPage(items: []));
+      await pumpPage(tester, online: false);
+      expect(find.text('Activité disponible en ligne'), findsOneWidget);
+      expect(find.text('Réessayer'), findsOneWidget);
+      expect(find.text('Aucune activité'), findsNothing);
+    });
+  });
+
+  group('frise', () {
+    test('hors ligne au-delà de 2 minutes seulement', () {
+      final at = DateTime.utc(2026, 12, 7, 12, 30);
+      ActivityItem sale(Duration gap) =>
+          _item(ActivityKind.sale, at: at, clientAt: at.subtract(gap));
+      expect(offlineAt(sale(const Duration(minutes: 1))), isNull);
+      expect(offlineAt(sale(const Duration(minutes: 2))), isNull);
+      expect(
+        offlineAt(sale(const Duration(minutes: 32))),
+        DateTime.utc(2026, 12, 7, 11, 58),
+      );
+      expect(offlineAt(_item(ActivityKind.sale)), isNull);
+    });
+
+    test('événements de sécurité', () {
+      bool security(String type) =>
+          isSecurityEvent(_item(ActivityKind.event, eventType: type));
+      expect(security('pin_locked'), isTrue);
+      expect(security('device_revoked'), isTrue);
+      expect(security('member_disabled'), isTrue);
+      expect(security('attribution_anomaly'), isTrue);
+      expect(security('product_updated'), isFalse);
+      expect(security('operator_switched'), isFalse);
+      expect(security('cash_handover_skipped'), isFalse);
+      expect(isSecurityEvent(_item(ActivityKind.sale)), isFalse);
+    });
+
+    test('regroupement par jour local', () {
+      DateTime local(int day, int hour) => DateTime(2026, 12, day, hour);
+      final days = groupByDay([
+        _item(ActivityKind.sale, at: local(12, 15)),
+        _item(ActivityKind.sale, at: local(12, 9)),
+        _item(ActivityKind.sale, at: local(11, 19)),
+        _item(ActivityKind.sale, at: local(7, 10)),
+      ], DateTime(2026, 12, 12, 18));
+      expect(
+        [for (final d in days) d.label],
+        ['Aujourd’hui', 'Hier', 'Lundi 7 déc.'],
+      );
+      expect(days.first.date, 'sam. 12 déc.');
+      expect(days.first.items, hasLength(2));
+      expect(days.last.date, isNull);
+    });
+
+    test('compte « À vérifier »', () {
+      final items = [
+        _item(ActivityKind.sale, toReview: true),
+        _item(ActivityKind.sale),
+      ];
+      expect(reviewCount(items, more: false), '1');
+      expect(reviewCount(items, more: true), '1+');
+      expect(reviewCount([_item(ActivityKind.sale)], more: true), isNull);
     });
   });
 }

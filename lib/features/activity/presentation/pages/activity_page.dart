@@ -4,12 +4,12 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
+import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../members/providers/members_di_providers.dart';
@@ -18,10 +18,14 @@ import '../../../sales/providers/sales_di_providers.dart';
 import '../../domain/entities/activity_item.dart';
 import '../activity_labels.dart';
 import '../providers/activity_providers.dart';
+import '../widgets/activity_timeline.dart';
 
-/// Regroupement des natures proposé dans le filtre.
+/// Pastilles de nature. « À vérifier » ne filtre pas côté serveur
+/// (`GET /activity` ne le permet pas) : toutes les natures sont demandées
+/// et seules les lignes marquées sont gardées.
 enum _KindFilter {
-  all('Toutes natures', {}),
+  all('Tout', {}),
+  review('À vérifier', {}),
   sales('Ventes', {ActivityKind.sale}),
   returns('Retours', {ActivityKind.saleReturn}),
   cash('Caisse', {
@@ -98,7 +102,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         title: 'Membre',
         choices: [
           (
-            label: 'Tous les membres',
+            label: 'Toute l’équipe',
             value: (id: null),
             selected: _memberId == null,
           ),
@@ -116,20 +120,6 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     if (picked != null && mounted) setState(() => _memberId = picked.id);
   }
 
-  Future<void> _pickKind() async {
-    final picked = await showModalBottomSheet<_KindFilter>(
-      context: context,
-      builder: (context) => _ChoiceSheet<_KindFilter>(
-        title: 'Nature',
-        choices: [
-          for (final kind in _KindFilter.values)
-            (label: kind.label, value: kind, selected: kind == _kind),
-        ],
-      ),
-    );
-    if (picked != null && mounted) setState(() => _kind = picked);
-  }
-
   @override
   Widget build(BuildContext context) {
     final fixed = widget.memberId;
@@ -138,7 +128,12 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         ? null
         : ref.watch(memberDisplayNameProvider(memberId)).value;
     final query = _query;
+    final offline = ref.watch(isOnlineProvider).value == false;
     final feed = ref.watch(activityFeedProvider(query));
+    final loaded = feed.value;
+    final review = loaded == null
+        ? null
+        : reviewCount(loaded.items, more: loaded.nextCursor != null);
     return AppScaffold(
       title: fixed != null && memberName != null
           ? 'Activité de $memberName'
@@ -146,80 +141,284 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                _FilterButton(
-                  label: periodLabel(_range),
-                  semanticsLabel: 'Période : ${periodLabel(_range)}',
-                  onTap: _pickPeriod,
-                ),
-                if (fixed == null) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  _FilterButton(
-                    label: memberName ?? 'Tous les membres',
-                    semanticsLabel:
-                        'Membre : ${memberName ?? 'tous les membres'}',
-                    onTap: _pickMember,
-                  ),
-                ],
-                const SizedBox(width: AppSpacing.sm),
-                _FilterButton(
-                  label: _kind.label,
-                  semanticsLabel: 'Nature : ${_kind.label}',
-                  onTap: _pickKind,
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: switch (feed) {
-              AsyncData(:final value) when value.items.isEmpty =>
-                const EmptyState(
-                  icon: Icons.history,
-                  title: 'Aucune activité',
-                  message: 'Rien sur cette période avec ces filtres.',
-                ),
-              AsyncData(:final value) => RefreshIndicator(
-                onRefresh: () =>
-                    ref.refresh(activityFeedProvider(query).future),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    0,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                  ),
-                  children: [
-                    FlatList(
+          // Hors ligne : filtres estompés et inactifs.
+          IgnorePointer(
+            ignoring: offline,
+            child: Opacity(
+              opacity: offline ? 0.45 : 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      0,
+                    ),
+                    child: Row(
                       children: [
-                        for (final item in value.items)
-                          _ActivityRow(item: item),
+                        Expanded(
+                          child: _FilterButton(
+                            label: periodLabel(_range),
+                            semanticsLabel: 'Période : ${periodLabel(_range)}',
+                            onTap: _pickPeriod,
+                          ),
+                        ),
+                        if (fixed == null) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: _FilterButton(
+                              label: memberName ?? 'Toute l’équipe',
+                              semanticsLabel:
+                                  'Membre : ${memberName ?? 'toute l’équipe'}',
+                              onTap: _pickMember,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                    if (value.nextCursor != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      _LoadMoreButton(query: query),
-                    ],
-                  ],
-                ),
+                  ),
+                  if (!offline)
+                    _KindChips(
+                      selected: _kind,
+                      reviewCount: review,
+                      onSelected: (kind) => setState(() => _kind = kind),
+                    ),
+                ],
               ),
-              AsyncError(:final error) => EmptyState(
-                icon: Icons.error_outline,
-                title: 'Chargement impossible',
-                message: errorToFrench(error),
-                actionLabel: 'Réessayer',
-                onAction: () => ref.invalidate(activityFeedProvider(query)),
-              ),
-              _ => const Center(child: AppLoadingIndicator()),
-            },
+            ),
+          ),
+          if (offline) const SizedBox(height: 12),
+          Divider(height: 1, color: AppColors.of(context).border),
+          Expanded(
+            child: offline
+                ? _OfflineState(
+                    onRetry: () => ref
+                      ..invalidate(isOnlineProvider)
+                      ..invalidate(activityFeedProvider(query)),
+                  )
+                : switch (feed) {
+                    AsyncData(:final value) => _Feed(
+                      query: query,
+                      list: value,
+                      reviewOnly: _kind == _KindFilter.review,
+                    ),
+                    AsyncError(:final error) => EmptyState(
+                      icon: Icons.error_outline,
+                      title: 'Chargement impossible',
+                      message: errorToFrench(error),
+                      actionLabel: 'Réessayer',
+                      onAction: () =>
+                          ref.invalidate(activityFeedProvider(query)),
+                    ),
+                    _ => const Center(child: AppLoadingIndicator()),
+                  },
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Rangée de pastilles de nature (onglets). « À vérifier » en ambre, avec
+/// le nombre de lignes marquées parmi celles chargées.
+class _KindChips extends StatelessWidget {
+  const _KindChips({
+    required this.selected,
+    required this.reviewCount,
+    required this.onSelected,
+  });
+
+  final _KindFilter selected;
+  final String? reviewCount;
+  final ValueChanged<_KindFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 12,
+      ),
+      child: Row(
+        children: [
+          for (final kind in _KindFilter.values) ...[
+            if (kind != _KindFilter.values.first)
+              const SizedBox(width: AppSpacing.sm),
+            Builder(
+              builder: (context) {
+                final on = kind == selected;
+                final warn = kind == _KindFilter.review;
+                final count = reviewCount;
+                final label = warn && count != null
+                    ? '${kind.label} · $count'
+                    : kind.label;
+                final background = on
+                    ? (warn ? colors.warning : colors.textPrimary)
+                    : (warn ? colors.warningSubtle : colors.surface);
+                final foreground = on
+                    ? colors.surface
+                    : (warn ? colors.warning : colors.textPrimary);
+                final border = on
+                    ? background
+                    : (warn ? colors.warningSubtle : colors.border);
+                final radius = BorderRadius.circular(18);
+                return Semantics(
+                  selected: on,
+                  button: true,
+                  child: Material(
+                    color: background,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: radius,
+                      side: BorderSide(color: border),
+                    ),
+                    child: InkWell(
+                      borderRadius: radius,
+                      onTap: () => onSelected(kind),
+                      child: Container(
+                        height: 36,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          label,
+                          style: AppTypography.meta.copyWith(color: foreground),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Frise des lignes chargées, regroupées par jour.
+class _Feed extends ConsumerWidget {
+  const _Feed({
+    required this.query,
+    required this.list,
+    required this.reviewOnly,
+  });
+
+  final ActivityQuery query;
+  final ActivityList list;
+  final bool reviewOnly;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = reviewOnly
+        ? [
+            for (final item in list.items)
+              if (item.toReview) item,
+          ]
+        : list.items;
+    final more = list.nextCursor != null;
+    if (items.isEmpty && !more) {
+      return reviewOnly
+          ? const EmptyState(
+              icon: Icons.task_alt,
+              title: 'Rien à vérifier',
+              message: 'Aucune opération à vérifier sur cette période.',
+            )
+          : const EmptyState(
+              icon: Icons.history,
+              title: 'Aucune activité',
+              message: 'Rien sur cette période avec ces filtres.',
+            );
+    }
+    final days = groupByDay(items, clock.now());
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(activityFeedProvider(query).future),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.lg,
+        ),
+        children: [
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+              child: Text(
+                'Rien à vérifier sur les lignes chargées.',
+                textAlign: TextAlign.center,
+                style: AppTypography.body.copyWith(
+                  color: AppColors.of(context).textSecondary,
+                ),
+              ),
+            ),
+          for (final day in days) ...[
+            ActivityDayHeader(day: day),
+            for (final item in day.items) _ActivityRow(item: item),
+          ],
+          if (more) ...[
+            const SizedBox(height: AppSpacing.md),
+            _LoadMoreButton(query: query),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Hors ligne : le journal est sur le serveur.
+class _OfflineState extends StatelessWidget {
+  const _OfflineState({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(32, AppSpacing.lg, 32, 80),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: colors.surfaceSunken,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.cloud_off_outlined,
+                size: 30,
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Semantics(
+              header: true,
+              child: Text(
+                'Activité disponible en ligne',
+                textAlign: TextAlign.center,
+                style: AppTypography.heading.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Le journal est gardé sur le serveur. Reconnectez le téléphone '
+              'pour le consulter. Les ventes continuent d’être enregistrées.',
+              textAlign: TextAlign.center,
+              style: AppTypography.body.copyWith(color: colors.textSecondary),
+            ),
+            const SizedBox(height: 20),
+            SecondaryButton(label: 'Réessayer', onPressed: onRetry),
+          ],
+        ),
       ),
     );
   }
@@ -257,11 +456,17 @@ class _FilterButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(label, style: AppTypography.meta),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.meta,
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.xs),
                   Icon(Icons.expand_more, color: colors.textSecondary),
                 ],
@@ -351,8 +556,6 @@ class _ActivityRow extends ConsumerWidget {
 
   final ActivityItem item;
 
-  static final _time = DateFormat('d MMM, HH:mm', 'fr_FR');
-
   bool get _opens => switch (item.kind) {
     ActivityKind.sale ||
     ActivityKind.cashOpen ||
@@ -382,53 +585,13 @@ class _ActivityRow extends ConsumerWidget {
       : ref.watch(memberDisplayNameProvider(memberId)).value;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = AppColors.of(context);
-    final secondary = AppTypography.meta.copyWith(color: colors.textSecondary);
-    final detail = activityDetail(item);
-    final amount = item.amount;
-    final people = activityPeople(
+  Widget build(BuildContext context, WidgetRef ref) => ActivityTimelineRow(
+    item: item,
+    people: activityPeople(
       item,
       author: _name(ref, item.memberId),
       target: _name(ref, item.targetMemberId),
-    );
-    return MergeSemantics(
-      child: InkWell(
-        onTap: _opens ? () => _open(context, ref) : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(activityTitle(item), style: AppTypography.body),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(people, style: secondary),
-                    if (detail != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(detail, style: secondary),
-                    ],
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(_time.format(item.at.toLocal()), style: secondary),
-                    if (item.toReview) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      const StatusIndicator(
-                        label: 'À vérifier',
-                        tone: StatusTone.warning,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (amount != null)
-                AmountDisplay(amount: amount, size: AmountSize.small),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+    onTap: _opens ? () => _open(context, ref) : null,
+  );
 }
