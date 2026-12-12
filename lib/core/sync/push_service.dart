@@ -58,11 +58,13 @@ class PushService {
   /// réordonne pas. Ventes consécutives regroupées en lots ; la caisse
   /// s'arrête à la première entrée non envoyée (ouverture → mouvements →
   /// clôture, et pas de 2e ouverture avant la 1re clôture) ; ventes et
-  /// retours continuent.
+  /// retours continuent. Les événements de l'appareil partent ensuite
+  /// (phase 9) : ils citent parfois une session de caisse.
   Future<void> pushPendingOperations() async {
     try {
       final entries = await _queueRepository.getPendingOperations();
       final sales = <SyncQueueData>[];
+      final events = <SyncQueueData>[];
       var cashBlocked = false;
 
       Future<void> flushSales() async {
@@ -72,6 +74,10 @@ class PushService {
       }
 
       for (final entry in entries) {
+        if (entry.entityType == SyncQueueRepository.activityEventType) {
+          events.add(entry);
+          continue;
+        }
         if (entry.entityType == 'sale') {
           sales.add(entry);
           if (sales.length == _salesBatchSize) await flushSales();
@@ -95,6 +101,7 @@ class PushService {
         if (status != 'synced' && status != 'rejected') cashBlocked = true;
       }
       await flushSales();
+      await _pushActivityEvents(events);
     } catch (e, st) {
       _logger?.e('Push pending operations failed', error: e, stackTrace: st);
     }
@@ -102,6 +109,92 @@ class PushService {
 
   /// Taille maximale d'un lot de ventes (limite du backend).
   static const _salesBatchSize = 50;
+
+  /// Taille maximale d'un lot d'événements (limite du backend).
+  static const _activityBatchSize = 50;
+
+  /// Envoie les événements de l'appareil par lots, dans l'ordre de la file.
+  /// Un événement qui cite une session dont l'ouverture est encore en file
+  /// attend, sans essai compté : le serveur le refuserait définitivement
+  /// (`cash_session_not_found`).
+  Future<void> _pushActivityEvents(List<SyncQueueData> entries) async {
+    final ready = <SyncQueueData>[];
+    for (final entry in entries) {
+      final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
+      final details = payload['details'];
+      final sessionId = details is Map ? details['cash_session_id'] : null;
+      if (sessionId is String &&
+          await _hasQueuedEntry('cash_session_open', sessionId)) {
+        _logger?.d('Activity ${entry.entityId} waits for its cash session');
+        continue;
+      }
+      ready.add(entry);
+    }
+    for (var i = 0; i < ready.length; i += _activityBatchSize) {
+      final end = i + _activityBatchSize;
+      await _pushActivityBatch(
+        ready.sublist(i, end < ready.length ? end : ready.length),
+      );
+    }
+  }
+
+  Future<void> _pushActivityBatch(List<SyncQueueData> entries) async {
+    await _queueRepository.markSyncingBatch(entries.map((e) => e.id).toList());
+    final byId = {for (final e in entries) e.entityId: e};
+    try {
+      final response = await _remoteDataSource.pushActivity(
+        ActivitySyncBatchRequestDto(
+          events: [
+            for (final e in entries)
+              jsonDecode(e.payload) as Map<String, dynamic>,
+          ],
+        ),
+      );
+      for (final result in response.results) {
+        final entry = byId.remove(result.id);
+        if (entry == null) continue;
+        switch (result.status) {
+          case 'created' || 'already_exists':
+            await _queueRepository.markSynced(entry.id);
+          case 'rejected':
+            // Refus d'auteur, membre ou session inconnus : jamais renvoyé,
+            // visible dans « Opérations refusées ».
+            await _queueRepository.markRejected(
+              entry.id,
+              result.errorCode ?? 'rejected',
+            );
+            _logger?.w('Activity ${result.id} rejected: ${result.errorCode}');
+          default:
+            await _queueRepository.incrementRetry(
+              entry.id,
+              result.error ?? 'Activity sync status: ${result.status}',
+            );
+        }
+      }
+      // Sans résultat (réponse incomplète) : réessayé.
+      for (final entry in byId.values) {
+        await _queueRepository.incrementRetry(entry.id, 'No result');
+      }
+    } catch (e) {
+      if (await _keepIfSuspended(e, entries)) return;
+      final status = e is DioException ? e.response?.statusCode : null;
+      if (status != null &&
+          status >= 400 &&
+          status < 500 &&
+          !const {401, 408, 429}.contains(status)) {
+        // Lot refusé (422 : schéma) : le renvoyer échouerait de nouveau.
+        for (final entry in entries) {
+          await _queueRepository.markRejected(entry.id, 'invalid_payload');
+        }
+        _logger?.w('Activity batch rejected: $status');
+        return;
+      }
+      for (final entry in entries) {
+        await _queueRepository.incrementRetry(entry.id, 'Push failed: $e');
+      }
+      _logger?.i('Activity push failed (will retry): $e');
+    }
+  }
 
   /// Envoie un lot de ventes.
   Future<void> _pushSalesBatch(List<SyncQueueData> entries) async {

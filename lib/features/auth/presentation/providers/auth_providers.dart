@@ -292,21 +292,22 @@ class Auth extends _$Auth {
   }
 
   /// [memberId] vient de déverrouiller. Si un autre membre tenait
-  /// l'appareil, son panier est vidé (il ne passe jamais au suivant) et le
-  /// changement est journalisé.
+  /// l'appareil depuis le lancement, son panier est vidé (il ne passe jamais
+  /// au suivant). Le changement d'opérateur est journalisé par rapport au
+  /// dernier opérateur gardé en base (`operator_switched`, phase 9), donc
+  /// aussi au premier déverrouillage après un redémarrage.
   void _onOperator(String memberId) {
     final previous = _lastOperatorId;
     _lastOperatorId = memberId;
-    if (previous == null || previous == memberId) return;
-    _logger.i('[Auth] Operator switched');
-    ref.invalidate(cartProvider);
+    if (previous != null && previous != memberId) {
+      _logger.i('[Auth] Operator switched');
+      ref.invalidate(cartProvider);
+    }
+    if (previous == memberId) return;
     // Journal non bloquant : un échec n'empêche jamais le déverrouillage.
     unawaited(
       Future(
-        () => ref.read(activityLogProvider).record(
-          ActivityEventType.operatorSwitched,
-          {'from_member_id': previous, 'to_member_id': memberId},
-        ),
+        () => ref.read(activityLogProvider).operatorUnlocked(memberId),
       ).catchError((Object e) => _logger.w('[Auth] Activity not saved: $e')),
     );
   }

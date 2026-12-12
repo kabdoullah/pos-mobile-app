@@ -15,6 +15,7 @@ import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/store_repository.dart';
 import '../data/repositories/profile_repository_impl.dart';
 import '../domain/repositories/profile_repository.dart';
+import '../../../core/session/activity_log.dart';
 import '../../../core/sync/offline_duration_guard.dart';
 import '../../../core/sync/sync_providers.dart';
 
@@ -45,6 +46,8 @@ AuthRepository authRepository(Ref ref) {
     monotonicClock: ref.read(monotonicClockProvider),
     isOfflineTooLong: () =>
         ref.read(offlineDurationGuardProvider).isBeyondLimit(),
+    onPinLocked: (memberId) =>
+        ref.read(activityLogProvider).pinLocked(memberId),
   );
 }
 

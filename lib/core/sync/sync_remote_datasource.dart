@@ -43,6 +43,16 @@ abstract class SyncRemoteDataSource {
     @Body() ReturnsSyncBatchRequestDto batch,
   );
 
+  /// Envoie les événements de l'appareil (phase 9), après les ventes,
+  /// retours et opérations de caisse. Idempotent par UUID ; un refus
+  /// d'auteur est définitif (`rejected` + `error_code`).
+  /// Endpoint : POST /api/v1/sync/activity
+  @Extra(deviceTokenExtra)
+  @POST('/api/v1/sync/activity')
+  Future<ActivitySyncBatchResponseDto> pushActivity(
+    @Body() ActivitySyncBatchRequestDto batch,
+  );
+
   /// Envoie l'état d'une catégorie (synchro par état, ADR-0008). À appeler
   /// avant les produits : un produit dont la catégorie est inconnue du serveur
   /// est refusé.

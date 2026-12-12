@@ -33,6 +33,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.verifiers,
     required this.monotonicClock,
     Future<bool> Function()? isOfflineTooLong,
+    this.onPinLocked,
   }) : isOfflineTooLong = isOfflineTooLong ?? _never;
 
   /// Vérificateurs locaux des PIN de membre, leur barème et le membre en
@@ -46,6 +47,10 @@ class AuthRepositoryImpl implements AuthRepository {
   final Future<bool> Function() isOfflineTooLong;
 
   static Future<bool> _never() async => false;
+
+  /// Appelé quand le PIN d'un membre se bloque hors ligne (attente ou
+  /// blocage) : événement `pin_locked` (phase 9). Un échec est ignoré.
+  final Future<void> Function(String memberId)? onPinLocked;
 
   /// Data source distante.
   final AuthRemoteDataSource dataSource;
@@ -272,6 +277,9 @@ class AuthRepositoryImpl implements AuthRepository {
       case VerifierCheck.mismatch:
         lockout = lockout.failed(now: now);
         await verifiers.writeLockout(member.id, lockout);
+        if (lockout.isBlocked || lockout.lockFor > Duration.zero) {
+          await _notifyPinLocked(member.id);
+        }
         if (lockout.isBlocked) throw const PinBlocked();
         throw WrongPin(
           retryAfter: lockout.lockFor == Duration.zero ? null : lockout.lockFor,
@@ -334,6 +342,14 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<bool> offlineTooLong() => isOfflineTooLong();
+
+  Future<void> _notifyPinLocked(String memberId) async {
+    try {
+      await onPinLocked?.call(memberId);
+    } on Object {
+      // Journal non bloquant : l'échec du PIN est rapporté quand même.
+    }
+  }
 
   @override
   Future<bool> hasOperatorSession() async =>

@@ -8,6 +8,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/session/current_operator.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -65,7 +66,12 @@ Future<void> startOperatorSwitch(BuildContext context, WidgetRef ref) async {
         ),
       );
     case HandoverChoice.skip:
-      ref.read(cashHandoverProvider.notifier).planSkip(session.id);
+      ref
+          .read(cashHandoverProvider.notifier)
+          .planSkip(
+            session.id,
+            outgoingMemberId: ref.read(currentOperatorProvider)?.memberId,
+          );
       await auth.switchOperator();
     case HandoverChoice.cancel || null:
       return;

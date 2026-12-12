@@ -275,6 +275,9 @@ class _Device {
   /// Hors ligne depuis plus de 7 jours (TD-9).
   bool offlineTooLong = false;
 
+  /// Membres dont le PIN s'est bloqué hors ligne (`pin_locked`, phase 9).
+  final pinLocked = <String>[];
+
   final storeRepo = _MockStoreRepo();
   final profileRepo = _MockProfileRepo();
 
@@ -301,6 +304,7 @@ class _Device {
             verifiers: MemberPinVerifierStorage(secureStorage: storage),
             monotonicClock: monotonic,
             isOfflineTooLong: () async => offlineTooLong,
+            onPinLocked: (memberId) async => pinLocked.add(memberId),
             deviceDescriptor: () async => const DeviceDescriptor(
               installationId: 'install-1',
               name: 'Samsung SM-A125F',
@@ -1394,6 +1398,14 @@ void main() {
 
     /// Propriétaire connecté (PIN serveur), base en mémoire pour le journal
     /// d'activité, PIN du caissier « 482916 » accepté par le serveur.
+    /// `operator_switched` en file, dans l'ordre.
+    Future<List<Map<String, dynamic>>> switches(AppDatabase db) async => [
+      for (final entry in await db.select(db.syncQueue).get())
+        if (jsonDecode(entry.payload) case final Map<String, dynamic> event
+            when event['event_type'] == 'operator_switched')
+          event,
+    ];
+
     Future<(ProviderContainer, _Device, AppDatabase)> ownerSignedIn() async {
       final device = _Device();
       final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -1402,8 +1414,21 @@ void main() {
         '482916',
         const OperatorTokenDto(accessToken: 'op-cashier', member: cashierDto),
       );
+      // Installation enregistrée : les événements d'appareil ont un auteur.
+      when(() => device.remote.login(any())).thenAnswer(
+        (_) async => TokenResponseDto(
+          accessToken: _jwt('u1'),
+          tokenType: 'bearer',
+          expiresIn: 900,
+          deviceId: 'd1',
+          deviceRefresh: 'secret-1',
+        ),
+      );
       final app = await device.launch(
-        extra: [databaseProvider.overrideWithValue(db)],
+        extra: [
+          databaseProvider.overrideWithValue(db),
+          tokenStorageProvider.overrideWithValue(device.tokenStorage),
+        ],
       );
       final auth = app.read(authProvider.notifier);
       await auth.login(phone, 'secret123');
@@ -1446,13 +1471,15 @@ void main() {
 
       expect((_status(app)! as AuthAuthenticated).member?.id, 'c1');
       expect(app.read(cartProvider).isEmpty, isTrue);
-      final events = await db.select(db.activityEvents).get();
-      expect(events, hasLength(1));
-      expect(events.single.type, 'operator_switched');
-      expect(jsonDecode(events.single.payload), {
-        'from_member_id': isNotNull,
-        'to_member_id': 'c1',
-      });
+      // Premier choix (propriétaire) sans `from_member_id`, puis l'entrant.
+      final events = await switches(db);
+      expect(events, hasLength(2));
+      expect(events.first['details'], isNull);
+      final first = events.first['author'] as Map<String, dynamic>;
+      final last = events.last['author'] as Map<String, dynamic>;
+      expect(last['member_id'], 'c1');
+      expect(events.last['details'], {'from_member_id': first['member_id']});
+      expect(last['device_seq'], (first['device_seq'] as int) + 1);
     });
 
     test('le même membre revient : panier gardé, rien de journalisé', () async {
@@ -1464,7 +1491,8 @@ void main() {
       await pumpEventQueue();
 
       expect(app.read(cartProvider).items, hasLength(1));
-      expect(await db.select(db.activityEvents).get(), isEmpty);
+      // Seul le premier choix est journalisé.
+      expect(await switches(db), hasLength(1));
     });
 
     test('hors ligne depuis plus de 7 jours : le caissier est refusé, pas le '
@@ -1498,6 +1526,27 @@ void main() {
         );
       await auth.verifyPin('482915');
       expect(_status(app), isA<AuthAuthenticated>());
+    });
+
+    test('PIN bloqué hors ligne : `pin_locked` à chaque attente, pas '
+        'avant (phase 9)', () async {
+      final (app, device, _) = await ownerSignedIn();
+      final auth = app.read(authProvider.notifier);
+      await auth.switchOperator();
+      auth.selectProfile(cashier);
+      await auth.verifyPin('482916');
+      await auth.switchOperator();
+      device.offline = true;
+
+      auth.selectProfile(cashier);
+      for (var i = 0; i < 4; i++) {
+        await auth.verifyPin('000000');
+      }
+      expect(device.pinLocked, isEmpty);
+      // Le 5e échec déclenche la première attente.
+      await auth.verifyPin('000000');
+      expect(device.pinLocked, ['c1']);
+      expect(_error(app), isA<WrongPin>());
     });
   });
 }
