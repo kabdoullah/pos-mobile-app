@@ -46,6 +46,16 @@ class OperationsToReview extends _$OperationsToReview {
   }
 }
 
+/// Nombre d'opérations à vérifier pour le bandeau de « Équipe » : celles
+/// de la première page, `more` s'il y en a d'autres. Null tant qu'il n'est
+/// pas connu (chargement, hors ligne, erreur) : le bandeau se tait.
+@riverpod
+({int count, bool more})? operationsToReviewCount(Ref ref) {
+  final list = ref.watch(operationsToReviewProvider).value;
+  if (list == null) return null;
+  return (count: list.items.length, more: list.nextCursor != null);
+}
+
 /// Activité chargée : lignes des pages lues, curseur de la suivante.
 typedef ActivityList = ({List<ActivityItem> items, String? nextCursor});
 

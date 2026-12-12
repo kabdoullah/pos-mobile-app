@@ -1,7 +1,13 @@
+import 'package:clock/clock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/network/api_exception.dart';
+import '../../../activity/domain/entities/activity_item.dart';
+import '../../../activity/providers/activity_di_providers.dart';
 import '../../../devices/presentation/providers/devices_providers.dart';
+import '../../../home/presentation/providers/home_providers.dart';
+import '../../../sales/domain/repositories/sales_repository.dart';
+import '../../../sales/providers/sales_di_providers.dart';
 import '../../domain/entities/store_member.dart';
 import '../../providers/members_di_providers.dart';
 
@@ -11,6 +17,41 @@ part 'members_providers.g.dart';
 @riverpod
 Future<List<StoreMember>> storeMembers(Ref ref) =>
     ref.read(membersRepositoryProvider).listMembers();
+
+/// Ventes du jour de [memberId] **enregistrées sur ce téléphone** (R1) :
+/// le serveur seul connaît celles des autres appareils. Réémet à chaque
+/// vente, se réabonne à minuit.
+@riverpod
+Stream<DailyStats> memberTodayStats(Ref ref, String memberId) {
+  // watchTodayStats() fige « aujourd'hui » à l'abonnement.
+  ref.watch(todayProvider);
+  return ref
+      .watch(salesRepositoryProvider)
+      .watchTodayStats(performedBy: memberId);
+}
+
+/// Fenêtre où chercher la dernière vente d'un employé.
+const lastSaleLookback = Duration(days: 30);
+
+/// Dernière vente de [memberId] sur tous les appareils, lue dans
+/// l'activité du serveur (R2 : une ligne, en ligne, formule Business) ;
+/// null s'il n'en a pas fait depuis [lastSaleLookback].
+@riverpod
+Future<ActivityItem?> memberLastSale(Ref ref, String memberId) async {
+  final now = clock.now();
+  final page = await ref
+      .read(activityRepositoryProvider)
+      .activity(
+        ActivityQuery(
+          from: now.subtract(lastSaleLookback),
+          to: now.add(const Duration(minutes: 1)),
+          memberId: memberId,
+          kinds: const {ActivityKind.sale},
+        ),
+        limit: 1,
+      );
+  return page.items.firstOrNull;
+}
 
 /// Écritures de l'écran « Employés ». `keepAlive` : la feuille qui
 /// déclenche l'appel peut disparaître pendant la requête.

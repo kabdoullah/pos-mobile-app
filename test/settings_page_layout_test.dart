@@ -1,6 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +28,8 @@ import 'package:mobile/features/cash_register/providers/cash_register_di_provide
 import 'package:mobile/features/settings/presentation/pages/rejected_operations_page.dart';
 import 'package:mobile/features/settings/presentation/pages/settings_page.dart';
 import 'package:mobile/features/settings/presentation/widgets/receipt_settings_sheet.dart';
+
+import 'permission_fixtures.dart';
 
 class _Authenticated extends Auth {
   @override
@@ -75,6 +79,7 @@ Future<void> pump(
   ThemeData theme, {
   GoRouter? router,
   List<RejectedOperation> rejected = const [],
+  Override? permissions,
 }) async {
   // Caisse fermée : la déconnexion reste possible
   // (`cash_register_guards_test.dart` couvre le refus).
@@ -104,6 +109,7 @@ Future<void> pump(
           (ref) => Stream.value(rejected),
         ),
         cashRegisterRepositoryProvider.overrideWithValue(cash),
+        ?permissions,
       ],
       child: router == null
           ? MaterialApp(theme: theme, home: home)
@@ -128,9 +134,12 @@ void main() {
       expect(find.text('Opérations refusées'), findsNothing);
       // La file mêle ventes, retours, produits et caisse.
       expect(find.text('3 modifications en attente'), findsOneWidget);
-      // Propriétaire : `activity.view`, tuile « Activité » proposée.
-      await tester.scrollUntilVisible(find.text('Activité'), 200);
-      expect(find.text('Activité'), findsOneWidget);
+      // Propriétaire : employés, activité et appareils regroupés dans
+      // « Équipe ».
+      await tester.scrollUntilVisible(find.text('Équipe'), 200);
+      expect(find.text('Employés, activité, appareils'), findsOneWidget);
+      expect(find.text('Activité'), findsNothing);
+      expect(find.text('Appareils'), findsNothing);
       await tester.scrollUntilVisible(find.text('Se déconnecter'), 200);
       expect(
         find.text('+225 07 00 00 00 00 · Vendeur : Awa Koné'),
@@ -144,6 +153,20 @@ void main() {
       await tester.tap(find.text('Se déconnecter'));
       await tester.pumpAndSettle();
       expect(find.textContaining('elles seront effacées'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gérant avec activity.view : tuile « Activité », pas '
+        'd’« Équipe », thème $name', (tester) async {
+      await pump(
+        tester,
+        const SettingsPage(),
+        theme,
+        permissions: onlyPermissionsOverride({AppPermission.activityView}),
+      );
+      await tester.scrollUntilVisible(find.text('Activité'), 200);
+      expect(find.text('Activité'), findsOneWidget);
+      expect(find.text('Équipe'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

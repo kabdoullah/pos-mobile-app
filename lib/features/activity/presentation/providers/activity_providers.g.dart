@@ -63,6 +63,65 @@ abstract class _$OperationsToReview extends $AsyncNotifier<ReviewList> {
   }
 }
 
+/// Nombre d'opérations à vérifier pour le bandeau de « Équipe » : celles
+/// de la première page, `more` s'il y en a d'autres. Null tant qu'il n'est
+/// pas connu (chargement, hors ligne, erreur) : le bandeau se tait.
+
+@ProviderFor(operationsToReviewCount)
+final operationsToReviewCountProvider = OperationsToReviewCountProvider._();
+
+/// Nombre d'opérations à vérifier pour le bandeau de « Équipe » : celles
+/// de la première page, `more` s'il y en a d'autres. Null tant qu'il n'est
+/// pas connu (chargement, hors ligne, erreur) : le bandeau se tait.
+
+final class OperationsToReviewCountProvider
+    extends
+        $FunctionalProvider<
+          ({int count, bool more})?,
+          ({int count, bool more})?,
+          ({int count, bool more})?
+        >
+    with $Provider<({int count, bool more})?> {
+  /// Nombre d'opérations à vérifier pour le bandeau de « Équipe » : celles
+  /// de la première page, `more` s'il y en a d'autres. Null tant qu'il n'est
+  /// pas connu (chargement, hors ligne, erreur) : le bandeau se tait.
+  OperationsToReviewCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'operationsToReviewCountProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$operationsToReviewCountHash();
+
+  @$internal
+  @override
+  $ProviderElement<({int count, bool more})?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ({int count, bool more})? create(Ref ref) {
+    return operationsToReviewCount(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(({int count, bool more})? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<({int count, bool more})?>(value),
+    );
+  }
+}
+
+String _$operationsToReviewCountHash() =>
+    r'177b3097e22bf1c6ed6783f0890196f9175dc577';
+
 /// Activité filtrée par [query] : première page à l'ouverture, les
 /// suivantes avec [loadMore]. Un nouveau filtre est une autre instance.
 

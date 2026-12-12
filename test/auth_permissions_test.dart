@@ -89,6 +89,8 @@ void main() {
         Routes.cashHistory,
         Routes.devices,
         Routes.subscription,
+        Routes.team,
+        Routes.teamMember,
       ]) {
         expect(permissionRedirect(route, OperatorPermissions.all), isNull);
       }
@@ -108,6 +110,8 @@ void main() {
         Routes.devices,
         Routes.operationsToReview,
         Routes.activity,
+        Routes.team,
+        Routes.teamMember,
       ]) {
         expect(permissionRedirect(route, cashier), Routes.home, reason: route);
       }
