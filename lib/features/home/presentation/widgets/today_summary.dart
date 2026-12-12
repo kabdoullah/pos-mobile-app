@@ -820,9 +820,16 @@ class MyDaySummary extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  stats.saleCount == 1
-                      ? '1 vente'
-                      : '${stats.saleCount} ventes',
+                  [
+                    if (stats.saleCount == 1)
+                      '1 vente'
+                    else
+                      '${stats.saleCount} ventes',
+                    if (ref.watch(recentSalesProvider).value?.firstOrNull
+                        case final last?)
+                      'Dernière vente à '
+                          '${DateFormat('H:mm', 'fr_FR').format(last.createdAt.toLocal())}',
+                  ].join(' · '),
                   style: meta,
                 ),
               ],

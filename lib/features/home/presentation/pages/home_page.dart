@@ -29,8 +29,9 @@ import '../widgets/today_summary.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/presentation/widgets/require_permission.dart';
-import '../../../auth/presentation/providers/profile_providers.dart';
-import '../../../cash_register/presentation/widgets/handover_sheet.dart';
+import '../../../activity/presentation/providers/activity_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../widgets/operator_chip.dart';
 
 /// Accueil. Caisse fermée ou journée sans vente : l'état de la caisse et son
 /// action en tête, puis les chiffres. Caisse ouverte avec des ventes : le
@@ -61,6 +62,11 @@ class HomePage extends ConsumerWidget {
         StatefulNavigationShell.of(context).goBranch(branch.index);
 
     final guided = watchFirstStepsVisible(ref);
+    final permissions = ref.watch(permissionsProvider);
+    final showNewSale =
+        !permissions.can(AppPermission.salesViewAll) &&
+        permissions.can(AppPermission.salesCreate) &&
+        ref.watch(activeCashSessionProvider).value != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -85,13 +91,10 @@ class HomePage extends ConsumerWidget {
           ],
         ),
         actions: [
-          // Appareil partagé : rendre la main au suivant (TD-5).
-          if (ref.watch(hasSeveralProfilesProvider))
-            IconButton(
-              tooltip: 'Changer d’utilisateur',
-              icon: const Icon(Icons.switch_account_outlined),
-              onPressed: () => startOperatorSwitch(context, ref),
-            ),
+          // Qui tient la caisse ; menu : changer d'utilisateur (TD-5),
+          // verrouiller (R9).
+          const OperatorChip(),
+          const SizedBox(width: AppSpacing.sm),
           const Padding(
             padding: EdgeInsets.only(right: AppSpacing.md),
             child: OfflineStatusIndicator(),
@@ -127,6 +130,22 @@ class HomePage extends ConsumerWidget {
                   ),
                   child: _CashBox(),
                 ),
+                // Caissier, caisse ouverte : la vente est son geste
+                // principal. Le propriétaire garde l'onglet « Vendre » seul.
+                if (showNewSale)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      0,
+                    ),
+                    child: PrimaryButton(
+                      label: 'Nouvelle vente',
+                      icon: Icons.add_shopping_cart_outlined,
+                      onPressed: () => goTo(ShellBranch.sale),
+                    ),
+                  ),
                 const AccountEmailBanner(),
                 LowStockSection(onSeeStock: () => goTo(ShellBranch.inventory)),
                 // Liste déjà limitée aux ventes du caissier (salesScope).
@@ -283,6 +302,8 @@ class _OpenContent extends ConsumerWidget {
             ],
           ),
         ),
+        if (_otherOpener(ref) case final opener?)
+          _OpenerLine(memberId: opener, openedAt: session.openedAt, meta: meta),
         const SizedBox(height: 2),
         Padding(
           padding: const EdgeInsets.only(right: AppSpacing.sm),
@@ -304,6 +325,43 @@ class _OpenContent extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  /// Membre qui a ouvert la session, s'il n'est pas l'opérateur courant.
+  String? _otherOpener(WidgetRef ref) {
+    final opener = session.openedByMemberId;
+    if (opener == null) return null;
+    final auth = ref.watch(authProvider).value;
+    final me = auth is AuthAuthenticated ? auth.member?.id : null;
+    return opener == me ? null : opener;
+  }
+}
+
+/// « Session d'Abou · ouverte à 8:12 » : on vend dans la caisse d'un autre.
+class _OpenerLine extends ConsumerWidget {
+  const _OpenerLine({
+    required this.memberId,
+    required this.openedAt,
+    required this.meta,
+  });
+
+  final String memberId;
+  final DateTime openedAt;
+  final TextStyle meta;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = ref.watch(memberDisplayNameProvider(memberId)).value;
+    final time = DateFormat('H:mm', 'fr_FR').format(openedAt.toLocal());
+    final owner = name == null
+        ? 'Session d’un autre membre'
+        : RegExp('^[aeiouyàâéèêëîïôûAEIOUYÀÂÉÈÊËÎÏÔÛHh]').hasMatch(name)
+        ? 'Session d’$name'
+        : 'Session de $name';
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, right: AppSpacing.sm),
+      child: Text('$owner · ouverte à $time', style: meta),
     );
   }
 }

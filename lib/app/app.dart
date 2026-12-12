@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/sync/sync_orchestrator.dart';
 import '../features/app_update/presentation/widgets/update_required_gate.dart';
+import '../features/auth/presentation/providers/operator_since_provider.dart';
 import '../features/auth/presentation/providers/session_lock_provider.dart';
 import 'theme.dart';
 import 'theme/theme_mode_provider.dart';
@@ -28,6 +29,8 @@ class PosMobileApp extends ConsumerWidget {
     // Passation de caisse (TD-5) : doit observer chaque déverrouillage, y
     // compris le premier.
     ref.listen(cashHandoverProvider, (_, _) {});
+    // Heure du déverrouillage (menu utilisateur de l'accueil).
+    ref.listen(operatorSinceProvider, (_, _) {});
 
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);

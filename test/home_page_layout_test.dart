@@ -10,7 +10,12 @@ import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/sync/sync_orchestrator.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/widgets/index.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:mobile/features/activity/presentation/providers/activity_providers.dart';
+import 'package:mobile/features/auth/domain/entities/member.dart';
+import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/auth/domain/entities/store.dart';
+import 'package:mobile/features/auth/domain/entities/user.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/auth/domain/repositories/profile_repository.dart';
 import 'package:mobile/features/auth/providers/auth_di_providers.dart';
@@ -37,6 +42,39 @@ class _NoAuth extends Auth {
   @override
   Future<AuthStatus> build() async => const AuthUnauthenticated();
 }
+
+/// Session déverrouillée par [member] ; compte les verrouillages.
+class _Unlocked extends Auth {
+  _Unlocked(this.member);
+
+  final Member member;
+  int locks = 0;
+
+  @override
+  Future<AuthStatus> build() async => AuthAuthenticated(
+    const User(id: 'u1', phoneNumber: '+2250700000000'),
+    member: member,
+  );
+
+  @override
+  void lock() => locks++;
+}
+
+const _cashierMember = Member(
+  id: 'c1',
+  displayName: 'Koffi',
+  role: 'cashier',
+  credentialVersion: 1,
+  pinSet: true,
+);
+
+/// Caissier : vend et voit sa caisse, pas les ventes des autres (TD-6).
+final _cashierPermissions = onlyPermissionsOverride({
+  AppPermission.salesCreate,
+  AppPermission.salesViewOwn,
+  AppPermission.cashOpen,
+  AppPermission.cashClose,
+});
 
 class _Store extends StoreConfig {
   @override
@@ -109,6 +147,10 @@ Future<void> pumpHome(
   bool withClosedSession = true,
   ProfileRepository? profile,
   int yesterdaySales = 0,
+  Override? permissions,
+  Auth Function()? auth,
+  CashSession? session,
+  List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
@@ -117,8 +159,9 @@ Future<void> pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        allPermissionsOverride,
-        authProvider.overrideWith(_NoAuth.new),
+        permissions ?? allPermissionsOverride,
+        authProvider.overrideWith(auth ?? _NoAuth.new),
+        ...extra,
         // Jour d'ouverture de `openSession` : la caisse du jour.
         todayProvider.overrideWithValue(DateTime(2026, 11, 11)),
         welcomePendingProvider.overrideWith((ref) async => false),
@@ -128,7 +171,7 @@ Future<void> pumpHome(
         pendingSyncCountProvider.overrideWith((ref) => Stream.value(pending)),
         syncOrchestratorProvider.overrideWith(() => _Sync(sync)),
         activeCashSessionProvider.overrideWith(
-          (ref) => Stream.value(registerOpen ? openSession : null),
+          (ref) => Stream.value(registerOpen ? session ?? openSession : null),
         ),
         localCashSessionHistoryProvider.overrideWith(
           (ref) => Stream.value(withClosedSession ? [closedSession] : []),
@@ -531,4 +574,88 @@ void main() {
       expect(find.text('Premiers pas'), findsNothing);
     },
   );
+
+  group('opérateur (Business V2)', () {
+    testWidgets('chip de l’opérateur, menu « Verrouiller »', (tester) async {
+      late _Unlocked auth;
+      await pumpHome(
+        tester,
+        theme: AppTheme.light(),
+        withData: true,
+        auth: () => auth = _Unlocked(_cashierMember),
+      );
+
+      expect(
+        find.bySemanticsLabel('Connecté : Koffi, caissier. Ouvrir le menu'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Koffi'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(RegExp(r'^Caissier · depuis \d')),
+        findsOneWidget,
+      );
+      // Un seul profil actif : pas de « Changer d'utilisateur ».
+      expect(find.text('Changer d’utilisateur'), findsNothing);
+
+      await tester.tap(find.text('Verrouiller'));
+      await tester.pumpAndSettle();
+      expect(auth.locks, 1);
+    });
+
+    testWidgets('caissier, caisse ouverte par un autre : « Session d’Awa », '
+        'dernière vente et « Nouvelle vente »', (tester) async {
+      await pumpHome(
+        tester,
+        theme: AppTheme.light(),
+        withData: true,
+        permissions: _cashierPermissions,
+        auth: () => _Unlocked(_cashierMember),
+        session: openSession.copyWith(openedByMemberId: 'm1'),
+        extra: [
+          memberDisplayNameProvider('m1').overrideWith((ref) async => 'Awa'),
+        ],
+      );
+
+      expect(find.text('Session d’Awa · ouverte à 7:45'), findsOneWidget);
+      expect(find.text('45 ventes · Dernière vente à 19:42'), findsOneWidget);
+      expect(find.text('Nouvelle vente'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Mes dernières ventes'), 200);
+    });
+
+    testWidgets('caissier, sa propre caisse : pas de ligne « Session de »', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        theme: AppTheme.light(),
+        withData: true,
+        permissions: _cashierPermissions,
+        auth: () => _Unlocked(_cashierMember),
+        session: openSession.copyWith(openedByMemberId: 'c1'),
+      );
+      expect(find.textContaining('Session d'), findsNothing);
+    });
+
+    testWidgets('caissier, caisse fermée : pas de « Nouvelle vente »', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        theme: AppTheme.light(),
+        withData: true,
+        registerOpen: false,
+        permissions: _cashierPermissions,
+        auth: () => _Unlocked(_cashierMember),
+      );
+      expect(find.text('Nouvelle vente'), findsNothing);
+    });
+
+    testWidgets('propriétaire : pas de « Nouvelle vente »', (tester) async {
+      await pumpHome(tester, theme: AppTheme.light(), withData: true);
+      expect(find.text('Nouvelle vente'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Vente n° 10452 · 19:42'), 200);
+      expect(find.text('Dernières ventes'), findsOneWidget);
+    });
+  });
 }

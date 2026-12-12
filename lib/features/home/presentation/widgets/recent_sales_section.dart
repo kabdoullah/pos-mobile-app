@@ -11,6 +11,7 @@ import '../../../../core/widgets/index.dart';
 import '../../../sales/domain/entities/payment_method_label.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../../sales/domain/entities/sale_item_brief.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../providers/home_providers.dart';
 
 /// « Dernières ventes » du jour, avec accès à l'historique. Masquée tant
@@ -31,7 +32,10 @@ class RecentSalesSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OverlineHeader(
-          'Dernières ventes',
+          // Caissier (TD-6) : la liste ne montre que ses ventes.
+          ref.watch(salesScopeProvider) == null
+              ? 'Dernières ventes'
+              : 'Mes dernières ventes',
           actionLabel: 'Voir l’historique',
           onAction: onSeeAll,
         ),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile/app/theme.dart';
 import 'package:mobile/core/session/activity_log.dart';
 import 'package:mobile/core/sync/sync_queue_repository.dart';
@@ -77,6 +78,7 @@ CashSession _session({String? openedBy}) => CashSession(
 );
 
 void main() {
+  setUpAll(() => initializeDateFormatting('fr_FR'));
   late AppDatabase db;
   late _MockCash cash;
   late _MockMembers members;
@@ -240,25 +242,33 @@ void main() {
       unlockNow(c, _owner);
       await tester.pumpAndSettle();
 
-      expect(find.text('Caisse ouverte par Koffi'), findsOneWidget);
-      expect(find.text('Clôturer et rouvrir'), findsOneWidget);
-      expect(find.text('Continuer sans passation'), findsOneWidget);
-      expect(find.text('Annuler'), findsOneWidget);
+      final title = find.textContaining('la caisse de Koffi est ouverte');
+      expect(title, findsOneWidget);
+      expect(find.text('Caisse de Koffi'), findsOneWidget);
+      expect(find.text('Clôturer et ouvrir ma caisse'), findsOneWidget);
+      expect(find.text('Continuer dans sa caisse'), findsOneWidget);
+      expect(
+        find.text(
+          'Vos ventes s’ajoutent à la caisse de Koffi. Ce choix est noté '
+          'dans l’activité.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Ce n’est pas mon profil'), findsOneWidget);
 
-      await tester.tap(find.text('Continuer sans passation'));
+      await tester.tap(find.text('Continuer dans sa caisse'));
       await tester.pumpAndSettle();
-      expect(find.text('Caisse ouverte par Koffi'), findsNothing);
+      expect(title, findsNothing);
       expect(await tester.runAsync(skipped), hasLength(1));
     });
 
-    testWidgets('« Annuler » au déverrouillage : retour au choix du profil', (
-      tester,
-    ) async {
+    testWidgets('« Ce n’est pas mon profil » au déverrouillage : retour au '
+        'choix du profil', (tester) async {
       final c = await pumpHome(tester);
       unlockNow(c, _owner);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Annuler'));
+      await tester.tap(find.text('Ce n’est pas mon profil'));
       await tester.pumpAndSettle();
       expect(c.read(authProvider).value, isA<AuthProfileSelection>());
       expect(await tester.runAsync(skipped), isEmpty);
@@ -273,7 +283,7 @@ void main() {
 
       await tester.tap(find.text('Changer'));
       await tester.pumpAndSettle();
-      expect(find.text('La caisse est ouverte'), findsNothing);
+      expect(find.text('Passation de caisse'), findsNothing);
       expect(c.read(authProvider).value, isA<AuthProfileSelection>());
     });
 
@@ -285,7 +295,10 @@ void main() {
 
       await tester.tap(find.text('Changer'));
       await tester.pumpAndSettle();
-      expect(find.text('La caisse est ouverte'), findsOneWidget);
+      expect(find.text('Passation de caisse'), findsOneWidget);
+      // Caisse ouverte par Koffi, le caissier qui part : c'est la sienne.
+      expect(find.text('Votre caisse'), findsOneWidget);
+      expect(find.text('Clôturer et changer d’utilisateur'), findsOneWidget);
 
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
@@ -293,7 +306,7 @@ void main() {
 
       await tester.tap(find.text('Changer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continuer sans passation'));
+      await tester.tap(find.text('Changer sans clôturer'));
       await tester.pumpAndSettle();
       expect(c.read(authProvider).value, isA<AuthProfileSelection>());
     });
