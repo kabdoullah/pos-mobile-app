@@ -70,16 +70,17 @@ class MemberRow extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    Flexible(
-                      child: Text(
-                        '${member.role.label} · ',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.metaRegular.copyWith(
-                          color: colors.textSecondary,
+                    if (memberRoleLabel(member) case final role?)
+                      Flexible(
+                        child: Text(
+                          '$role · ',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.metaRegular.copyWith(
+                            color: colors.textSecondary,
+                          ),
                         ),
                       ),
-                    ),
                     Flexible(
                       child: StatusIndicator(label: status, tone: tone),
                     ),
