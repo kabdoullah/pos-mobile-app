@@ -740,6 +740,25 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('téléphone en paysage : clavier à droite des points, tout '
+        'à l’écran sans défiler', (tester) async {
+      const size = Size(873, 392);
+      await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        size: size,
+        overrides: profiles(team),
+      );
+      expect(tester.takeException(), isNull);
+      final zero = tester.getRect(find.bySemanticsLabel('0'));
+      expect(zero.bottom, lessThanOrEqualTo(size.height));
+      final dots = tester.getCenter(
+        find.text('Saisissez votre code PIN à 6 chiffres'),
+      );
+      expect(dots.dx, lessThan(zero.left));
+    });
+
     for (final size in [const Size(320, 568), const Size(360, 640)]) {
       testWidgets('petit écran ${size.width.toInt()}×${size.height.toInt()}, '
           'texte à 200 % : rien ne déborde', (tester) async {
