@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile/app/theme/app_theme.dart';
+import 'package:mobile/core/widgets/app_list_group.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/members/domain/entities/store_member.dart';
 import 'package:mobile/features/members/presentation/pages/team_page.dart';
@@ -143,6 +144,36 @@ void main() {
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
     expect(find.text('Aucun employé ne correspond.'), findsOneWidget);
+  });
+
+  testWidgets('« Ajouter un employé » fixé en bas, hors de la liste qui '
+      'défile ; employés dans une carte', (tester) async {
+    final harness = TeamHarness(members: _sixMembers());
+    await harness.pump(tester, const TeamPage(), size: const Size(390, 844));
+
+    final add = find.text('Ajouter un employé');
+    expect(add, findsOneWidget);
+    expect(
+      find.ancestor(of: add, matching: find.byType(ListView)),
+      findsNothing,
+    );
+    // Visible sans défiler, en bas de l'écran.
+    expect(tester.getRect(add).bottom, lessThanOrEqualTo(844));
+    expect(tester.getCenter(add).dy, greaterThan(844 * 0.8));
+    expect(
+      find.ancestor(
+        of: find.text('Koffi'),
+        matching: find.byType(AppListGroup),
+      ),
+      findsOneWidget,
+    );
+
+    // Défiler la liste ne déplace pas le bouton.
+    final before = tester.getCenter(add);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(add), before);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tablette : la fiche s’affiche à côté de la liste', (

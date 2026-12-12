@@ -67,9 +67,18 @@ class _TeamPageState extends ConsumerState<TeamPage> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= _wideLayoutWidth;
-          final list = RefreshIndicator(
-            onRefresh: _refresh,
-            child: _buildList(context, wide: wide),
+          // Le bouton d'ajout reste fixé sous la liste : sur tablette, sous
+          // la colonne de la liste seulement, pas sous la fiche.
+          final list = Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: _buildList(context, wide: wide),
+                ),
+              ),
+              const _AddMemberFooter(),
+            ],
           );
           if (!wide) return list;
           return Row(
@@ -163,19 +172,6 @@ class _TeamPageState extends ConsumerState<TeamPage> {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.md,
-            0,
-          ),
-          child: PrimaryButton(
-            label: 'Ajouter un employé',
-            icon: Icons.person_add_alt_1_outlined,
-            onPressed: () => addMember(context, ref),
-          ),
-        ),
       ],
     );
   }
@@ -224,6 +220,39 @@ class _TeamPageState extends ConsumerState<TeamPage> {
   }
 }
 
+/// Pied fixé en bas de la liste : « Ajouter un employé », toujours visible,
+/// séparé de la liste par un filet.
+class _AddMemberFooter extends ConsumerWidget {
+  const _AddMemberFooter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            12,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: PrimaryButton(
+            label: 'Ajouter un employé',
+            icon: Icons.person_add_alt_1_outlined,
+            onPressed: () => addMember(context, ref),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Lignes des membres ; un changement de filtre ou de recherche recompose
 /// la liste par un fondu de 150 ms.
 class _MemberListBody extends StatelessWidget {
@@ -255,16 +284,20 @@ class _MemberListBody extends StatelessWidget {
               ),
             ),
           )
-        : FlatList(
-            children: [
-              for (final m in members)
-                MemberRow(
-                  member: m,
-                  showAmount: showAmount,
-                  selected: m.id == selectedId,
-                  onTap: () => onOpen(m),
-                ),
-            ],
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: AppListGroup(
+              dividerIndent: 0,
+              children: [
+                for (final m in members)
+                  MemberRow(
+                    member: m,
+                    showAmount: showAmount,
+                    selected: m.id == selectedId,
+                    onTap: () => onOpen(m),
+                  ),
+              ],
+            ),
           );
     return AnimatedSwitcher(
       duration: reduceMotion
