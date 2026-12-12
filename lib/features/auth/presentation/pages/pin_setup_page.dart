@@ -231,10 +231,16 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
               PinDots(
                 filledCount: _pin.length,
                 length: memberPinLength,
-                isError: !_saving && title != null,
+                tone: !_saving && title != null
+                    ? PinTone.error
+                    : PinTone.normal,
               ),
               const SizedBox(height: AppSpacing.sm),
-              PinMessage(title: title, detail: detail, isError: !_saving),
+              PinMessage(
+                title: title,
+                detail: detail,
+                tone: _saving ? PinTone.normal : PinTone.error,
+              ),
               const Spacer(),
               PinNumpad(
                 onDigit: _onDigit,

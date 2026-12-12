@@ -692,7 +692,8 @@ class Auth extends _$Auth {
     state = const AsyncData(AuthProfileSelection());
   }
 
-  /// Ouvre le choix du profil (lien « Changer de profil » de l'écran PIN).
+  /// Revient au choix du profil, sans profil choisi (« Changer de profil »
+  /// d'un code bloqué, retour depuis l'activation).
   void chooseProfile() {
     final current = state.value;
     if (current is AuthPinRequired || current is AuthActivationRequired) {
@@ -700,10 +701,18 @@ class Auth extends _$Auth {
     }
   }
 
-  /// Profil choisi : son PIN s'il en a un ; sinon l'ancien PIN pour le
-  /// propriétaire, l'activation pour un employé.
+  /// Profil choisi dans la rangée de l'écran de connexion : son PIN s'il en
+  /// a un ; sinon l'ancien PIN pour le propriétaire, l'activation pour un
+  /// employé. Possible aussi pendant la saisie du code d'un autre profil
+  /// (profil et code sur un seul écran), jamais pendant une vérification.
   void selectProfile(StoreMember selected) {
-    if (state.value is! AuthProfileSelection) return;
+    final current = state.value;
+    if (state.isLoading ||
+        (current is! AuthProfileSelection &&
+            current is! AuthPinRequired &&
+            current is! AuthActivationRequired)) {
+      return;
+    }
     final member = Member(
       id: selected.id,
       displayName: selected.displayName,
