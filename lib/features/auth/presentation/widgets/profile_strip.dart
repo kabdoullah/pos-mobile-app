@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,13 +41,23 @@ String profileInitials(String name) {
   return words.take(2).map((w) => w.characters.first.toUpperCase()).join();
 }
 
-/// Ligne sous le nom : rôle, « À activer » ou « En ligne requis ».
-String _statusLabel(ProfileChoice choice) =>
-    switch (profileAvailability(choice)) {
-      ProfileAvailability.ready => choice.member.role.label,
-      ProfileAvailability.toActivate => 'À activer',
-      ProfileAvailability.needsNetwork => 'En ligne requis',
-    };
+/// Ligne sous le nom : rôle, « À activer » ou « En ligne requis ». Null
+/// quand elle répéterait le nom (propriétaire nommé « Propriétaire »).
+String? _statusLabel(ProfileChoice choice) {
+  final label = switch (profileAvailability(choice)) {
+    ProfileAvailability.ready => choice.member.role.label,
+    ProfileAvailability.toActivate => 'À activer',
+    ProfileAvailability.needsNetwork => 'En ligne requis',
+  };
+  final name = choice.member.displayName.trim().toLowerCase();
+  return label.toLowerCase() == name ? null : label;
+}
+
+/// Annonce d'un profil : « Koffi, Caissier », ou le nom seul.
+String _semanticLabel(ProfileChoice choice) => switch (_statusLabel(choice)) {
+  final String status => '${choice.member.displayName}, $status',
+  null => choice.member.displayName,
+};
 
 /// Avatar à initiales d'un profil. Choisi : cacao plein, entouré d'un
 /// anneau et légèrement agrandi (160 ms). Les autres restent neutres : la
@@ -193,7 +204,7 @@ class _ProfileOption extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       checked: selected,
       enabled: enabled,
-      label: '${choice.member.displayName}, ${_statusLabel(choice)}',
+      label: _semanticLabel(choice),
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
@@ -242,64 +253,84 @@ class ProfileStrip extends StatelessWidget {
     final compact = isCompactPinScreen(context);
     final avatar = compact ? 48.0 : 56.0;
     final width = compact ? 68.0 : 76.0;
+    // Largeur disponible, comme `AuthScaffold` (lecture limitée à 480, marge
+    // la plus large) : pas de `LayoutBuilder`, la rangée est mesurée par
+    // `FillOrScroll` (hauteur intrinsèque).
+    final available =
+        math.min(MediaQuery.sizeOf(context).width, 480) - 2 * AppSpacing.lg;
+    // Peu de profils : rangée centrée, sans défilement. Sinon elle défile,
+    // sans halo ni barre au bord.
+    final fits = choices.length * width + 2 * AppSpacing.xs <= available;
+    final row = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: fits ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        for (final choice in choices)
+          _ProfileOption(
+            choice: choice,
+            selected: choice.member.id == selectedId,
+            enabled: enabled,
+            onSelect: onSelect,
+            child: SizedBox(
+              width: width,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Column(
+                  children: [
+                    ProfileAvatar(
+                      name: choice.member.displayName,
+                      size: avatar,
+                      selected: choice.member.id == selectedId,
+                      availability: profileAvailability(choice),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      choice.member.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          (choice.member.id == selectedId
+                                  ? AppTypography.label
+                                  : AppTypography.metaRegular)
+                              .copyWith(color: colors.textPrimary),
+                    ),
+                    Text(
+                      // Vide plutôt qu'absent : les noms restent alignés.
+                      _statusLabel(choice) ?? '',
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.caption.copyWith(
+                        color: _statusColor(colors, choice),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    const padding = EdgeInsets.symmetric(
+      horizontal: AppSpacing.xs,
+      vertical: AppSpacing.sm,
+    );
     return Semantics(
       label: 'Profils',
       container: true,
       explicitChildNodes: true,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final choice in choices)
-              _ProfileOption(
-                choice: choice,
-                selected: choice.member.id == selectedId,
-                enabled: enabled,
-                onSelect: onSelect,
-                child: SizedBox(
-                  width: width,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Column(
-                      children: [
-                        ProfileAvatar(
-                          name: choice.member.displayName,
-                          size: avatar,
-                          selected: choice.member.id == selectedId,
-                          availability: profileAvailability(choice),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          choice.member.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              (choice.member.id == selectedId
-                                      ? AppTypography.label
-                                      : AppTypography.metaRegular)
-                                  .copyWith(color: colors.textPrimary),
-                        ),
-                        Text(
-                          _statusLabel(choice),
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.caption.copyWith(
-                            color: _statusColor(colors, choice),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+      child: fits
+          ? Padding(padding: padding, child: row)
+          : ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(overscroll: false, scrollbars: false),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: padding,
+                child: row,
               ),
-          ],
-        ),
-      ),
+            ),
     );
   }
 }
@@ -386,7 +417,8 @@ class ProfileGrid extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          _statusLabel(choice),
+                          // Vide plutôt qu'absent : les noms restent alignés.
+                          _statusLabel(choice) ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.metaRegular.copyWith(

@@ -574,6 +574,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('peu de profils : rangée centrée ; rôle masqué quand il '
+        'répète le nom', (tester) async {
+      final named = storeMember('o1', 'Propriétaire', MemberRole.owner);
+      await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        overrides: profiles([ready(named), ready(koffi)]),
+      );
+      expect(find.text('Propriétaire'), findsOneWidget);
+      expect(find.bySemanticsLabel('Propriétaire'), findsOneWidget);
+
+      final left = tester.getCenter(find.text('Propriétaire')).dx;
+      final right = tester.getCenter(find.text('Koffi')).dx;
+      final screenCenter = tester.view.physicalSize.width / 2;
+      expect(((left + right) / 2 - screenCenter).abs(), lessThan(2));
+    });
+
     testWidgets('aucun profil choisi : invitation, clavier inactif', (
       tester,
     ) async {
