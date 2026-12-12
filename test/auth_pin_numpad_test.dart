@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/theme/app_colors.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/features/auth/presentation/widgets/pin_numpad.dart';
 
@@ -37,4 +38,32 @@ void main() {
     expect(erased, 1);
     handle.dispose();
   });
+
+  testWidgets('points : cacao en saisie, couleur d’état sinon', (tester) async {
+    final theme = AppTheme.light();
+    final colors = theme.extension<AppColors>()!;
+    for (final (tone, expected) in [
+      (PinTone.normal, colors.action),
+      (PinTone.error, colors.error),
+      (PinTone.warning, colors.warning),
+      (PinTone.success, colors.success),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(body: PinDots(filledCount: 1, length: 6, tone: tone)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_firstDotColor(tester), expected, reason: tone.name);
+    }
+  });
+}
+
+/// Couleur de remplissage du premier point.
+Color? _firstDotColor(WidgetTester tester) {
+  final dot = tester.widget<AnimatedContainer>(
+    find.byType(AnimatedContainer).first,
+  );
+  return (dot.decoration! as BoxDecoration).color;
 }

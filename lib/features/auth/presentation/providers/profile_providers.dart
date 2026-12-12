@@ -8,8 +8,14 @@ import '../../providers/auth_di_providers.dart';
 part 'profile_providers.g.dart';
 
 /// Profil proposé dans le sélecteur ; [available] faux : « Connexion
-/// internet requise pour ce profil ».
-typedef ProfileChoice = ({StoreMember member, bool available});
+/// internet requise pour ce profil ». [offlineTooLong] : indisponible parce
+/// que le téléphone est resté plus de `AppConfig.maxOfflineDays` jours sans
+/// contact (TD-9), et non parce que son code n'a jamais été vérifié ici.
+typedef ProfileChoice = ({
+  StoreMember member,
+  bool available,
+  bool offlineTooLong,
+});
 
 /// Membres actifs du miroir local.
 @riverpod
@@ -44,6 +50,7 @@ Future<List<ProfileChoice>> profileChoices(Ref ref) async {
             (member.pinSet &&
                 (member.isOwner || !tooLong) &&
                 await repo.canOpenOffline(member.id, member.credentialVersion)),
+        offlineTooLong: tooLong && !member.isOwner,
       ),
   ];
 }

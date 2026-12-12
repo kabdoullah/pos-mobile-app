@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:mobile/features/auth/presentation/pages/member_activation_page.dart';
-import 'package:mobile/features/auth/presentation/pages/profile_picker_page.dart';
 import 'package:mobile/features/auth/presentation/providers/profile_providers.dart';
 import 'package:mobile/features/members/domain/entities/store_member.dart';
 import 'package:mobile/app/theme/app_theme.dart';
@@ -15,7 +13,7 @@ import 'package:mobile/features/auth/domain/entities/pin_failure.dart';
 import 'package:mobile/features/auth/domain/entities/user.dart';
 import 'package:mobile/features/auth/domain/entities/store.dart';
 import 'package:mobile/features/auth/presentation/pages/phone_login_page.dart';
-import 'package:mobile/features/auth/presentation/pages/pin_login_page.dart';
+import 'package:mobile/features/auth/presentation/pages/operator_unlock_page.dart';
 import 'package:mobile/features/auth/presentation/pages/pin_setup_page.dart';
 import 'package:mobile/features/auth/presentation/pages/register_page.dart';
 import 'package:mobile/features/auth/presentation/pages/store_setup_page.dart';
@@ -166,9 +164,9 @@ void main() {
         const PinSetupPage(),
         const AuthPinSetupRequired(canReturnToStoreSetup: true),
       ),
-      'saisie du PIN': (const PinLoginPage(), const AuthPinRequired()),
+      'saisie du PIN': (const OperatorUnlockPage(), const AuthPinRequired()),
       'activation': (
-        const MemberActivationPage(),
+        const OperatorUnlockPage(),
         const AuthActivationRequired(member: _cashier),
       ),
     };
@@ -405,7 +403,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        const PinLoginPage(),
+        const OperatorUnlockPage(),
         status: const AuthPinRequired(),
         pinFailures: [
           const WrongPin(remainingAttempts: 2),
@@ -422,8 +420,7 @@ void main() {
       expect(find.text('Dernière tentative'), findsOneWidget);
 
       await _tapDigits(tester, '1111');
-      expect(find.text('PIN temporairement bloqué'), findsOneWidget);
-      expect(find.textContaining('Réessayer dans 4:'), findsOneWidget);
+      expect(find.textContaining('Réessayez dans 4:'), findsOneWidget);
 
       // Pavé désactivé pendant le blocage : la saisie est ignorée.
       await _tapDigits(tester, '1');
@@ -443,7 +440,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        const PinLoginPage(),
+        const OperatorUnlockPage(),
         status: const AuthPinRequired(member: member),
         pinFailures: [
           const WrongPin(),
@@ -453,11 +450,10 @@ void main() {
       expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
 
       await _tapDigits(tester, '111111');
-      expect(find.text('Code incorrect'), findsOneWidget);
+      expect(find.text('PIN incorrect'), findsOneWidget);
 
       await _tapDigits(tester, '111111');
-      expect(find.text('Trop d’essais'), findsOneWidget);
-      expect(find.textContaining('Réessayer dans 0:'), findsOneWidget);
+      expect(find.textContaining('Réessayez dans 0:'), findsOneWidget);
     });
 
     for (final (failure, title) in [
@@ -467,7 +463,7 @@ void main() {
       testWidgets('PIN à 6 chiffres : $title', (tester) async {
         await _pump(
           tester,
-          const PinLoginPage(),
+          const OperatorUnlockPage(),
           status: const AuthPinRequired(member: member),
           pinFailures: [failure],
         );
@@ -483,7 +479,7 @@ void main() {
     ) async {
       final auth = await _pump(
         tester,
-        const PinLoginPage(),
+        const OperatorUnlockPage(),
         status: const AuthPinRequired(),
       );
 
@@ -508,40 +504,112 @@ void main() {
   });
 
   group('appareil partagé (employés)', () {
-    Override profiles({required bool several}) =>
-        hasSeveralProfilesProvider.overrideWithValue(several);
+    StoreMember storeMember(
+      String id,
+      String name,
+      MemberRole role, {
+      bool pinSet = true,
+    }) => StoreMember(
+      id: id,
+      displayName: name,
+      role: role,
+      isActive: true,
+      pinSet: pinSet,
+      credentialVersion: 1,
+    );
 
-    testWidgets('plusieurs profils : nom du membre et « Changer de profil »', (
+    final owner = storeMember('o1', 'Zoé', MemberRole.owner);
+    final koffi = storeMember('c1', 'Koffi', MemberRole.cashier);
+    final fatou = storeMember('c2', 'Fatou', MemberRole.cashier, pinSet: false);
+
+    /// Plusieurs profils : la rangée s'affiche avec [choices].
+    List<Override> profiles(List<ProfileChoice> choices) => [
+      hasSeveralProfilesProvider.overrideWithValue(choices.length >= 2),
+      profileChoicesProvider.overrideWith((ref) async => choices),
+    ];
+
+    ProfileChoice ready(StoreMember m) =>
+        (member: m, available: true, offlineTooLong: false);
+
+    final team = [ready(owner), ready(koffi), ready(fatou)];
+
+    testWidgets('profil et code sur un seul écran : rangée, accueil du '
+        'membre, consigne', (tester) async {
+      await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        overrides: profiles(team),
+      );
+      expect(find.text('Qui utilise la caisse ?'), findsOneWidget);
+      expect(find.textContaining('Koffi'), findsWidgets);
+      expect(
+        find.text('Saisissez votre code PIN à 6 chiffres'),
+        findsOneWidget,
+      );
+      expect(find.text('À activer'), findsOneWidget);
+    });
+
+    testWidgets('toucher un autre avatar : son code, sans changer d’écran', (
+      tester,
+    ) async {
+      final auth = await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        overrides: profiles(team),
+      );
+
+      await tester.tap(find.bySemanticsLabel('Zoé, Propriétaire'));
+      await tester.pumpAndSettle();
+      expect((auth.state.value! as AuthPinRequired).member?.id, 'o1');
+      expect(find.textContaining('Zoé'), findsWidgets);
+
+      // Employé sans PIN : code d'activation à 8 chiffres.
+      await tester.tap(find.bySemanticsLabel('Fatou, À activer'));
+      await tester.pumpAndSettle();
+      expect(auth.state.value, isA<AuthActivationRequired>());
+      expect(find.text('Bienvenue, Fatou'), findsOneWidget);
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 8'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('aucun profil choisi : invitation, clavier inactif', (
       tester,
     ) async {
       await _pump(
         tester,
-        const PinLoginPage(),
-        status: const AuthPinRequired(member: _cashier),
-        overrides: [profiles(several: true)],
+        const OperatorUnlockPage(),
+        status: const AuthProfileSelection(),
+        overrides: profiles(team),
       );
-      expect(find.text('Entrez votre PIN, Koffi'), findsOneWidget);
-      expect(find.text('Changer de profil'), findsOneWidget);
+      expect(find.text('Choisissez votre profil'), findsOneWidget);
+
+      await _tapDigits(tester, '1');
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
     });
 
-    testWidgets('boutique sans employé : écran inchangé', (tester) async {
+    testWidgets('boutique sans employé : ni rangée ni titre', (tester) async {
       await _pump(
         tester,
-        const PinLoginPage(),
+        const OperatorUnlockPage(),
         status: const AuthPinRequired(member: _cashier),
-        overrides: [profiles(several: false)],
+        overrides: [hasSeveralProfilesProvider.overrideWithValue(false)],
       );
-      expect(find.text('Entrez votre PIN'), findsOneWidget);
-      expect(find.text('Changer de profil'), findsNothing);
+      expect(find.text('Qui utilise la caisse ?'), findsNothing);
+      expect(
+        find.text('Saisissez votre code PIN à 6 chiffres'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('employé, « Code PIN oublié ? » : demander un code au '
         'propriétaire, pas de mot de passe', (tester) async {
       await _pump(
         tester,
-        const PinLoginPage(),
+        const OperatorUnlockPage(),
         status: const AuthPinRequired(member: _cashier),
-        overrides: [profiles(several: true)],
+        overrides: profiles(team),
       );
       await tester.tap(find.text('Code PIN oublié ?'));
       await tester.pumpAndSettle();
@@ -552,41 +620,123 @@ void main() {
       expect(find.text('Code PIN oublié'), findsNothing);
     });
 
-    testWidgets('choix du profil : membre jamais connecté ici, hors ligne, '
-        'grisé', (tester) async {
-      StoreMember member(String id, String name, MemberRole role) =>
-          StoreMember(
-            id: id,
-            displayName: name,
-            role: role,
-            isActive: true,
-            pinSet: true,
-            credentialVersion: 1,
-          );
+    testWidgets('employé bloqué : plus de clavier, « Changer de profil »', (
+      tester,
+    ) async {
+      final auth = await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        pinFailures: [const PinBlocked()],
+        overrides: profiles(team),
+      );
+      await _tapDigits(tester, '111111');
+
+      expect(find.text('Code bloqué'), findsOneWidget);
+      expect(find.bySemanticsLabel('5'), findsNothing);
+      await tester.tap(find.text('Changer de profil'));
+      await tester.pumpAndSettle();
+      expect(auth.state.value, isA<AuthProfileSelection>());
+    });
+
+    testWidgets('propriétaire bloqué : « Code PIN oublié ? » à la place du '
+        'clavier', (tester) async {
+      const ownerMember = Member(
+        id: 'o1',
+        displayName: 'Zoé',
+        role: 'owner',
+        credentialVersion: 1,
+        pinSet: true,
+      );
       await _pump(
         tester,
-        const ProfilePickerPage(),
-        status: const AuthProfileSelection(),
-        overrides: [
-          profileChoicesProvider.overrideWith(
-            (ref) async => [
-              (member: member('o1', 'Zoé', MemberRole.owner), available: true),
-              (
-                member: member('c1', 'Koffi', MemberRole.cashier),
-                available: false,
-              ),
-            ],
-          ),
-        ],
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: ownerMember),
+        pinFailures: [const PinBlocked()],
+        overrides: profiles(team),
       );
-      expect(find.text('Zoé'), findsOneWidget);
+      await _tapDigits(tester, '111111');
+
+      expect(find.text('Code bloqué'), findsOneWidget);
+      expect(find.bySemanticsLabel('5'), findsNothing);
+      expect(find.text('Code PIN oublié ?'), findsOneWidget);
+    });
+
+    testWidgets('hors ligne : membre jamais connecté ici grisé, raison '
+        'affichée quand on le choisit', (tester) async {
+      await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthProfileSelection(),
+        overrides: profiles([
+          ready(owner),
+          (member: koffi, available: false, offlineTooLong: false),
+        ]),
+      );
       expect(find.text('Propriétaire'), findsOneWidget);
+      expect(find.text('En ligne requis'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Koffi, En ligne requis'));
+      await tester.pumpAndSettle();
+      expect(find.text('Koffi doit se connecter une fois'), findsOneWidget);
       expect(
-        find.text('Connexion internet requise pour ce profil'),
+        find.text('Ce code n’a pas encore été vérifié sur ce téléphone.'),
         findsOneWidget,
       );
+      await _tapDigits(tester, '1');
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('hors ligne depuis plus de 7 jours : raison TD-9', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        overrides: profiles([
+          ready(owner),
+          (member: koffi, available: false, offlineTooLong: true),
+        ]),
+      );
+      expect(
+        find.text('Ce téléphone n’a pas été connecté depuis plus de 7 jours.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tablette : grille de profils et clavier côte à côte', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        size: const Size(1180, 820),
+        overrides: profiles(team),
+      );
+      final grid = tester.getCenter(find.text('À activer'));
+      final key = tester.getCenter(find.bySemanticsLabel('5'));
+      expect(grid.dx, lessThan(key.dx));
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final size in [const Size(320, 568), const Size(360, 640)]) {
+      testWidgets('petit écran ${size.width.toInt()}×${size.height.toInt()}, '
+          'texte à 200 % : rien ne déborde', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pump(
+          tester,
+          const OperatorUnlockPage(),
+          status: const AuthPinRequired(member: _cashier),
+          size: size,
+          overrides: profiles(team),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }
 

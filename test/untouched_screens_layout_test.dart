@@ -7,7 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/features/auth/domain/entities/store.dart';
 import 'package:mobile/features/auth/presentation/pages/phone_login_page.dart';
-import 'package:mobile/features/auth/presentation/pages/pin_login_page.dart';
+import 'package:mobile/features/auth/presentation/pages/operator_unlock_page.dart';
 import 'package:mobile/features/auth/presentation/pages/pin_setup_page.dart';
 import 'package:mobile/features/auth/presentation/pages/register_page.dart';
 import 'package:mobile/features/auth/presentation/pages/store_setup_page.dart';
@@ -37,7 +37,7 @@ void main() {
     ('connexion', const PhoneLoginPage()),
     ('inscription', const RegisterPage()),
     ('création du PIN', const PinSetupPage()),
-    ('saisie du PIN', const PinLoginPage()),
+    ('saisie du PIN', const OperatorUnlockPage()),
     ('configuration boutique', const StoreSetupPage()),
     ('tutoriel', const TutorialPage()),
     ('nouveau produit', const ProductFormPage(initialBarcode: '5449000000996')),

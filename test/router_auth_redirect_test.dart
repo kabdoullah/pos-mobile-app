@@ -48,7 +48,8 @@ void main() {
       const AuthStoreSetupRequired(): Routes.storeSetup,
       const AuthPinSetupRequired(): Routes.pinSetup,
       const AuthPinRequired(): Routes.pinLogin,
-      const AuthProfileSelection(): Routes.profiles,
+      // Profil et code sur un seul écran : même page pour les trois états.
+      const AuthProfileSelection(): Routes.pinLogin,
       const AuthActivationRequired(
         member: Member(
           id: 'c1',
@@ -57,7 +58,7 @@ void main() {
           credentialVersion: 1,
           pinSet: false,
         ),
-      ): Routes.activation,
+      ): Routes.pinLogin,
     };
     for (final MapEntry(key: status, value: route) in cases.entries) {
       for (final from in [Routes.splash, Routes.register, Routes.home]) {

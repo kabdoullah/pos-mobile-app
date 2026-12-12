@@ -1290,6 +1290,34 @@ void main() {
       expect((status! as AuthActivationRequired).member.id, 'c1');
     });
 
+    test('profil et code sur un seul écran : un autre profil se choisit '
+        'pendant la saisie du PIN, sans repasser par le choix', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier);
+      expect(_status(app), isA<AuthPinRequired>());
+
+      auth.selectProfile(cashier(pinSet: true));
+      expect((_status(app)! as AuthPinRequired).member?.id, 'c1');
+
+      auth.selectProfile(cashier(pinSet: false));
+      expect(_status(app), isA<AuthActivationRequired>());
+
+      auth.selectProfile(cashier(pinSet: true));
+      expect(_status(app), isA<AuthPinRequired>());
+    });
+
+    test('session ouverte : choisir un profil ne change rien', () async {
+      final (app, _) = await lockedOwner();
+      final auth = app.read(authProvider.notifier)
+        ..selectProfile(cashier(pinSet: false));
+      await auth.activate('12345678', '482916');
+      expect(_status(app), isA<AuthAuthenticated>());
+
+      auth.selectProfile(cashier(pinSet: true));
+
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
     test('employé avec PIN choisi → son PIN demandé', () async {
       final (app, _) = await lockedOwner();
       app.read(authProvider.notifier)

@@ -7,10 +7,8 @@ import 'page_transitions.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/pin_setup_page.dart';
-import '../../features/auth/presentation/pages/member_activation_page.dart';
-import '../../features/auth/presentation/pages/pin_login_page.dart';
+import '../../features/auth/presentation/pages/operator_unlock_page.dart';
 import '../../features/members/presentation/pages/members_page.dart';
-import '../../features/auth/presentation/pages/profile_picker_page.dart';
 import '../../features/auth/presentation/pages/phone_login_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/store_setup_page.dart';
@@ -70,14 +68,9 @@ abstract class Routes {
   /// Création du PIN après la première connexion.
   static const String pinSetup = '/pin-setup';
 
-  /// Connexion quotidienne par PIN.
+  /// Connexion d'un opérateur : choix du profil (appareil partagé), PIN ou
+  /// activation d'un employé, sur un seul écran.
   static const String pinLogin = '/pin-login';
-
-  /// Choix du profil (appareil partagé).
-  static const String profiles = '/profiles';
-
-  /// Activation d'un employé (code puis PIN).
-  static const String activation = '/activation';
 
   /// Connexion par téléphone pour la récupération de compte / un nouvel
   /// appareil.
@@ -208,8 +201,6 @@ const _authRoutes = {
   Routes.emailLogin,
   Routes.pinSetup,
   Routes.pinLogin,
-  Routes.profiles,
-  Routes.activation,
   Routes.storeSetup,
   Routes.storeSuspended,
 };
@@ -230,11 +221,7 @@ String? authRedirect(AsyncValue<AuthStatus> auth, String? location) {
     // l'affiche.
     error: (_, _) {
       if (_publicRoutes.contains(location)) return null;
-      if (const {
-        Routes.pinLogin,
-        Routes.pinSetup,
-        Routes.activation,
-      }.contains(location)) {
+      if (const {Routes.pinLogin, Routes.pinSetup}.contains(location)) {
         return null;
       }
       return Routes.emailLogin;
@@ -245,8 +232,10 @@ String? authRedirect(AsyncValue<AuthStatus> auth, String? location) {
       AuthStoreSetupRequired() => Routes.storeSetup,
       AuthPinSetupRequired() => Routes.pinSetup,
       AuthPinRequired() => Routes.pinLogin,
-      AuthProfileSelection() => Routes.profiles,
-      AuthActivationRequired() => Routes.activation,
+      // Profil et code sur un seul écran (OperatorUnlockPage) : changer de
+      // profil ne change pas de route.
+      AuthProfileSelection() => Routes.pinLogin,
+      AuthActivationRequired() => Routes.pinLogin,
       // Ancien PIN à 4 chiffres, en ligne : choix du PIN à 6 chiffres
       // proposé (« Plus tard » possible), sur l'écran de création du PIN.
       AuthAuthenticated(pinMigrationDue: true) => Routes.pinSetup,
@@ -352,17 +341,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.pinLogin,
         pageBuilder: (context, state) =>
-            PageTransitions.fade(context, state, const PinLoginPage()),
-      ),
-      GoRoute(
-        path: Routes.profiles,
-        pageBuilder: (context, state) =>
-            PageTransitions.fade(context, state, const ProfilePickerPage()),
-      ),
-      GoRoute(
-        path: Routes.activation,
-        pageBuilder: (context, state) =>
-            PageTransitions.fade(context, state, const MemberActivationPage()),
+            PageTransitions.fade(context, state, const OperatorUnlockPage()),
       ),
       GoRoute(
         path: Routes.storeSetup,
