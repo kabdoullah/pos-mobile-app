@@ -627,9 +627,14 @@ class Auth extends _$Auth {
       } on PinFailure catch (e) {
         _logger.w('[Auth.verifyPin] Rejected: $e');
         rethrow;
-      } catch (e) {
+      } catch (e, stack) {
         final msg = errorToFrench(e);
-        _logger.e('[Auth.verifyPin] Failed: $msg');
+        // Le type seul (jamais le PIN) : « Une erreur est survenue » ne dit
+        // rien de la cause.
+        _logger.e(
+          '[Auth.verifyPin] Failed: $msg (${e.runtimeType})',
+          stackTrace: stack,
+        );
         throw msg;
       }
     });

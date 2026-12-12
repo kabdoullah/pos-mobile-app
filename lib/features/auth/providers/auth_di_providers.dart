@@ -36,6 +36,11 @@ StoresRemoteDataSource storesRemoteDataSource(Ref ref) {
 /// Fournit l'implémentation du repository d'auth.
 @riverpod
 AuthRepository authRepository(Ref ref) {
+  // Lus ici, pas dans les closures : ce provider est libéré dès sa lecture
+  // par `Auth` (ref.read), et un `ref` libéré lève UnmountedRefException.
+  // Hors ligne, le déverrouillage d'un employé échouait ainsi à chaque PIN.
+  final offlineGuard = ref.read(offlineDurationGuardProvider);
+  final activityLog = ref.read(activityLogProvider);
   return AuthRepositoryImpl(
     dataSource: ref.read(authRemoteDataSourceProvider),
     tokenStorage: ref.read(secureTokenStorageProvider),
@@ -44,10 +49,8 @@ AuthRepository authRepository(Ref ref) {
     deviceDescriptor: loadDeviceDescriptor,
     verifiers: MemberPinVerifierStorage(),
     monotonicClock: ref.read(monotonicClockProvider),
-    isOfflineTooLong: () =>
-        ref.read(offlineDurationGuardProvider).isBeyondLimit(),
-    onPinLocked: (memberId) =>
-        ref.read(activityLogProvider).pinLocked(memberId),
+    isOfflineTooLong: offlineGuard.isBeyondLimit,
+    onPinLocked: activityLog.pinLocked,
   );
 }
 
