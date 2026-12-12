@@ -16,6 +16,15 @@ import '../domain/entities/store_member.dart';
   _ => ('Actif', StatusTone.success),
 };
 
+/// Rôle affiché devant le statut, null s'il répète le nom (le
+/// propriétaire s'appelle souvent « Propriétaire »).
+String? memberRoleLabel(StoreMember member) {
+  final role = member.role.label;
+  return role.trim().toLowerCase() == member.displayName.trim().toLowerCase()
+      ? null
+      : role;
+}
+
 /// Ce que permet le rôle [role], en une phrase.
 String roleDescription(MemberRole role) => switch (role) {
   MemberRole.owner => 'Tous les droits sur la boutique et le compte.',

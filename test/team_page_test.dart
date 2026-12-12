@@ -77,6 +77,19 @@ void main() {
     expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
   });
 
+  testWidgets('rôle masqué quand il répète le nom', (tester) async {
+    final harness = TeamHarness(
+      members: [
+        teamMember('o1', 'Propriétaire', role: MemberRole.owner),
+        teamMember('c1', 'Koffi'),
+      ],
+    );
+    await harness.pump(tester, const TeamPage());
+
+    expect(find.text('Propriétaire · '), findsNothing);
+    expect(find.text('Caissier · '), findsOneWidget);
+  });
+
   testWidgets('bandeau des opérations à vérifier et raccourcis', (
     tester,
   ) async {

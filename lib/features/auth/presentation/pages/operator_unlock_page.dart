@@ -340,6 +340,9 @@ class _WideLayout extends StatelessWidget {
     final colors = AppColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selected = this.selected;
+    // Téléphone en paysage : panneau plus large (clavier à droite des
+    // points), marges réduites, pas de grand avatar.
+    final landscape = isLandscapePin(context, wide: true);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Comme `AuthScaffold` : barre d'état transparente, icônes au thème.
       value: SystemUiOverlayStyle(
@@ -355,7 +358,9 @@ class _WideLayout extends StatelessWidget {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  padding: EdgeInsets.all(
+                    landscape ? AppSpacing.lg : AppSpacing.xl,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -374,17 +379,22 @@ class _WideLayout extends StatelessWidget {
                   border: Border(left: BorderSide(color: colors.border)),
                 ),
                 child: SizedBox(
-                  width: 440,
+                  width: landscape ? 520 : 440,
                   child: FillOrScroll(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xxl,
-                        vertical: AppSpacing.xl,
-                      ),
+                      padding: landscape
+                          ? const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.md,
+                            )
+                          : const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xxl,
+                              vertical: AppSpacing.xl,
+                            ),
                       child: Column(
                         children: [
                           const Spacer(),
-                          if (selected != null) ...[
+                          if (selected != null && !landscape) ...[
                             ExcludeSemantics(
                               child: ProfileAvatar(
                                 name: selected.member.displayName,
