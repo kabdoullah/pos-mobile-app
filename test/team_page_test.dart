@@ -74,8 +74,9 @@ void main() {
     );
     expect(find.text('84\u00A0500'), findsOneWidget);
     expect(find.text('50\u00A0000'), findsNothing);
-    // Raccourcis Activité et Appareils, plus la ligne de Koffi.
-    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
+    // Seule la ligne de Koffi : les cartes de raccourcis n'ont pas de
+    // chevron, le propriétaire non plus.
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
   });
 
   testWidgets('rôle masqué quand il répète le nom', (tester) async {
@@ -157,6 +158,11 @@ void main() {
       find.ancestor(of: add, matching: find.byType(ListView)),
       findsNothing,
     );
+    // Raccourcis en deux cartes côte à côte, de même hauteur.
+    final activity = tester.getRect(find.text('Activité'));
+    final devices = tester.getRect(find.text('Appareils'));
+    expect(activity.top, devices.top);
+    expect(activity.left, lessThan(devices.left));
     // Visible sans défiler, en bas de l'écran.
     expect(tester.getRect(add).bottom, lessThanOrEqualTo(844));
     expect(tester.getCenter(add).dy, greaterThan(844 * 0.8));

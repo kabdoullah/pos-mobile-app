@@ -8,7 +8,6 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/index.dart';
 import '../../../activity/presentation/providers/activity_providers.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
@@ -103,38 +102,113 @@ class TeamShortcuts extends ConsumerWidget {
     final deviceCount = devices
         ? ref.watch(devicesProvider).value?.where((d) => d.isActive).length
         : null;
+    final cards = [
+      if (activity)
+        _ShortcutCard(
+          icon: Icons.monitor_heart_outlined,
+          title: 'Activité',
+          subtitle: 'Qui a fait quoi',
+          onTap: () async {
+            if (await requireFeature(
+                  context,
+                  ref,
+                  PlanFeature.employeeActivity,
+                ) &&
+                context.mounted) {
+              unawaited(context.push(Routes.activity));
+            }
+          },
+        ),
+      if (devices)
+        _ShortcutCard(
+          icon: Icons.smartphone_outlined,
+          title: 'Appareils',
+          subtitle: switch (deviceCount) {
+            null || 0 => 'Téléphones connectés à la boutique',
+            1 => '1 téléphone',
+            final n => '$n téléphones',
+          },
+          onTap: () => context.push(Routes.devices),
+        ),
+    ];
+    // Deux cartes côte à côte, de même hauteur ; une seule prend la largeur.
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: FlatList(
-        children: [
-          if (activity)
-            ShortcutRow(
-              icon: Icons.timeline_outlined,
-              title: 'Activité',
-              subtitle: 'Qui a fait quoi',
-              onTap: () async {
-                if (await requireFeature(
-                      context,
-                      ref,
-                      PlanFeature.employeeActivity,
-                    ) &&
-                    context.mounted) {
-                  unawaited(context.push(Routes.activity));
-                }
-              },
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        0,
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, card) in cards.indexed) ...[
+              if (i > 0) const SizedBox(width: 12),
+              Expanded(child: card),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte de raccourci de « Équipe » : icône cacao en haut, titre et
+/// précision dessous, toute la carte se touche.
+class _ShortcutCard extends StatelessWidget {
+  const _ShortcutCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: colors.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSurface),
+            side: BorderSide(color: colors.border),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(child: Icon(icon, color: colors.actionText)),
+                  const SizedBox(height: 12),
+                  Text(
+                    title,
+                    style: AppTypography.bodyStrong.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTypography.metaRegular.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          if (devices)
-            ShortcutRow(
-              icon: Icons.smartphone_outlined,
-              title: 'Appareils',
-              subtitle: switch (deviceCount) {
-                null || 0 => 'Téléphones connectés à la boutique',
-                1 => '1 téléphone',
-                final n => '$n téléphones',
-              },
-              onTap: () => context.push(Routes.devices),
-            ),
-        ],
+          ),
+        ),
       ),
     );
   }
