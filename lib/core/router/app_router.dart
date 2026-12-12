@@ -8,7 +8,8 @@ import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/pin_setup_page.dart';
 import '../../features/auth/presentation/pages/operator_unlock_page.dart';
-import '../../features/members/presentation/pages/members_page.dart';
+import '../../features/members/presentation/pages/member_detail_page.dart';
+import '../../features/members/presentation/pages/team_page.dart';
 import '../../features/auth/presentation/pages/phone_login_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/store_setup_page.dart';
@@ -158,8 +159,12 @@ abstract class Routes {
   /// Appareils enregistrés de la boutique (propriétaire).
   static const String devices = '/settings/devices';
 
-  /// Employés de la boutique (propriétaire).
-  static const String employees = '/settings/employees';
+  /// « Équipe » (propriétaire) : employés, opérations à vérifier,
+  /// raccourcis vers l'activité et les appareils.
+  static const String team = '/settings/team';
+
+  /// Fiche d'un employé ; `?id=<member_id>`.
+  static const String teamMember = '/settings/team/member';
 
   /// Opérations refusées définitivement par le serveur (propriétaire).
   static const String rejectedOperations = '/settings/rejected';
@@ -270,7 +275,8 @@ const _routePermissions = <String, AppPermission>{
   Routes.subscription: AppPermission.subscriptionManage,
   Routes.subscriptionPayment: AppPermission.subscriptionManage,
   Routes.devices: AppPermission.devicesRevoke,
-  Routes.employees: AppPermission.membersManage,
+  Routes.team: AppPermission.membersManage,
+  Routes.teamMember: AppPermission.membersManage,
   // Propriétaire : les refus portent sur les membres et leurs rôles.
   Routes.rejectedOperations: AppPermission.membersManage,
   Routes.operationsToReview: AppPermission.activityView,
@@ -488,9 +494,11 @@ GoRouter appRouter(Ref ref) {
         path: Routes.devices,
         builder: (context, state) => const DevicesPage(),
       ),
+      GoRoute(path: Routes.team, builder: (context, state) => const TeamPage()),
       GoRoute(
-        path: Routes.employees,
-        builder: (context, state) => const MembersPage(),
+        path: Routes.teamMember,
+        builder: (context, state) =>
+            MemberDetailPage(memberId: state.uri.queryParameters['id'] ?? ''),
       ),
       GoRoute(
         path: Routes.subscription,

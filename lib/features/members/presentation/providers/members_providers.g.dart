@@ -54,6 +54,193 @@ final class StoreMembersProvider
 
 String _$storeMembersHash() => r'a3cf59a7ac2a23df974cdc2d4499f427aadebf28';
 
+/// Ventes du jour de [memberId] **enregistrées sur ce téléphone** (R1) :
+/// le serveur seul connaît celles des autres appareils. Réémet à chaque
+/// vente, se réabonne à minuit.
+
+@ProviderFor(memberTodayStats)
+final memberTodayStatsProvider = MemberTodayStatsFamily._();
+
+/// Ventes du jour de [memberId] **enregistrées sur ce téléphone** (R1) :
+/// le serveur seul connaît celles des autres appareils. Réémet à chaque
+/// vente, se réabonne à minuit.
+
+final class MemberTodayStatsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<DailyStats>,
+          DailyStats,
+          Stream<DailyStats>
+        >
+    with $FutureModifier<DailyStats>, $StreamProvider<DailyStats> {
+  /// Ventes du jour de [memberId] **enregistrées sur ce téléphone** (R1) :
+  /// le serveur seul connaît celles des autres appareils. Réémet à chaque
+  /// vente, se réabonne à minuit.
+  MemberTodayStatsProvider._({
+    required MemberTodayStatsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'memberTodayStatsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberTodayStatsHash();
+
+  @override
+  String toString() {
+    return r'memberTodayStatsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<DailyStats> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<DailyStats> create(Ref ref) {
+    final argument = this.argument as String;
+    return memberTodayStats(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MemberTodayStatsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$memberTodayStatsHash() => r'25fda922f10f938ff941591803f720d820bc14aa';
+
+/// Ventes du jour de [memberId] **enregistrées sur ce téléphone** (R1) :
+/// le serveur seul connaît celles des autres appareils. Réémet à chaque
+/// vente, se réabonne à minuit.
+
+final class MemberTodayStatsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<DailyStats>, String> {
+  MemberTodayStatsFamily._()
+    : super(
+        retry: null,
+        name: r'memberTodayStatsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Ventes du jour de [memberId] **enregistrées sur ce téléphone** (R1) :
+  /// le serveur seul connaît celles des autres appareils. Réémet à chaque
+  /// vente, se réabonne à minuit.
+
+  MemberTodayStatsProvider call(String memberId) =>
+      MemberTodayStatsProvider._(argument: memberId, from: this);
+
+  @override
+  String toString() => r'memberTodayStatsProvider';
+}
+
+/// Dernière vente de [memberId] sur tous les appareils, lue dans
+/// l'activité du serveur (R2 : une ligne, en ligne, formule Business) ;
+/// null s'il n'en a pas fait depuis [lastSaleLookback].
+
+@ProviderFor(memberLastSale)
+final memberLastSaleProvider = MemberLastSaleFamily._();
+
+/// Dernière vente de [memberId] sur tous les appareils, lue dans
+/// l'activité du serveur (R2 : une ligne, en ligne, formule Business) ;
+/// null s'il n'en a pas fait depuis [lastSaleLookback].
+
+final class MemberLastSaleProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ActivityItem?>,
+          ActivityItem?,
+          FutureOr<ActivityItem?>
+        >
+    with $FutureModifier<ActivityItem?>, $FutureProvider<ActivityItem?> {
+  /// Dernière vente de [memberId] sur tous les appareils, lue dans
+  /// l'activité du serveur (R2 : une ligne, en ligne, formule Business) ;
+  /// null s'il n'en a pas fait depuis [lastSaleLookback].
+  MemberLastSaleProvider._({
+    required MemberLastSaleFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'memberLastSaleProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$memberLastSaleHash();
+
+  @override
+  String toString() {
+    return r'memberLastSaleProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<ActivityItem?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ActivityItem?> create(Ref ref) {
+    final argument = this.argument as String;
+    return memberLastSale(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MemberLastSaleProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$memberLastSaleHash() => r'8142154319e469e42a95a10d6d76b0ed2cd293d7';
+
+/// Dernière vente de [memberId] sur tous les appareils, lue dans
+/// l'activité du serveur (R2 : une ligne, en ligne, formule Business) ;
+/// null s'il n'en a pas fait depuis [lastSaleLookback].
+
+final class MemberLastSaleFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ActivityItem?>, String> {
+  MemberLastSaleFamily._()
+    : super(
+        retry: null,
+        name: r'memberLastSaleProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Dernière vente de [memberId] sur tous les appareils, lue dans
+  /// l'activité du serveur (R2 : une ligne, en ligne, formule Business) ;
+  /// null s'il n'en a pas fait depuis [lastSaleLookback].
+
+  MemberLastSaleProvider call(String memberId) =>
+      MemberLastSaleProvider._(argument: memberId, from: this);
+
+  @override
+  String toString() => r'memberLastSaleProvider';
+}
+
 /// Écritures de l'écran « Employés ». `keepAlive` : la feuille qui
 /// déclenche l'appel peut disparaître pendant la requête.
 ///

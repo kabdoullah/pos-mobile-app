@@ -199,7 +199,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               // Boutique avec employés (formule) : les opérations classées
               // « à vérifier » viennent d'un employé dont les droits ont
               // changé pendant qu'il travaillait hors ligne.
-              if (can(AppPermission.activityView) &&
+              // Le propriétaire les trouve dans « Équipe » ; un gérant avec
+              // `activity.view` garde ces entrées.
+              if (!can(AppPermission.membersManage) &&
+                  can(AppPermission.activityView) &&
                   ref.watch(entitlementsProvider).can(PlanFeature.employees))
                 SettingsTile(
                   title: 'Opérations à vérifier',
@@ -211,7 +214,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               // Activité par employé : formule Business, sinon la feuille
               // de formule s'ouvre.
-              if (can(AppPermission.activityView))
+              if (!can(AppPermission.membersManage) &&
+                  can(AppPermission.activityView))
                 SettingsTile(
                   title: 'Activité',
                   subtitle: const Text(
@@ -295,12 +299,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 const AccountEmailTile(),
               if (can(AppPermission.membersManage))
                 SettingsTile(
-                  title: 'Employés',
-                  subtitle: const Text('Codes PIN, rôles, activation'),
+                  title: 'Équipe',
+                  subtitle: const Text('Employés, activité, appareils'),
                   showChevron: true,
-                  onTap: () => context.push(Routes.employees),
+                  onTap: () => context.push(Routes.team),
                 ),
-              if (can(AppPermission.devicesRevoke))
+              if (!can(AppPermission.membersManage) &&
+                  can(AppPermission.devicesRevoke))
                 SettingsTile(
                   title: 'Appareils',
                   subtitle: const Text('Téléphones connectés à la boutique'),
