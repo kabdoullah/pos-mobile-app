@@ -1025,88 +1025,28 @@ void main() {
     });
   });
 
-  group('horloge de l\'appareil en avance', () {
-    test(
-      'open: VALIDATION_ERROR on opened_at is retried, not rejected',
-      () async {
-        final session = await repository.openSession(openingAmount: d('1000'));
-        when(
-          () => cashRemote.openSession(any()),
-        ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'opened_at'));
+  // Phase 10 du backend : une heure de téléphone en avance est acceptée
+  // (enregistrée à l'heure du serveur). Un VALIDATION_ERROR sur un
+  // horodatage (heure sans fuseau…) est donc un refus définitif.
+  group('VALIDATION_ERROR sur un horodatage', () {
+    test('open: opened_at refusé définitivement', () async {
+      final session = await repository.openSession(openingAmount: d('1000'));
+      when(
+        () => cashRemote.openSession(any()),
+      ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'opened_at'));
 
-        await push.pushPendingOperations();
+      await push.pushPendingOperations();
 
-        final entry = await entryOf('cash_session_open', session.id);
-        expect(entry.status, 'pending');
-        expect(entry.retryCount, 1);
-        final local = await sessionOf(session.id);
-        expect(local.syncStatus, CashSyncStatus.pending);
-        expect(local.rejectionCode, isNull);
+      expect(
+        (await entryOf('cash_session_open', session.id)).status,
+        'rejected',
+      );
+      final local = await sessionOf(session.id);
+      expect(local.syncStatus, CashSyncStatus.rejected);
+      expect(local.rejectionCode, 'VALIDATION_ERROR');
+    });
 
-        when(() => cashRemote.openSession(any())).thenAnswer(
-          (_) async =>
-              sessionDto(id: session.id, status: 'open', closedAt: null),
-        );
-        await push.pushPendingOperations();
-
-        final bodies = verify(
-          () => cashRemote.openSession(captureAny()),
-        ).captured.cast<CashSessionOpenRequestDto>();
-        expect(bodies, hasLength(2));
-        expect(bodies[1].openedAt, bodies[0].openedAt);
-        expect((await sessionOf(session.id)).syncStatus, CashSyncStatus.synced);
-      },
-    );
-
-    test(
-      'movement: VALIDATION_ERROR on created_at is retried, not rejected',
-      () async {
-        final session = await openSynced();
-        final movement = await repository.recordMovement(
-          sessionId: session.id,
-          type: CashMovementType.cashIn,
-          reason: CashMovementReason.topUp,
-          amount: d('500'),
-        );
-        when(
-          () => cashRemote.createMovement(any(), any()),
-        ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'created_at'));
-
-        await push.pushPendingOperations();
-
-        final entry = await entryOf('cash_movement', movement.id);
-        expect(entry.status, 'pending');
-        expect(entry.retryCount, 1);
-        final local = await movementOf(session.id);
-        expect(local.syncStatus, CashSyncStatus.pending);
-        expect(local.rejectionCode, isNull);
-      },
-    );
-
-    test(
-      'close: VALIDATION_ERROR on closed_at is retried, not rejected',
-      () async {
-        final session = await openSynced();
-        await repository.closeSession(
-          sessionId: session.id,
-          countedAmount: d('25000'),
-        );
-        when(
-          () => cashRemote.closeSession(any(), any()),
-        ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'closed_at'));
-
-        await push.pushPendingOperations();
-
-        final entry = await entryOf('cash_session_close', session.id);
-        expect(entry.status, 'pending');
-        expect(entry.retryCount, 1);
-        final local = await sessionOf(session.id);
-        expect(local.syncStatus, CashSyncStatus.pending);
-        expect(local.rejectionCode, isNull);
-      },
-    );
-
-    test('VALIDATION_ERROR on another field is still rejected', () async {
+    test('movement: created_at refusé définitivement', () async {
       final session = await openSynced();
       final movement = await repository.recordMovement(
         sessionId: session.id,
@@ -1116,11 +1056,51 @@ void main() {
       );
       when(
         () => cashRemote.createMovement(any(), any()),
-      ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'amount'));
+      ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'created_at'));
 
       await push.pushPendingOperations();
 
       expect((await entryOf('cash_movement', movement.id)).status, 'rejected');
+      final local = await movementOf(session.id);
+      expect(local.syncStatus, CashSyncStatus.rejected);
+      expect(local.rejectionCode, 'VALIDATION_ERROR');
+    });
+
+    test('close: closed_at refusé définitivement', () async {
+      final session = await openSynced();
+      await repository.closeSession(
+        sessionId: session.id,
+        countedAmount: d('25000'),
+      );
+      when(
+        () => cashRemote.closeSession(any(), any()),
+      ).thenThrow(apiError(422, 'VALIDATION_ERROR', field: 'closed_at'));
+
+      await push.pushPendingOperations();
+
+      expect(
+        (await entryOf('cash_session_close', session.id)).status,
+        'rejected',
+      );
+      final local = await sessionOf(session.id);
+      expect(local.syncStatus, CashSyncStatus.rejected);
+      expect(local.rejectionCode, 'VALIDATION_ERROR');
+    });
+
+    test('réseau coupé : toujours réessayé', () async {
+      final session = await repository.openSession(openingAmount: d('1000'));
+      when(() => cashRemote.openSession(any())).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(path: '/cash-sessions'),
+          type: DioExceptionType.connectionError,
+        ),
+      );
+
+      await push.pushPendingOperations();
+
+      final entry = await entryOf('cash_session_open', session.id);
+      expect(entry.status, 'pending');
+      expect(entry.retryCount, 1);
     });
   });
 

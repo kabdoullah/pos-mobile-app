@@ -619,11 +619,11 @@ class PushService {
     return (closedAt: closedAt, openedAt: session.openedAt);
   }
 
-  /// Le serveur répond la même erreur (VALIDATION_ERROR sur `closed_at`) à
-  /// une horloge en avance, réessayable, et à une clôture antérieure à
-  /// l'ouverture, jamais valide. Vrai si `closed_at` en file précède
-  /// l'`opened_at` enregistré par le serveur. Lecture impossible : faux, la
-  /// clôture reste réessayée.
+  /// Distingue, parmi les VALIDATION_ERROR sur `closed_at` (toujours
+  /// définitives), la clôture antérieure à l'ouverture, refusée avec son
+  /// propre motif. Vrai si `closed_at` en file précède l'`opened_at`
+  /// enregistré par le serveur. Lecture impossible : faux, la clôture est
+  /// refusée avec le motif générique.
   Future<bool> _closedBeforeServerOpen(SyncQueueData entry) async {
     try {
       final times = await _closeTimes(entry);
@@ -798,33 +798,24 @@ class PushService {
     return parsed is ApiException ? parsed : null;
   }
 
-  /// Horodatages client refusés par le serveur s'ils dépassent `now + 5 min`
-  /// (api.md) : une horloge d'appareil en avance, pas un payload invalide.
-  static const _clientTimestampFields = {
-    'opened_at',
-    'created_at',
-    'closed_at',
-  };
-
   /// Traite l'échec d'une requête de caisse. Retourne le code du refus
   /// définitif (4xx), ou null après avoir laissé [entries] en attente :
   /// boutique suspendue (sans essai compté), réseau, 5xx, 404 (session pas
-  /// encore connue du serveur), 401, 408, 429 et VALIDATION_ERROR sur un
-  /// horodatage client (essai compté). L'horodatage en file ne change pas :
-  /// un essai suivant passe une fois l'heure réelle rattrapée.
+  /// encore connue du serveur), 401, 408 et 429 (essai compté).
+  ///
+  /// Une heure de téléphone en avance n'est plus refusée (phase 10 du
+  /// backend : l'opération est enregistrée à l'heure du serveur) ; un
+  /// VALIDATION_ERROR sur un horodatage (heure sans fuseau, clôture avant
+  /// l'ouverture) est donc définitif comme les autres.
   Future<String?> _definitiveCashError(
     Object error,
     List<SyncQueueData> entries,
   ) async {
     if (await _keepIfSuspended(error, entries)) return null;
     final api = _cashApiError(error);
-    final clockAhead =
-        api?.code == 'VALIDATION_ERROR' &&
-        _clientTimestampFields.contains(api?.field);
     if (api != null &&
         api.statusCode >= 400 &&
         api.statusCode < 500 &&
-        !clockAhead &&
         !const {401, 404, 408, 429}.contains(api.statusCode)) {
       return api.code;
     }

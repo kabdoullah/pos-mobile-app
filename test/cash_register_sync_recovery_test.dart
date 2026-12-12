@@ -755,8 +755,10 @@ void main() {
       expect(local.rejectionCode, cashClosedBeforeOpenedCode);
     });
 
-    test('4. horloge en avance (closed_at après l\'ouverture serveur) : '
-        'réessayée', () async {
+    // Phase 10 : une horloge en avance n'est plus refusée ; un 422 sur
+    // closed_at qui n'est pas une clôture avant l'ouverture est définitif.
+    test('4. closed_at refusé, postérieur à l\'ouverture serveur : '
+        'refus générique', () async {
       final session = await openAccepted();
       await closeAt(session.id, _openedAt.add(const Duration(hours: 2)));
       when(
@@ -770,12 +772,15 @@ void main() {
 
       await push.pushPendingOperations();
 
-      expectRetried(await entryOf('cash_session_close', session.id));
-      expect((await sessionOf(session.id)).rejectionCode, isNull);
+      expect(
+        (await entryOf('cash_session_close', session.id)).status,
+        'rejected',
+      );
+      expect((await sessionOf(session.id)).rejectionCode, 'VALIDATION_ERROR');
     });
 
     test(
-      'horloge en avance, session illisible sur le serveur : réessayée',
+      'closed_at refusé, session illisible sur le serveur : refus générique',
       () async {
         final session = await openAccepted();
         await closeAt(session.id, _openedAt.add(const Duration(hours: 2)));
@@ -786,7 +791,11 @@ void main() {
 
         await push.pushPendingOperations();
 
-        expectRetried(await entryOf('cash_session_close', session.id));
+        expect(
+          (await entryOf('cash_session_close', session.id)).status,
+          'rejected',
+        );
+        expect((await sessionOf(session.id)).rejectionCode, 'VALIDATION_ERROR');
       },
     );
 
