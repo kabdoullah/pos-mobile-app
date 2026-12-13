@@ -1,0 +1,31 @@
+{
+  "name": "ma-caisse-motion-design",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Vidéos publicitaires Ma Caisse (Remotion)",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "sfx": "node scripts/generate-sfx.mjs",
+    "music": "node scripts/generate-music.mjs",
+    "render:vertical": "remotion render MaCaisseVertical out/ma-caisse-publicite-verticale.mp4 --codec h264 --crf 18",
+    "render:horizontal": "remotion render MaCaisseHorizontal out/ma-caisse-publicite-horizontale.mp4 --codec h264 --crf 18",
+    "render:thumbnails": "remotion still MiniatureVerticale out/miniature-verticale.png && remotion still MiniatureHorizontale out/miniature-horizontale.png",
+    "render:all": "npm run render:vertical && npm run render:horizontal && npm run render:thumbnails && npm run master",
+    "master": "node scripts/master-audio.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/fonts": "^4.0.549",
+    "@remotion/media": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}
