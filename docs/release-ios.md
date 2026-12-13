@@ -24,7 +24,7 @@ Première soumission : version 1.7.0 (build 14), le 15 novembre 2026.
 
 - Xcode avec, dans **Réglages → Comptes**, un Apple ID membre de l'équipe `3NRR8L4663` (rôle Admin ou App Manager). Sans lui : `No Account for Team "3NRR8L4663"`.
 - Signature automatique (`CODE_SIGN_STYLE = Automatic`) : Xcode crée seul le certificat de distribution et le profil.
-- `ios/ExportOptions.plist` : `method = app-store-connect`, `teamID = 3NRR8L4663`.
+- `ios/ExportOptions.plist` : `method = app-store-connect`, `teamID = 3NRR8L4663`, `destination = export` (l'IPA est écrit sur le Mac ; avec `upload`, la commande de build l'enverrait directement à App Store Connect).
 
 ## Publier une nouvelle version
 
