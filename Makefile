@@ -9,6 +9,10 @@ VERSION := $(shell awk '/^version:/ {print $$2}' pubspec.yaml)
 SYMBOLS_DIR := symbols/$(VERSION)
 OBFUSCATE := --obfuscate --split-debug-info=$(SYMBOLS_DIR)
 
+# Refuse un artefact qui contient un ancien code Dart (cas de la 1.8.0+16).
+CHECK_DART := python3 tool/check_dart_binary.py
+DART_OUT := build/app/intermediates/flutter/prodRelease
+
 help: ## Liste les commandes disponibles
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
@@ -41,12 +45,14 @@ test: ## Lance les tests
 
 build-apk: ## Build l'APK release prod (obfusqué, symboles dans symbols/<version>)
 	flutter build apk --release --flavor prod -t lib/main_prod.dart $(OBFUSCATE)
+	$(CHECK_DART) build/app/outputs/flutter-apk/app-prod-release.apk $(DART_OUT)
 
 build-apk-dev: ## Build l'APK dev (debug)
 	flutter build apk --flavor dev -t lib/main.dart
 
 build-aab: ## Build le AAB release prod (Play Store)
 	flutter build appbundle --release --flavor prod -t lib/main_prod.dart $(OBFUSCATE)
+	$(CHECK_DART) build/app/outputs/bundle/prodRelease/app-prod-release.aab $(DART_OUT)
 
 symbolize: ## Rend lisible une trace obfusquée : make symbolize TRACE=trace.txt [V=<version>] [ARCH=arm]
 	@test -n "$(TRACE)" || { echo "Usage : make symbolize TRACE=trace.txt [V=<version>] [ARCH=arm64|arm]"; exit 1; }
