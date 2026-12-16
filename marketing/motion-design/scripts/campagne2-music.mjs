@@ -130,11 +130,13 @@ for (let bar = ORIGIN ? -1 : 0; ORIGIN + bar * 4 < END; bar++) {
       mix(music, 0, bass(midi(29), BEAT * 2), 0.42);
       mix(music, 0, pad(chord.keys.map(midi), BEAT * 2, 700, 3), 0.12);
     }
-    const start = b0 === 0 ? STOP : b0;
+    const start = Math.max(b0, STOP); // rien avant l'arrêt des compteurs
     const len = at(b0 + barLen - start) + 0.6;
     const problems = b0 >= 8;
-    mix(music, at(start), pad(chord.keys.map(midi), len, problems ? 900 : 600, 20 + bar), 0.13);
-    mix(send, at(start), pad(chord.keys.map(midi), len, 700, 40 + bar), 0.07);
+    if (start < b0 + barLen) {
+      mix(music, at(start), pad(chord.keys.map(midi), len, problems ? 900 : 600, 20 + bar), 0.13);
+      mix(send, at(start), pad(chord.keys.map(midi), len, 700, 40 + bar), 0.07);
+    }
     for (let s = 0; s < barLen * 4; s++) {
       const beat = b0 + s / 4;
       if (beat < STOP + 1) continue; // silence après l'arrêt

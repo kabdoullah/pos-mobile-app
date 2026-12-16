@@ -454,6 +454,11 @@ export const SceneMagnet: React.FC<{ fromHook?: boolean }> = ({ fromHook = false
 /* Scène 4 — Reprenez le contrôle                                      */
 /* ================================================================== */
 
+/** Calque des taps, au-dessus de toutes les couches de l'écran (feuilles à zIndex 70-80). */
+const TapLayer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div style={{ position: 'absolute', inset: 0, zIndex: 300, pointerEvents: 'none' }}>{children}</div>
+);
+
 export const SceneControl: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -547,11 +552,13 @@ export const SceneControl: React.FC = () => {
         <div style={{ position: 'absolute', inset: 0, transform: `translateX(${shiftX}px)` }}>
           <PhoneStage width={L.phone.w} x={L.phone.x} y={L.phone.y} keys={keys}>
             {screen}
-            <Tap x={sellPlus('huile').x} y={sellPlus('huile').y} at={10} />
-            <Tap x={sellPlus('sucre').x} y={sellPlus('sucre').y} at={18} />
-            <Tap x={SELL_CHECKOUT.x} y={SELL_CHECKOUT.y} at={26} />
-            <Tap x={CHECKOUT_VALIDATE.x} y={CHECKOUT_VALIDATE.y} at={40} />
-            <Tap x={SHEET_PRINT.x} y={SHEET_PRINT.y} at={192} />
+            <TapLayer>
+              <Tap x={sellPlus('huile').x} y={sellPlus('huile').y} at={10} />
+              <Tap x={sellPlus('sucre').x} y={sellPlus('sucre').y} at={18} />
+              <Tap x={SELL_CHECKOUT.x} y={SELL_CHECKOUT.y} at={26} />
+              <Tap x={CHECKOUT_VALIDATE.x} y={CHECKOUT_VALIDATE.y} at={40} />
+              <Tap x={SHEET_PRINT.x} y={SHEET_PRINT.y} at={192} />
+            </TapLayer>
           </PhoneStage>
         </div>
         <div style={{ position: 'absolute', left: C.chip.x, top: C.chip.y - chip * 40, transform: `scale(${(0.7 + 0.3 * chip) * (L.title / 100)})`, transformOrigin: '0 0', opacity: Math.min(1, chip * 1.5) * (1 - chipOut) }}>
@@ -642,10 +649,12 @@ export const SceneOffline: React.FC = () => {
         </div>
         <PhoneStage width={L.phone.w} x={L.phone.x} y={L.H === 1920 ? 1380 : L.phone.y} keys={CENTER}>
           {screen}
-          <Tap x={sellPlus('eau').x} y={sellPlus('eau').y} at={30} />
-          <Tap x={sellPlus('eau').x + 2} y={sellPlus('eau').y} at={36} />
-          <Tap x={SELL_CHECKOUT.x} y={SELL_CHECKOUT.y} at={44} />
-          <Tap x={CHECKOUT_VALIDATE.x} y={CHECKOUT_VALIDATE.y} at={58} />
+          <TapLayer>
+            <Tap x={sellPlus('eau').x} y={sellPlus('eau').y} at={30} />
+            <Tap x={sellPlus('eau').x + 2} y={sellPlus('eau').y} at={36} />
+            <Tap x={SELL_CHECKOUT.x} y={SELL_CHECKOUT.y} at={44} />
+            <Tap x={CHECKOUT_VALIDATE.x} y={CHECKOUT_VALIDATE.y} at={58} />
+          </TapLayer>
         </PhoneStage>
       </Light>
     </Enter>
