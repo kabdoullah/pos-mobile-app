@@ -1,0 +1,44 @@
+{
+  "$comment": "Source unique du minutage (images à 30 i/s). Lue par les scènes, la bande son (src/audio) et le générateur de musique (scripts/generate-music.mjs). Les scènes commencent sur une pulsation : 1 temps = 16 images = 112,5 BPM. Les actions sont en images relatives au début de leur scène.",
+  "fps": 30,
+  "durationInFrames": 1200,
+  "beatFrames": 16,
+  "transitionFrames": 14,
+  "scenes": {
+    "hook": { "from": 0, "duration": 128 },
+    "reveal": { "from": 128, "duration": 128 },
+    "sale": { "from": 256, "duration": 176 },
+    "stock": { "from": 432, "duration": 144 },
+    "cash": { "from": 576, "duration": 144 },
+    "receipt": { "from": 720, "duration": 160 },
+    "offline": { "from": 880, "duration": 144 },
+    "cta": { "from": 1024, "duration": 176 }
+  },
+  "actions": {
+    "hook": { "write": [4, 16, 28, 40, 52], "punch": 16, "scratch": 66, "rewrite": 76, "clear": 100 },
+    "reveal": { "zoomOut": 8, "discover": 24, "logo": 30, "wordmark": 44, "tagline": 80 },
+    "sale": {
+      "title": 4,
+      "tapHuile": 18,
+      "tapScanner": 36,
+      "scannerIn": 40,
+      "beep": 66,
+      "scannerOut": 74,
+      "tapEau1": 96,
+      "tapEau2": 106,
+      "tapEncaisser": 118,
+      "checkoutIn": 122,
+      "tap5000": 140,
+      "tapValider": 156,
+      "sheetIn": 158,
+      "simple": 128,
+      "rapide": 144,
+      "efficace": 160
+    },
+    "stock": { "title": 4, "decrement": 30, "lowStock": 40, "popOut": 70, "subtitle": 84 },
+    "cash": { "title": 4, "open": 10, "sale": 26, "close": 66, "gap": 104 },
+    "receipt": { "title": 6, "tapPrint": 20, "printStart": 26, "printEnd": 84, "tapWhatsApp": 94, "bubble": 100 },
+    "offline": { "drop": 16, "title": 18, "tapPlus": 28, "tapEncaisser": 38, "checkoutIn": 41, "tapExact": 52, "tapValider": 60, "saved": 62, "subtitle": 66, "back": 100, "synced": 120 },
+    "cta": { "tagline": 6, "phone": 10, "logo": 24, "wordmark": 34, "download": 52, "badges": 64, "signature": 92 }
+  }
+}
