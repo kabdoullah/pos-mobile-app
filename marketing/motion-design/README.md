@@ -167,3 +167,83 @@ Scripts : `scripts/campagne2-music.mjs`, `scripts/campagne2-sfx.mjs`.
 | Inter variable (titres de la campagne 2) | [github.com/google/fonts](https://github.com/google/fonts/tree/main/ofl/inter) | SIL Open Font License 1.1 — `public/fonts/InterVariable-OFL.txt` |
 
 Les badges des stores et les autres polices sont ceux de la première campagne (tableau « Ressources tierces » ci-dessus). Les mêmes règles s'appliquent : badges officiels non modifiés, et la mention des marques Google dans la description de la publication.
+
+---
+
+# Campagne 3 « Le commerce continue » (décembre 2026)
+
+Concept : « Le réseau s'arrête. Pas votre commerce. » Une boutique en papier découpé tourne au rythme de la musique. À la coupure, tout se fige et passe à l'indigo. Un doigt sur Ma Caisse lance une onde qui relance le commerce, alors que le réseau est toujours coupé. Les vidéos des campagnes 1 et 2 ne sont pas touchées.
+
+## Commandes
+
+```bash
+npm run c3:audio        # musique (35, 30, 15 s) et effets sonores → public/audio/campagne3/
+npm run c3:voix         # voix off, sous-titres et calage (voir « Voix off automatique »)
+npm run c3:render       # 5 vidéos sans voix, 5 avec voix et 2 miniatures dans out/campagne-3/, son réglé à −14 LUFS
+npm run c3:render -- Campagne3VerticalVoix   # une seule vidéo ; suffixe « Voix » = avec voix off
+sh scripts/campagne3-stills.sh Campagne3Vertical <dossier> 0100 0318   # images fixes de contrôle
+```
+
+Les rendus passent par le Chrome installé : le navigateur embarqué de Remotion peut rester bloqué (« Waiting for root component to load »). Zones sûres : `showSafeZone: true` dans le studio.
+
+Ne pas remettre de calques 3D CSS (`preserve-3d`) dans `World.tsx` : Chrome ne les peignait pas tous à temps et le film clignotait. La perspective y est calculée. Chrome rate encore parfois une image quand la carte graphique est chargée : `campagne3-render.mjs` rend donc chaque film deux fois, compare les images, refait à part celles qui diffèrent et refuse d'encoder si l'une d'elles ne concorde pas.
+
+## Livrables (`out/campagne-3/`)
+
+| Fichier | Format | Durée |
+|---|---|---|
+| `ma-caisse-campagne3-vertical-35s.mp4` | 1080 × 1920 | 35 s |
+| `ma-caisse-campagne3-carre-35s.mp4` | 1080 × 1080 | 35 s |
+| `ma-caisse-campagne3-horizontal-35s.mp4` | 1920 × 1080 | 35 s |
+| `ma-caisse-campagne3-vertical-15s.mp4` | 1080 × 1920 | 15 s |
+| `ma-caisse-campagne3-statut-whatsapp-30s.mp4` | 1080 × 1920 | 30 s |
+| `ma-caisse-campagne3-miniature-verticale.png` / `-horizontale.png` | 1080 × 1920 / 1280 × 720 | — |
+
+Ces vidéos sont **sans voix off**. Les versions avec voix portent le suffixe `-voix.mp4` ; leurs sous-titres sont incrustés et aussi fournis en `ma-caisse-campagne3-{35,30,15}s.srt`.
+
+## Code (`src/campagne3/`)
+
+- `cuts.json` : les trois montages ; `cuts.ts` relie chaque image du montage à celle de la scène. La musique lit le même fichier : relancer `c3:audio` après une modification.
+- `World.tsx` : la boutique ; `scenes.tsx` : les 7 scènes ; `Film.tsx` : raccords et bande-son ; `layout.ts` : positions par format.
+
+## Fidélité à l'application (1.8.1, formule Découverte)
+
+- Montré hors ligne : panier, encaissement en espèces, baisse du stock, ticket Bluetooth « PROVISOIRE ». Le reçu PDF est grisé, comme dans l'app.
+- « Suivez votre stock » et non « Gérez » : l'ajustement manuel du stock demande Internet.
+- Les ventes ne passent à « Envoyée » qu'à leur arrivée, et « Tout est envoyé » n'apparaît qu'après la dernière.
+- Aucun paiement Mobile Money n'est montré : l'option est visible sur l'écran d'encaissement, mais la vente est en espèces.
+- Écart volontaire : les temps de synchronisation sont raccourcis. Boutique et montants sont fictifs.
+
+## Musique, sons et licences
+
+- Musique et effets : compositions originales synthétisées par `scripts/campagne3-music.mjs` et `scripts/campagne3-sfx.mjs` (balafon, cloche, congas, basse, 12/8 à 90 BPM, ré majeur). Aucun échantillon tiers, coût 0.
+- Signature : quatre notes qui descendent avec les barres du réseau, puis une cinquième, chaude, sur le logo.
+- Illustrations : dessinées en code pour ce film. Polices et badges : ceux des campagnes précédentes, mêmes conditions.
+- Voix off : Qwen3-TTS (Apache 2.0, coût 0), sur le Mac. La référence `voix/campagne3/awa-reference.wav` est elle-même une voix de synthèse.
+- Signaler une voix de synthèse là où la plateforme publicitaire le demande.
+
+# Voix off automatique (toutes campagnes)
+
+`scripts/voix-off.py` lit un script Markdown, crée la voix, garde pour chaque phrase la prise la plus fidèle (contrôle par transcription), règle le niveau, et écrit les sons, les sous-titres et le calage.
+
+```bash
+uv run scripts/voix-off.py campagne3                  # tout ; 2 s si seul le calage a changé
+uv run scripts/voix-off.py campagne3 --phrases 4      # une phrase
+uv run scripts/voix-off.py campagne3 --refaire        # nouvelles prises
+uv run scripts/voix-off.py campagne3 --moteur fichiers   # sons fournis dans voix/campagne3/prises/
+```
+
+Premier lancement : environ 4,5 Go de modèles à télécharger, puis tout fonctionne sur le Mac (puce Apple).
+
+**Nouvelle campagne :** copier `voix/campagne3/` en `voix/<campagne>/`, adapter `voix.json` et écrire le script Markdown (tableau N°, phrase, durée). Dans `montages`, `debut` et `fin` bornent chaque phrase, en secondes ; `reperes` allonge un silence pour qu'un mot tombe sur une image (`["suivez", 16.7]`). Le script s'arrête si une phrase est mal prononcée ou dépasse sa place. Côté Remotion, reprendre `src/campagne3/Voix.tsx` (son, sous-titres, baisse de la musique).
+
+**Services en ligne**, vérifiés le 21 décembre 2026, aucun souscrit :
+
+| Service | Accent ivoirien | Usage publicitaire | Coût |
+|---|---|---|---|
+| Azure Speech F0 | Non : pas de voix `fr-CI` | Non (droits réservés à l'offre payante) | 0 |
+| Azure Speech S0 | Non : pas de voix `fr-CI` | Oui | 15 $ par million de caractères |
+| ElevenLabs gratuit | À tester (Voice Design) | Non | 0 |
+| ElevenLabs Starter | À tester (Voice Design) | Oui | 6 $ par mois |
+
+Avec un service en ligne : déposer ses fichiers dans `prises/` et utiliser le moteur `fichiers`, ou ajouter une fonction dans `MOTEURS`, avec la clé dans une variable d'environnement, jamais dans le projet.
