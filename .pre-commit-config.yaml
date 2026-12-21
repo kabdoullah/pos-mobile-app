@@ -4,7 +4,7 @@
 
 # Fichiers générés (build_runner) et texte de licence tiers : jamais retouchés
 # à la main, une régénération annulerait toute correction.
-exclude: '(\.g\.dart|\.freezed\.dart)$|^assets/fonts/'
+exclude: '(\.g\.dart|\.freezed\.dart)$|^(assets|marketing/motion-design/public)/fonts/'
 
 repos:
   # Hooks de base (whitespace, fin de fichiers, etc.)
