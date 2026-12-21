@@ -15,6 +15,9 @@ import { Lockup, StoreBadges } from './components/Showcase';
 import { SellScreen } from './screens/AppScreens';
 import { CUT15, Cut15, Film as Campagne2Film, DURATION as C2_DURATION, type FilmProps as C2Props } from './campagne2/Film';
 import { Thumbnail2 } from './campagne2/Thumbnail';
+import { Film3, type Film3Props } from './campagne3/Film';
+import { cutLength, type CutId } from './campagne3/cuts';
+import { Thumbnail3 } from './campagne3/Thumbnail';
 import { fonts as c2fonts } from './campagne2/theme';
 
 // Polices embarquées (Inter = police de l'app, Caveat = écriture du cahier).
@@ -31,6 +34,15 @@ void Promise.all([
 const defaults: MainProps = { showSafeZone: false, musicVolume: 0.62, sfxVolume: 1 };
 
 const c2defaults: C2Props = { showSafeZone: false, musicVolume: 0.62, sfxVolume: 1 };
+
+const c3defaults = (cut: CutId, voice: boolean): Film3Props => ({ cut, showSafeZone: false, musicVolume: 0.7, sfxVolume: 1, voice });
+const C3_FILMS: { id: string; cut: CutId; width: number; height: number }[] = [
+  { id: 'Campagne3Vertical', cut: '35', width: 1080, height: 1920 },
+  { id: 'Campagne3Carre', cut: '35', width: 1080, height: 1080 },
+  { id: 'Campagne3Horizontal', cut: '35', width: 1920, height: 1080 },
+  { id: 'Campagne3Court15Vertical', cut: '15', width: 1080, height: 1920 },
+  { id: 'Campagne3Statut30Vertical', cut: '30', width: 1080, height: 1920 },
+];
 
 const cart = Object.fromEntries(heroSale.lines.map((l) => [l.id, l.qty]));
 
@@ -85,5 +97,10 @@ export const Root: React.FC = () => (
     <Composition id="Campagne2Court15Carre" component={Cut15} durationInFrames={CUT15} fps={30} width={1080} height={1080} defaultProps={c2defaults} />
     <Still id="Campagne2MiniatureVerticale" component={Thumbnail2} width={1080} height={1920} />
     <Still id="Campagne2MiniatureHorizontale" component={Thumbnail2} width={1280} height={720} />
+    {C3_FILMS.flatMap((f) => [{ ...f, voice: false }, { ...f, id: `${f.id}Voix`, voice: true }]).map(({ id, cut, width, height, voice }) => (
+      <Composition key={id} id={id} component={Film3} durationInFrames={cutLength(cut)} fps={30} width={width} height={height} defaultProps={c3defaults(cut, voice)} />
+    ))}
+    <Still id="Campagne3MiniatureVerticale" component={Thumbnail3} width={1080} height={1920} />
+    <Still id="Campagne3MiniatureHorizontale" component={Thumbnail3} width={1280} height={720} />
   </>
 );

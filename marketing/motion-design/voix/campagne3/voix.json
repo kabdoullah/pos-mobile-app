@@ -1,0 +1,40 @@
+{
+  "script": "VOIX-OFF-CAMPAGNE3.md",
+  "moteur": "qwen",
+  "prises": 4,
+  "qwen": {
+    "reference": "awa-reference.wav",
+    "texte": "Avec Ma Caisse, votre commerce continue. Enregistrez vos ventes, suivez votre stock et remettez vos reçus, même hors ligne."
+  },
+  "sorties": {
+    "audio": "public/audio/campagne3/voix",
+    "code": "src/campagne3/voix.json",
+    "srt": "out/campagne-3/ma-caisse-campagne3-{montage}s.srt"
+  },
+  "montages": {
+    "35": [
+      { "phrase": 1, "debut": 0.35, "fin": 4.05 },
+      { "phrase": 2, "debut": 4.95, "fin": 8.3 },
+      { "phrase": 3, "debut": 8.9, "fin": 13.2 },
+      { "phrase": 4, "debut": 13.6, "fin": 21.2, "reperes": [["suivez", 16.7], ["et", 18.3]] },
+      { "phrase": 5, "debut": 21.5, "fin": 25.2 },
+      { "phrase": 6, "debut": 25.4, "fin": 30.0 },
+      { "phrase": 7, "debut": 30.3, "fin": 34.6 }
+    ],
+    "30": [
+      { "phrase": 1, "debut": 0.25, "fin": 3.4 },
+      { "phrase": 2, "debut": 4.0, "fin": 7.0 },
+      { "phrase": 3, "debut": 7.2, "fin": 11.2 },
+      { "phrase": 4, "debut": 11.5, "fin": 18.7, "reperes": [["suivez", 14.3], ["et", 15.8]] },
+      { "phrase": 8, "debut": 18.8, "fin": 22.9 },
+      { "phrase": 9, "debut": 23.5, "fin": 25.4 },
+      { "phrase": 7, "debut": 25.6, "fin": 29.7 }
+    ],
+    "15": [
+      { "phrase": 10, "debut": 1.75, "fin": 3.5 },
+      { "phrase": 3, "debut": 3.6, "fin": 6.8 },
+      { "phrase": 11, "debut": 7.0, "fin": 10.5 },
+      { "phrase": 7, "debut": 10.8, "fin": 14.7 }
+    ]
+  }
+}

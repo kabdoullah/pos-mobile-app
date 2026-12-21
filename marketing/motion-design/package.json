@@ -14,6 +14,10 @@
     "render:thumbnails": "remotion still MiniatureVerticale out/miniature-verticale.png && remotion still MiniatureHorizontale out/miniature-horizontale.png",
     "render:all": "npm run render:vertical && npm run render:horizontal && npm run render:thumbnails && npm run master",
     "master": "node scripts/master-audio.mjs",
+    "c3:audio": "node scripts/campagne3-sfx.mjs && node scripts/campagne3-music.mjs",
+    "voix": "uv run scripts/voix-off.py",
+    "c3:voix": "uv run scripts/voix-off.py campagne3",
+    "c3:render": "node scripts/campagne3-render.mjs",
     "c2:audio": "node scripts/campagne2-music.mjs && node scripts/campagne2-music.mjs --cut15 && node scripts/campagne2-sfx.mjs",
     "c2:render": "remotion render src/index.ts Campagne2Vertical out/campagne-2/ma-caisse-campagne2-vertical-35s.mp4 --codec h264 --crf 18 --jpeg-quality 95 --pixel-format yuv420p && remotion render src/index.ts Campagne2Carre out/campagne-2/ma-caisse-campagne2-carre-35s.mp4 --codec h264 --crf 18 --jpeg-quality 95 --pixel-format yuv420p && remotion render src/index.ts Campagne2Horizontal out/campagne-2/ma-caisse-campagne2-horizontal-35s.mp4 --codec h264 --crf 18 --jpeg-quality 95 --pixel-format yuv420p && remotion render src/index.ts Campagne2Court15Vertical out/campagne-2/ma-caisse-campagne2-vertical-15s.mp4 --codec h264 --crf 18 --jpeg-quality 95 --pixel-format yuv420p && remotion render src/index.ts Campagne2Court15Carre out/campagne-2/ma-caisse-campagne2-carre-15s.mp4 --codec h264 --crf 18 --jpeg-quality 95 --pixel-format yuv420p && remotion still src/index.ts Campagne2MiniatureVerticale out/campagne-2/ma-caisse-campagne2-miniature-verticale.png && remotion still src/index.ts Campagne2MiniatureHorizontale out/campagne-2/ma-caisse-campagne2-miniature-horizontale.png && node scripts/master-audio.mjs out/campagne-2/ma-caisse-campagne2-vertical-35s.mp4 out/campagne-2/ma-caisse-campagne2-carre-35s.mp4 out/campagne-2/ma-caisse-campagne2-horizontal-35s.mp4 out/campagne-2/ma-caisse-campagne2-vertical-15s.mp4 out/campagne-2/ma-caisse-campagne2-carre-15s.mp4"
   },
