@@ -13,7 +13,7 @@ void main() {
       final result = parseException(dioException);
 
       expect(result, isA<ConnectionException>());
-      expect(result.message, ConnectionException.timeoutMessage);
+      expect(result.message, ConnectionException.serverNotFoundMessage);
     });
 
     test('receiveTimeout → ConnectionException', () {
@@ -24,7 +24,6 @@ void main() {
 
       final result = parseException(dioException);
 
-      // Cas du serveur Render en veille : il ne répond qu'après son réveil.
       expect(result, isA<ConnectionException>());
       expect(result.message, ConnectionException.timeoutMessage);
     });
@@ -50,7 +49,7 @@ void main() {
       final result = parseException(dioException);
 
       expect(result, isA<ConnectionException>());
-      expect(result.message, ConnectionException.offlineMessage);
+      expect(result.message, ConnectionException.unreachableMessage);
     });
 
     test('null response → ConnectionException', () {

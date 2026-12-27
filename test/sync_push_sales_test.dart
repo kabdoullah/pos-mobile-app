@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/api_models/sync_responses_dto.dart';
 import 'package:mobile/core/sync/push_service.dart';
 import 'package:mobile/core/sync/sync_queue_repository.dart';
@@ -26,6 +30,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(const SalesSyncBatchRequestDto(sales: []));
+    registerFallbackValue(const ActivitySyncBatchRequestDto(events: []));
   });
 
   setUp(() {
@@ -155,5 +160,89 @@ void main() {
     expect(await hasSales.first, isFalse);
     await createOfflineSale();
     expect(await salesRepository.watchHasSales().first, isTrue);
+  });
+
+  group('serveur injoignable (UX-02)', () {
+    DioException failure(DioExceptionType type) => DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      type: type,
+    );
+
+    /// Une vente et un événement d'appareil en file : deux requêtes.
+    Future<void> queueSaleAndEvent() async {
+      await createOfflineSale();
+      await db
+          .into(db.syncQueue)
+          .insert(
+            SyncQueueCompanion.insert(
+              entityType: SyncQueueRepository.activityEventType,
+              entityId: 'e1',
+              payload: '{"id":"e1"}',
+              status: const Value('pending'),
+              createdAt: DateTime.now(),
+            ),
+          );
+      when(
+        () => remote.pushActivity(any()),
+      ).thenThrow(failure(DioExceptionType.connectionTimeout));
+    }
+
+    test(
+      'l’envoi s’arrête à la première panne et tout reste en file',
+      () async {
+        await queueSaleAndEvent();
+        when(
+          () => remote.pushSales(any()),
+        ).thenThrow(failure(DioExceptionType.connectionTimeout));
+
+        await expectLater(
+          pushService.pushPendingOperations(),
+          throwsA(isA<ConnectionException>()),
+        );
+
+        verifyNever(() => remote.pushActivity(any()));
+        final entries = await db.select(db.syncQueue).get();
+        expect(entries.map((e) => e.status), everyElement('pending'));
+        expect(entries, hasLength(2));
+        expect(await queue.pendingCount(), 2);
+      },
+    );
+
+    test('connexion coupée par le serveur sur une requête : la suite de la '
+        'file part quand même', () async {
+      await queueSaleAndEvent();
+      // Dio classe aussi ce cas en `connectionError`, alors que le serveur a
+      // été joint.
+      when(() => remote.pushSales(any())).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(path: '/x'),
+          type: DioExceptionType.connectionError,
+          error: const HttpException(
+            'Connection closed before full header was received',
+          ),
+        ),
+      );
+      when(() => remote.pushActivity(any())).thenAnswer(
+        (_) async => const ActivitySyncBatchResponseDto(results: []),
+      );
+
+      await pushService.pushPendingOperations();
+
+      verify(() => remote.pushActivity(any())).called(1);
+    });
+
+    test('réponse perdue : la suite de la file part quand même', () async {
+      await queueSaleAndEvent();
+      when(
+        () => remote.pushSales(any()),
+      ).thenThrow(failure(DioExceptionType.receiveTimeout));
+      when(() => remote.pushActivity(any())).thenAnswer(
+        (_) async => const ActivitySyncBatchResponseDto(results: []),
+      );
+
+      await pushService.pushPendingOperations();
+
+      verify(() => remote.pushActivity(any())).called(1);
+    });
   });
 }

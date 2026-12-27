@@ -362,12 +362,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     // syncNow() ne lève pas : le résultat se lit dans l'état de l'orchestrateur.
     await ref.read(syncOrchestratorProvider.notifier).syncNow();
     if (!mounted) return;
+    final hasPending =
+        await ref.read(syncQueueRepositoryProvider).pendingCount() > 0;
+    if (!mounted) return;
     setState(() => _syncing = false);
+    const salesKept = 'Vos ventes restent enregistrées sur ce téléphone.';
     switch (ref.read(syncOrchestratorProvider)) {
-      case SyncStatusError():
-        _showMessage('La synchronisation a échoué. Réessayez dans un instant.');
+      case SyncStatusError(:final message):
+        _showMessage(hasPending ? '$message $salesKept' : message);
       case SyncStatusSyncing():
         _showMessage('Synchronisation déjà en cours…');
+      case SyncStatusIdle() when hasPending:
+        _showMessage('Tout n’est pas encore envoyé. $salesKept');
       case SyncStatusIdle():
         _showMessage('Tout est synchronisé');
     }

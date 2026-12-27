@@ -47,6 +47,12 @@ class SyncQueueRepository {
         .map((rows) => rows.length);
   }
 
+  /// Même nombre, lu maintenant : juste après une synchro, le flux de
+  /// [watchPendingCount] peut encore donner l'ancien.
+  Future<int> pendingCount() async => (await (_db.select(
+    _db.syncQueue,
+  )..where((row) => row.status.isIn(['pending', 'failed']))).get()).length;
+
   /// Opérations refusées définitivement (ventes, retours, caisse), de la
   /// plus récente à la plus ancienne.
   Stream<List<RejectedOperation>> watchRejectedOperations() {

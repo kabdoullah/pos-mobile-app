@@ -76,7 +76,10 @@ class SyncStatusPage extends ConsumerWidget {
                         'Ventes et caisse fonctionnent. L’envoi reprendra '
                         'tout seul au retour de la connexion.',
                   ),
-                ] else if (status case SyncStatusError(:final failedAt)) ...[
+                ] else if (status case SyncStatusError(
+                  :final failedAt,
+                  message: final cause,
+                )) ...[
                   const SizedBox(height: AppSpacing.md),
                   _Notice(
                     label: failedAt == null
@@ -85,8 +88,8 @@ class SyncStatusPage extends ConsumerWidget {
                               '${DateFormat.Hm('fr_FR').format(failedAt)}',
                     tone: StatusTone.error,
                     message:
-                        'Nouvel essai automatique dans quelques minutes, ou '
-                        'touchez « Envoyer maintenant ».',
+                        '$cause Nouvel essai automatique dans quelques '
+                        'minutes.',
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),

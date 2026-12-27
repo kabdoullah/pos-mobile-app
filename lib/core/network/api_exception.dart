@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 /// Exception de base pour toutes les erreurs réseau.
@@ -9,24 +11,39 @@ sealed class NetworkException implements Exception {
   final String message;
 }
 
-/// Aucune réponse du serveur : réseau injoignable ou délai dépassé.
-/// Le message destiné à l'utilisateur est en français.
+/// Aucune réponse du serveur. Un seul type pour toutes les pannes (le PIN
+/// hors ligne et le renouvellement de session en dépendent) ; le message, en
+/// français, dit laquelle et quoi faire.
 class ConnectionException extends NetworkException {
-  /// Réseau injoignable (pas d'internet, DNS, connexion refusée).
+  /// Aucun réseau sur l'appareil.
   ConnectionException() : super(offlineMessage);
 
-  /// Délai dépassé : en pratique, le serveur (Render, offre gratuite) sort de
-  /// veille et met près d'une minute à répondre.
+  /// Connexion jamais ouverte sur ce réseau : DNS en panne ou filtré, Wi-Fi
+  /// sans accès à internet, ou délai de connexion dépassé.
+  ConnectionException.serverNotFound() : super(serverNotFoundMessage);
+
+  /// Serveur trouvé mais injoignable (connexion refusée ou coupée).
+  ConnectionException.unreachable() : super(unreachableMessage);
+
+  /// Connecté, mais l'envoi ou la réponse dépasse le délai.
   ConnectionException.timeout() : super(timeoutMessage);
 
-  /// Message affiché quand le réseau est injoignable.
+  /// Message affiché sans aucun réseau.
   static const offlineMessage =
-      'Pas de connexion internet. Vérifiez votre réseau puis réessayez.';
+      'Pas de connexion internet. Activez le Wi-Fi ou les données mobiles.';
 
-  /// Message affiché quand le serveur ne répond pas à temps.
+  /// Message affiché quand le nom du serveur est introuvable.
+  static const serverNotFoundMessage =
+      'Serveur Ma Caisse introuvable sur ce réseau. Essayez un autre Wi-Fi '
+      'ou les données mobiles.';
+
+  /// Message affiché quand le serveur est injoignable.
+  static const unreachableMessage =
+      'Le serveur Ma Caisse ne répond pas. Réessayez dans quelques minutes.';
+
+  /// Message affiché quand le délai est dépassé.
   static const timeoutMessage =
-      'Le serveur démarre, cela peut prendre une minute. '
-      'Réessayez dans quelques secondes.';
+      'La connexion est trop lente. Réessayez ou changez de réseau.';
 }
 
 /// L'API a renvoyé un 4xx ou 5xx avec un corps d'erreur structuré.
@@ -234,13 +251,23 @@ StoreSuspendedException? storeSuspensionOf(Object error) {
 /// Convertit une DioException en NetworkException propre au projet.
 NetworkException parseException(DioException e) {
   // Erreurs réseau (aucune réponse reçue).
-  if (e.type == DioExceptionType.connectionTimeout ||
-      e.type == DioExceptionType.sendTimeout ||
+  if (e.type == DioExceptionType.connectionTimeout) {
+    // Un DNS muet ou lent à répondre « nom inconnu » dépasse ce délai.
+    return ConnectionException.serverNotFound();
+  }
+  if (e.type == DioExceptionType.sendTimeout ||
       e.type == DioExceptionType.receiveTimeout) {
     return ConnectionException.timeout();
   }
   if (e.type == DioExceptionType.connectionError || e.response == null) {
-    return ConnectionException();
+    return switch (e.error) {
+      // Cause déjà connue (échec d'un renouvellement de session).
+      final ConnectionException cause => cause,
+      SocketException(:final message)
+          when message.contains('Failed host lookup') =>
+        ConnectionException.serverNotFound(),
+      _ => ConnectionException.unreachable(),
+    };
   }
 
   final statusCode = e.response!.statusCode ?? 500;
@@ -253,7 +280,7 @@ NetworkException parseException(DioException e) {
     retryAfter: retryAfter,
     reason: reason,
   ) = _parseBody(
-    // Un proxy (Render en veille, 502) peut renvoyer du HTML : corps ignoré.
+    // Un proxy (502) peut renvoyer du HTML : corps ignoré.
     switch (e.response!.data) {
       final Map<String, dynamic> body => body,
       _ => null,

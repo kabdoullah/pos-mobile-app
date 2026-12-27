@@ -195,6 +195,21 @@ When request body/query params fail Pydantic validation, FastAPI returns a `422 
 
 ---
 
+## Connection failures (no server response)
+
+All of them are a `ConnectionException` (the offline PIN and the session renewal rely on this single type). The message, already in French, tells the cause (`core/network/api_exception.dart`):
+
+| Cause | How it is detected | Message |
+|-------|--------------------|---------|
+| No network on the device | connection error while `isOnlineProvider` is false (`OfflineCauseInterceptor`) | Pas de connexion internet. Activez le Wi-Fi ou les données mobiles. |
+| Server not found on this network (DNS, or Wi-Fi without internet) | `SocketException` « Failed host lookup », or connect timeout (12 s: a DNS can take longer to answer « unknown name ») | Serveur Ma Caisse introuvable sur ce réseau. Essayez un autre Wi-Fi ou les données mobiles. |
+| Server unreachable | any other connection error | Le serveur Ma Caisse ne répond pas. Réessayez dans quelques minutes. |
+| Timeout | send or receive (90 s) timeout | La connexion est trop lente. Réessayez ou changez de réseau. |
+
+A sync stops at the first request that cannot connect (the queue is kept) and its cause is shown in Settings and on the « Synchronisation » page (`SyncStatusError.message`).
+
+---
+
 ## Summary for i18n Keys
 
 Suggested French mapping structure:

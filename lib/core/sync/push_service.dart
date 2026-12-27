@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
@@ -53,6 +54,24 @@ class PushService {
     return true;
   }
 
+  /// Interrompt l'envoi si [error] est une connexion impossible (aucune
+  /// requête partie) : les suivantes échoueraient aussi, chacune après son
+  /// délai d'attente. À appeler une fois les entrées remises en attente.
+  ///
+  /// Une réponse perdue (`receiveTimeout`) ou une connexion coupée en route
+  /// ([HttpException]) n'interrompt rien : elle peut ne concerner que cette
+  /// requête.
+  void _stopIfUnreachable(Object error) {
+    if (error is! DioException) return;
+    final cause = error.error;
+    if (cause is HttpException) return;
+    if (error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.connectionTimeout ||
+        cause is ConnectionException) {
+      throw parseException(error);
+    }
+  }
+
   /// Envoie ventes, retours et opérations de caisse **dans l'ordre de leur
   /// création** (`device_seq`, phase 6a du backend) : le serveur ne
   /// réordonne pas. Ventes consécutives regroupées en lots ; la caisse
@@ -60,6 +79,9 @@ class PushService {
   /// clôture, et pas de 2e ouverture avant la 1re clôture) ; ventes et
   /// retours continuent. Les événements de l'appareil partent ensuite
   /// (phase 9) : ils citent parfois une session de caisse.
+  ///
+  /// Lève [ConnectionException] dès que le serveur est injoignable ; tout ce
+  /// qui n'est pas parti reste en file.
   Future<void> pushPendingOperations() async {
     try {
       final entries = await _queueRepository.getPendingOperations();
@@ -102,6 +124,8 @@ class PushService {
       }
       await flushSales();
       await _pushActivityEvents(events);
+    } on ConnectionException {
+      rethrow;
     } catch (e, st) {
       _logger?.e('Push pending operations failed', error: e, stackTrace: st);
     }
@@ -193,6 +217,7 @@ class PushService {
         await _queueRepository.incrementRetry(entry.id, 'Push failed: $e');
       }
       _logger?.i('Activity push failed (will retry): $e');
+      _stopIfUnreachable(e);
     }
   }
 
@@ -292,6 +317,7 @@ class PushService {
         await _queueRepository.incrementRetry(entry.id, 'Network error: $e');
       }
       _logger?.e('Push sales batch failed', error: e, stackTrace: st);
+      _stopIfUnreachable(e);
     }
   }
 
@@ -352,6 +378,7 @@ class PushService {
       }
       await _queueRepository.incrementRetry(entry.id, 'Push failed: $e');
       _logger?.i('Return ${entry.entityId} push failed (will retry): $e');
+      _stopIfUnreachable(e);
     }
   }
 
@@ -744,6 +771,7 @@ class PushService {
       // obtiendra de nouveau 409, puis cette lecture.
       if (await _keepIfSuspended(e, [entry])) return;
       await _queueRepository.incrementRetry(entry.id, 'Push failed: $e');
+      _stopIfUnreachable(e);
     }
   }
 
@@ -823,6 +851,7 @@ class PushService {
       await _queueRepository.incrementRetry(entry.id, 'Push failed: $error');
     }
     _logger?.i('Cash push failed (will retry): $error');
+    _stopIfUnreachable(error);
     return null;
   }
 
@@ -869,6 +898,8 @@ class PushService {
         }
         await _pushProductChange(entry);
       }
+    } on ConnectionException {
+      rethrow;
     } catch (e, st) {
       _logger?.e('Push pending products failed', error: e, stackTrace: st);
     }
@@ -891,6 +922,8 @@ class PushService {
       for (final entry in entries) {
         await _pushCategoryChange(entry);
       }
+    } on ConnectionException {
+      rethrow;
     } catch (e, st) {
       _logger?.e('Push pending categories failed', error: e, stackTrace: st);
     }
@@ -927,6 +960,7 @@ class PushService {
       }
       await _queueRepository.incrementRetry(entry.id, 'Push failed: $e');
       _logger?.i('Category ${entry.entityId} push failed (will retry): $e');
+      _stopIfUnreachable(e);
     }
   }
 
@@ -1161,6 +1195,7 @@ class PushService {
       } else {
         _logger?.i('Product ${entry.entityId} push failed (will retry): $e');
       }
+      _stopIfUnreachable(e);
     }
   }
 

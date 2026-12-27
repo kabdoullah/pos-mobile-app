@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../providers/connectivity_provider.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../network/error_mapper.dart';
 import '../network/network_providers.dart';
 import 'pull_service.dart';
 import '../../database/database_provider.dart';
@@ -288,7 +289,7 @@ class SyncOrchestrator extends _$SyncOrchestrator with WidgetsBindingObserver {
     } catch (e, st) {
       _logger.e('Sync failed', error: e, stackTrace: st);
       state = SyncStatusError(
-        message: 'Erreur de sauvegarde',
+        message: errorToFrench(e),
         failedAt: DateTime.now(),
         lastSyncAt: _lastSyncAt,
       );

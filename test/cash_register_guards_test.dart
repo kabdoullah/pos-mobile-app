@@ -485,8 +485,8 @@ void main() {
       );
       expect(
         find.text(
-          'Des opérations de caisse ne sont pas encore synchronisées. '
-          'Connectez-vous à internet, puis réessayez.',
+          'Des opérations de caisse ne sont pas encore envoyées. '
+          'Vos ventes restent enregistrées sur ce téléphone.',
         ),
         findsOneWidget,
       );

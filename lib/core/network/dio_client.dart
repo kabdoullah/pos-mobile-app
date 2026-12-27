@@ -9,6 +9,7 @@ import 'api_exception.dart';
 import 'auth_interceptor.dart';
 import 'device_contact_interceptor.dart';
 import 'member_access_interceptor.dart';
+import 'offline_cause_interceptor.dart';
 import 'refresh_interceptor.dart';
 import 'session_refresher.dart';
 import 'store_suspended_interceptor.dart';
@@ -126,6 +127,7 @@ Dio buildDio({
   required SessionRefresher refresher,
   required void Function(SessionEndReason reason) onSessionEnded,
   required void Function(StoreSuspendedException suspension) onStoreSuspended,
+  required bool Function() isOnline,
   DeviceContactInterceptor? deviceContact,
 }) {
   // Instance Dio principale.
@@ -160,6 +162,7 @@ Dio buildDio({
     StoreSuspendedInterceptor(onStoreSuspended: onStoreSuspended),
   );
   dio.interceptors.add(MemberAccessInterceptor(onSessionEnded: onSessionEnded));
+  dio.interceptors.add(OfflineCauseInterceptor(isOnline: isOnline));
 
   // Logs de débogage en dev.
   if (kDebugMode) {
