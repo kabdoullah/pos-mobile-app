@@ -11,7 +11,11 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
 import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/sync/sync_orchestrator.dart';
+import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../printing/domain/repositories/printer_repository.dart';
 import '../../../printing/presentation/providers/printer_provider.dart';
 import '../../domain/entities/cart_item.dart';
@@ -128,6 +132,58 @@ class _SaleConfirmationSheetState extends ConsumerState<SaleConfirmationSheet> {
 
   void _close() => Navigator.of(context).pop();
 
+  /// Refusée définitivement par le serveur : elle n'aura jamais de numéro.
+  bool _isRejected(Sale sale) =>
+      ref
+          .watch(rejectedOperationsProvider)
+          .value
+          ?.any((op) => op.entityId == sale.id) ??
+      false;
+
+  /// Où en est le numéro de reçu d'une vente pas encore numérotée.
+  Widget _pendingStatus({required bool isOnline, required bool isRejected}) {
+    if (isRejected) {
+      // « Opérations refusées » n'est ouvert qu'au propriétaire.
+      final canReview = ref
+          .watch(permissionsProvider)
+          .can(AppPermission.membersManage);
+      return StatusIndicator(
+        label: canReview
+            ? 'Vente refusée par le serveur. Voir « Opérations refusées ».'
+            : 'Vente refusée par le serveur. Prévenez le propriétaire.',
+        tone: StatusTone.error,
+        wrap: true,
+      );
+    }
+    if (!isOnline) {
+      return const StatusIndicator(
+        label: 'Reçu numéroté dès le retour d’Internet',
+        tone: StatusTone.warning,
+        wrap: true,
+      );
+    }
+    // Synchro terminée depuis la vente, qui n'a pourtant pas de numéro :
+    // elle n'est pas passée. Plus ancienne, elle ne la concerne pas.
+    // `widget.sale` : drift arrondit l'heure de création à la seconde.
+    final endedAt = switch (ref.watch(syncOrchestratorProvider)) {
+      SyncStatusError(:final failedAt) => failedAt,
+      SyncStatusIdle(:final lastSyncAt) => lastSyncAt,
+      SyncStatusSyncing() => null,
+    };
+    final sendFailed = endedAt?.isAfter(widget.sale.createdAt) ?? false;
+    return sendFailed
+        ? const StatusIndicator(
+            label: 'Vente enregistrée ici. Envoi réessayé automatiquement.',
+            tone: StatusTone.warning,
+            wrap: true,
+          )
+        : const StatusIndicator(
+            label: 'Numéro du reçu en cours…',
+            tone: StatusTone.neutral,
+            wrap: true,
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Version drift en direct : le numéro de reçu apparaît dès la synchro.
@@ -169,8 +225,9 @@ class _SaleConfirmationSheetState extends ConsumerState<SaleConfirmationSheet> {
   Widget _confirmation(Sale sale, bool isOnline) {
     final colors = AppColors.of(context);
     final isSynced = sale.receiptNumber > 0;
+    final isRejected = !isSynced && _isRejected(sale);
     final canSharePdf = isSynced && isOnline;
-    final hint = _pdfError != null
+    final hint = _pdfError != null || isRejected
         ? null
         : !isOnline
         ? 'Le reçu PDF sera disponible au retour de la connexion.'
@@ -210,10 +267,7 @@ class _SaleConfirmationSheetState extends ConsumerState<SaleConfirmationSheet> {
             ),
           )
         else
-          const StatusIndicator(
-            label: 'En attente de synchro · n° de reçu au retour du réseau',
-            tone: StatusTone.warning,
-          ),
+          _pendingStatus(isOnline: isOnline, isRejected: isRejected),
         if (widget.change > Decimal.zero) ...[
           const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
           DecoratedBox(

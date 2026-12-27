@@ -39,6 +39,7 @@ class StatusIndicator extends StatelessWidget {
     required this.label,
     required this.tone,
     this.emphasized = false,
+    this.wrap = false,
     super.key,
   });
 
@@ -51,6 +52,10 @@ class StatusIndicator extends StatelessWidget {
   /// Texte 16/600 au lieu de 14/500, pour un statut qui résume l'écran
   /// (écart de caisse).
   final bool emphasized;
+
+  /// Laisse passer le texte à la ligne, pour une phrase qui doit se lire en
+  /// entier. Par défaut, un mot coupé par « … ».
+  final bool wrap;
 
   @override
   Widget build(BuildContext context) {
@@ -71,8 +76,8 @@ class StatusIndicator extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: wrap ? null : 1,
+            overflow: wrap ? null : TextOverflow.ellipsis,
             style: style.copyWith(
               color: color,
               fontFeatures: AppTypography.tabularFigures,

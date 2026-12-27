@@ -7,6 +7,9 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
+import 'package:mobile/core/sync/rejected_operation.dart';
+import 'package:mobile/core/sync/sync_orchestrator.dart';
+import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/printing/domain/repositories/printer_repository.dart';
 import 'package:mobile/features/printing/presentation/providers/printer_provider.dart';
@@ -42,6 +45,12 @@ class FakePrinter extends Printer {
   }
 }
 
+/// Envoi de la vente en cours, sans la vraie synchro.
+class _Syncing extends SyncOrchestrator {
+  @override
+  SyncStatus build() => const SyncStatusSyncing();
+}
+
 Decimal d(String value) => Decimal.parse(value);
 
 Sale sale({int receiptNumber = 19}) => Sale(
@@ -75,6 +84,10 @@ Future<FakePrinter> openSheet(
         salesRepositoryProvider.overrideWithValue(repo),
         isOnlineProvider.overrideWith((ref) => Stream.value(true)),
         printerProvider.overrideWith(() => printer),
+        syncOrchestratorProvider.overrideWith(_Syncing.new),
+        rejectedOperationsProvider.overrideWith(
+          (ref) => Stream.value(const <RejectedOperation>[]),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
@@ -131,10 +144,7 @@ void main() {
     tester,
   ) async {
     await openSheet(tester, receiptNumber: 0, change: '0');
-    expect(
-      find.text('En attente de synchro · n° de reçu au retour du réseau'),
-      findsOneWidget,
-    );
+    expect(find.text('Numéro du reçu en cours…'), findsOneWidget);
     expect(find.text('À rendre au client'), findsNothing);
     expect(
       tester
