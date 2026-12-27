@@ -1,0 +1,61 @@
+# Suivi des 50 décisions
+
+Statuts utilisés : À faire, En cours, Implémenté, Testé, Validé, Bloqué.
+**Bloqué** = attend un arbitrage (`A-xx`), ou une fonction sans maquette (`F-xx`) ou un changement de données ou de serveur (`B-xx`), décrits dans le [plan](IMPLEMENTATION-PLAN.md#6-arbitrages).
+
+Quand une décision et la maquette publiée diffèrent, la partie dessinée est « À faire » et le reste est renvoyé à sa fiche.
+
+| ID | Décision | Écrans | Phase | Statut | Tests | Validation visuelle |
+|---|---|---|---|---|---|---|
+| D-01 | Palette cacao et or ambré | Tous | P1 | **À faire** | Contraste, images | En attente |
+| D-02 | Police : **Archivo** (remplace Manrope, ton choix du 27/12) | Tous | P1 | **À faire** | Styles, images | En attente |
+| D-03 | Cinq onglets, Android et iPhone | Navigation | P3 | **Bloqué** (A-03) | Navigation | En attente |
+| D-04 | Boutons avec relief | Tous | P1, P2 | **À faire** | États, double appui | En attente |
+| D-05 | Grille par défaut, 2 colonnes, choix gardé | Vendre | P6a | **Bloqué** (A-08) | Préférence, colonnes | En attente |
+| D-06 | Illustrations des produits | Vendre, Stock | P6a, P7 | **Bloqué** (A-05) | Ordre de priorité | En attente |
+| D-07 | Panier fixe ; dépliable | Vendre | P6a | **À faire** pour la barre et la tablette ; dépliage : F-01 | Panier, rotation | En attente |
+| D-08 | Encaissement adaptatif | Encaisser | P6b | **À faire** | Montants, panneau | En attente |
+| D-09 | Confirmation de vente | Vente enregistrée | P6b | **Bloqué** (A-07) | Ordre des actions | En attente |
+| D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **À faire** | Six états | En attente |
+| D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **À faire** | Rôles, états | En attente |
+| D-12 | Graphique interactif | Accueil | P5 | **À faire** pour l'histogramme ; toucher et filtres : F-02 | Données horaires | En attente |
+| D-13 | Visites guidées | Tous les modules | P12 | **Bloqué** (A-04, A-06) | Déclenchement, relance | En attente |
+| D-14 | Création d'un produit | Nouveau produit | P7 | **À faire** | Champs, marge | En attente |
+| D-15 | Doublons | Nouveau produit | P7 | **À faire** pour 2 actions ; 3ᵉ : F-03 | Doublon | En attente |
+| D-16 | Ajustement du stock | Ajuster | P7 | **À faire** pour entrée et sortie ; inventaire : F-04 | Calcul du stock | En attente |
+| D-17 | Catégories accessibles | Stock, Vendre | P7 | **À faire** | Accès, création rapide | En attente |
+| D-18 | Alertes de stock | Stock, Accueil | P5, P7 | **À faire** | Compteurs, filtres | En attente |
+| D-19 | Recherche et filtres | Historique, Stock | P7, P8 | **À faire** | Remise à zéro, retour | En attente |
+| D-20 | Bouton « Retourner des articles » | Détail d'une vente | P8 | **Bloqué** (A-11) | Visible à 360 × 640 | En attente |
+| D-21 | Retour en deux étapes | Retour | P8 | **À faire** | Parcours complet | En attente |
+| D-22 | Ouverture de caisse | Ouvrir la caisse | P9 | **À faire** | Droits Starter | En attente |
+| D-23 | Clôture en deux étapes | Clôturer | P9 | **À faire** | Aveugle, écart | En attente |
+| D-24 | Phrases des écarts | Clôturer | P9 | **À faire** | Manque, surplus, juste | En attente |
+| D-25 | Rapport de clôture | Caisse clôturée | P9 | **À faire** pour le résumé ; impression : F-05 | Résumé | En attente |
+| D-26 | Paramètres organisés | Paramètres | P11 | **À faire** selon la maquette ; recherche et 9 sections : F-06 | Visibilité par rôle | En attente |
+| D-27 | Assistant Bluetooth | Imprimante | P11 | **À faire** | Autorisation, échec | En attente |
+| D-28 | Fonctions Starter et Business | Feuille de formule | P11 | **À faire** | Droits et rôles | En attente |
+| D-29 | Écran des abonnements | Mon abonnement | P11 | **À faire** selon la maquette ; le reste : F-07, B-04 | Statuts | En attente |
+| D-30 | Rappels d'expiration | Accueil | Hors refonte | **Bloqué** (F-07) | — | En attente |
+| D-31 | Thèmes clair, sombre, système | Tous | P1 | **À faire**. Mécanisme déjà présent | Démarrage, contraste | En attente |
+| D-32 | Animations | Tous | P1, P2, puis chaque écran | **À faire** | Animations réduites | En attente |
+| D-33 | Navigation adaptative | Navigation | P3 | **À faire** | 599/600, 1199/1200 | En attente |
+| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **À faire** | Portrait, paysage, rotation | En attente |
+| D-35 | Choix du profil | Profils | P4 | **Bloqué** (A-12) ; recherche : F-08 | Dernier profil | En attente |
+| D-36 | Saisie du PIN | PIN | P4 | **À faire** | Tentatives, blocage | En attente |
+| D-37 | Passation facultative | Passation | P9 | **À faire** | Trois actions | En attente |
+| D-38 | Gestion de l'équipe | Équipe | P10 | **À faire** | Recherche, filtres | En attente |
+| D-39 | Fiche employé | Fiche employé | P10 | **À faire** selon la maquette ; onglets : F-09, B-06 | Droits | En attente |
+| D-40 | Journal d'activité | Activité | P10 | **À faire** selon la maquette ; appareil et recherche : B-05 | Filtres | En attente |
+| D-41 | Appareils | Appareils | P10 | **À faire** selon la maquette ; dernier opérateur : B-06 | Révocation | En attente |
+| D-42 | Opérations à vérifier | À vérifier | P10 | **À faire** pour l'écran ; alerte d'accueil : F-10 | Motif, employé | En attente |
+| D-43 | États vides | Tous | P2, puis chaque écran | **À faire** | Action selon le rôle | En attente |
+| D-44 | Chargements | Tous | P2, puis chaque écran | **À faire** | Données gardées | En attente |
+| D-45 | Messages contextuels | Tous | P2, puis chaque écran | **À faire** | Bon composant | En attente |
+| D-46 | Accessibilité | Tous | Chaque phase | **À faire** | 320 de large, texte à 200 % | En attente |
+| D-47 | Montants complets | Tous | P2 | **À faire** | 9 chiffres | En attente |
+| D-48 | Clavier 00 et 000 | Encaisser, Caisse | Hors refonte | **Bloqué** (F-11) | — | En attente |
+| D-49 | Inscription en 3 étapes | Inscription | P4 | **À faire**. Étapes et reprise déjà présentes | Reprise | En attente |
+| D-50 | Reçus avec aperçu | Reçus | P11 | **À faire** selon la maquette ; PDF et 58 mm : F-12 | Aperçu | En attente |
+
+**Bilan au 27 décembre 2026** : 41 à faire, 9 bloquées, 0 implémentée, 0 validée.

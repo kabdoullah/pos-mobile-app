@@ -1,0 +1,162 @@
+# Design system de la refonte : de la maquette à Flutter
+
+Source : planches `DS-*` du « Design définitif » (voir [README](README.md)). Direction : **« Les touches, avec la liste du ticket »**. Ce qui se touche a un bord inférieur marqué ; le reste est du texte sur blanc, séparé par des filets.
+
+Trois règles de composition :
+
+1. Une seule touche cacao par écran : l'action principale.
+2. Un choix sélectionné est or pâle, cerclé de cacao.
+3. Le vert, l'orange et le rouge ne servent qu'à un état, toujours avec un mot ou une icône.
+
+## 1. Couleurs
+
+Les jetons d'`AppColors` gardent leur nom quand leur rôle ne change pas : les 195 appels existants restent valables. **★** = jeton à créer.
+
+| Rôle | Jeton `AppColors` | Clair, avant → après | Sombre, avant → après |
+|---|---|---|---|
+| Fond | `canvas` | `#F0EEE9` → `#FFFFFF` | `#151713` → `#14100C` |
+| Touche, champ, carte | `surface` | `#FFFFFF` → `#FFFFFF` | `#1E211D` → `#261E17` |
+| Zone de repos | `surfaceSunken` | `#EAE7E1` → `#F5F3F2` | `#282C27` → `#211A14` |
+| Séparateur | `border` | `#E5E2DA` → `#EAE6E3` | `#33382F` → `#362C23` |
+| Contour de champ | `borderStrong` | `#848880` → `#8C827B` | `#737869` → `#9C8F84` |
+| Contour de touche | ★ `keyBorder` | `#DAD3CE` | `#43372C` |
+| Bord inférieur de touche | ★ `keyEdge` | `#C9BFB8` | `#0B0806` |
+| Texte | `textPrimary` | `#252923` → `#1C1107` | `#F1F0EB` → `#F5F0E8` |
+| Texte secondaire | `textSecondary` | `#63675F` → `#5C534D` | `#A5AAA0` → `#CFC3B8` |
+| Action | `action` | `#A8653D` → `#9A5527` | `#C98D69` → `#A65D2C` |
+| Texte sur action | `onAction` | `#FFFFFF` | `#1F140D` → `#FFFFFF` |
+| Bord inférieur de l'action | ★ `actionEdge` | `#6E3A17` | `#64360F` |
+| Fond choisi | `actionSubtle` | `#F1E4DA` → `#FEF3C7` | `#3D3125` → `#48371A` |
+| Texte sur fond choisi | `onActionSubtle` | `#945935` → `#1C1107` | `#E0B497` → `#F5F0E8` |
+| Contour choisi | ★ `selectedBorder` | `#9A5527` | `#E3A979` |
+| Lien | `actionText` | `#945935` → `#8A4A20` | `#C98D69` → `#E3A979` |
+| Réussite, et son fond | `success`, `successSubtle` | `#166534`, `#E9F5ED` | `#8AD6A0`, `#14301F` |
+| À surveiller, et son fond | `warning`, `warningSubtle` | `#8A4B00`, `#FFF2DE` | `#F6C77F`, `#37280C` |
+| Erreur, et son fond | `error`, `errorSubtle` | `#B3261E`, `#FDEDEB` | `#FFB4AB`, `#3B1916` |
+| Barre du graphique, en cours | ★ `chartActive` | `#9A5527` | `#E3A979` |
+| Barre du graphique, autres | ★ `chartMuted` | `#F1D6C1` | `#4A3A2C` |
+
+Écarts à connaître :
+
+- **`performance*` et `compare*` (sarcelle, indigo) disparaissent.** 19 usages dans 2 fichiers (`today_summary.dart`, `activity_timeline.dart`). En P1 ils reçoivent des valeurs du nouveau système, en P5 et P10 ils sont supprimés.
+- **`ColorScheme.secondary`** vaut aujourd'hui la couleur de réussite ; la maquette y met la couleur de lien. Sans risque pour nos écrans : aucun ne lit `colorScheme.secondary` ni `tertiary`. Seuls des composants Material pourraient changer de teinte.
+- **Fond et surface deviennent tous deux blancs en clair.** Les blocs distingués par leur seule couleur (`FlatList`, `AppCard`) reposent désormais sur les filets.
+- **`textDisabled`** n'est pas défini par la maquette. Une touche inactive y est une zone de repos avec un texte secondaire : on supprime ce jeton au profit de cette règle.
+
+### Contrastes mesurés
+
+| Paire | Clair | Sombre | Seuil |
+|---|---|---|---|
+| Blanc sur action | 5,67 | 4,97 | 4,5 |
+| Texte secondaire sur zone de repos | 6,78 | 9,94 | 4,5 |
+| Lien sur fond | 6,82 | 9,21 | 4,5 |
+| Texte sur fond choisi | 16,65 | 10,08 | 4,5 |
+| Réussite, à surveiller, erreur sur leur fond | 6,37 ; 6,16 ; 5,76 | 8,29 ; 9,10 ; 9,25 | 4,5 |
+| Contour de champ | 3,75 | 5,21 | 3 |
+| Contour choisi | 5,67 | 9,21 | 3 |
+| **Contour de touche** | **1,48** | **1,64** | 3 |
+
+Le contour d'une touche au repos est sous 3:1. C'est admis **si le libellé ou l'icône suffit à identifier la commande**. Conséquence : une touche ne doit jamais n'avoir qu'un contour pour se signaler.
+
+## 2. Typographie : Archivo
+
+La maquette charge Archivo en police variable et utilise deux axes : la graisse (500 à 850) et la **largeur** (100 à 112 %). La largeur donne leur allure aux titres et aux montants.
+
+| Rôle maquette | Style `AppTypography` | Taille / interligne | Graisse / largeur | Avant |
+|---|---|---|---|---|
+| Montant principal | `figureHero` | 52 / 1,1 (44 ou 40 si la place manque) | 800 / 108 | 32 |
+| Montant à saisir | `figureInput` | 26 / 1,2 | 750 / 108 | 28 |
+| Montant mis en avant | `figureLarge` | 22 / 1,2 | 800 / 108 | 24 |
+| Titre d'onglet | ★ `tabTitle` | 28 / 1,15 | 850 / 112 | 22 |
+| Titre d'étape | ★ `stepTitle` | 25 / 1,15 | 850 / 110 | 22 |
+| Titre d'écran avec retour | `screenTitle` | 21 / 1,15 | 800 / 108 | 22 |
+| Section | `sectionTitle`, `groupTitle` | 19 / 1,2 | 800 / 108 | 20, 16 |
+| Action principale | ★ `actionLabel` | 19 | 800 / 106 | 16 |
+| Ligne, prix, bouton | `bodyStrong`, `label` | 16 / 1,3 | 700 / 100 | 16 |
+| Explication | `body` | 16 / 1,45 | 500 / 100 | 16 |
+| Complément | `meta`, `metaRegular`, `caption` | 15 / 1,35 | 600 et 500 / 100 | 14, 13 |
+| Onglet Android | `navLabel` | 12 | 600 / 100 | 12 |
+
+Les tailles viennent de `DS-Typographie`. Les couples graisse / largeur sont les plus fréquents, mesurés sur les 225 maquettes claires. « FCFA » s'affiche à la moitié de la taille du montant (`AmountDisplay`).
+
+**Fichier.** `Archivo[wdth,wght].ttf`, 659 Ko, licence OFL. Il remplace les trois fichiers Inter (1,23 Mo) : l'app s'allège d'environ 570 Ko. Rendu vérifié sous Flutter 3.44 dans un projet jetable : graisse 850 et largeur 112 s'appliquent.
+
+**Piège.** Avec une police variable pilotée par `fontVariations`, `copyWith(fontWeight: …)` reste **sans effet**, car l'axe `wght` garde la valeur du style (vérifié : largeur du texte identique au point près). Or l'app contient **31 surcharges de `fontWeight` dans 24 fichiers**. P1 fournit `AppTypography.weight(style, 700)` et remplace ces surcharges, avec un test qui interdit d'en recréer.
+
+## 3. Formes, relief, tailles
+
+| Élément | Valeur | Jeton |
+|---|---|---|
+| Espacements | 4, 8, **12**, 16, **20**, 24, 32, 48 | ★ `AppSpacing.s12`, `s20` ; 64 disparaît |
+| Bord d'écran ; entre touches ; dans une ligne ; entre sections | 16 ; 8 ; 12 ; 24 | |
+| Rayon : filtre, touche, bandeau, feuille | 10, 12, 16, 24 | ★ `radiusFilter`, `radiusKey`, `radiusBanner`, `radiusSheet` |
+| Rayon : dialogue et feuille flottante iPhone | 30 | ★ `radiusSheetIos` |
+| Relief | bord intérieur bas de 4 (3 pour −/+ et filtres), sans flou | ★ `KeyDecoration` |
+| Contour de touche ; choisi | 1,5 ; 2 | |
+| Action principale | 62 | `buttonHeight` : 56 → 62 |
+| Action secondaire, champ, choix de paiement | 52 à 58 | `buttonHeightSm` : 48 → 52 |
+| Champ de montant | 60 | ★ `amountFieldHeight` |
+| Filtre, −/+, lien | 44, et 48 de zone tactile sur Android | `minTapTarget` |
+| Ligne de liste | 64 à 68 | ★ `rowHeight` |
+
+**États d'une touche** : au repos, appuyée (descend de 2, le bord passe de 4 à 2), choisie (or pâle, contour de 2), inactive (zone de repos, sans relief), en cours (indicateur dans la touche, largeur constante).
+
+## 4. Mouvement
+
+| Moment | Durée | Vibration | Jeton |
+|---|---|---|---|
+| Appui sur une touche | 80 ms | aucune | ★ `press` |
+| Ajout au panier | 220 ms | légère | ★ `addToCart` |
+| Dépassement du stock | 200 ms | avertissement | ★ `warn` |
+| Ouverture d'une feuille | 240 ms | aucune | ★ `sheet` |
+| Changement d'onglet | 240 ms | sélection, sur iPhone | ★ `tab` |
+| Grille ↔ liste | 180 ms, position gardée | aucune | ★ `viewSwitch` |
+| Vente validée | 320 ms, `easeOutBack` | succès | ★ `success` |
+| Chargement | respiration 1,1 s | aucune | ★ `breathing` |
+
+Courbe commune : `easeOutCubic`. Si le système demande de réduire les animations, l'état final s'affiche directement. Aujourd'hui, 8 fichiers seulement respectent ce réglage, pour 29 fichiers qui contiennent des durées : un point d'entrée unique, `AppMotion.of(context)`, s'en charge.
+
+## 5. Icônes
+
+La maquette nomme des icônes **Phosphor**. Les cinq onglets utilisent les tracés d'origine ; les autres sont redessinées dans les maquettes, avec la consigne d'utiliser les vraies dans l'app.
+
+**`phosphor_flutter` est inutilisable.** Sa dernière version (2.1.0, mai 2024) étend `IconData`, devenue `final` : la compilation échoue sous Flutter 3.44.
+
+> Error: The class 'IconData' can't be extended outside of its library because it's a final class.
+
+Solution proposée (arbitrage A-01) : embarquer les polices Phosphor officielles (licence MIT) et déclarer nos propres constantes `AppIcons`. Aucune dépendance ajoutée, rendu vérifié sous Flutter 3.44. Flutter retire à la compilation les glyphes inutilisés : une quarantaine d'icônes ne pèse que quelques kilo-octets.
+
+L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinctes), plus `StrokeIcon`. Le remplacement se fait écran par écran, avec sa phase.
+
+## 6. Composants
+
+| Composant actuel | Évolution | Phase |
+|---|---|---|
+| `ButtonFrame`, `PrimaryButton`, `SecondaryButton` (97 usages) | Relief, descente à l'appui, hauteurs ; **signatures inchangées** | P2 |
+| 86 boutons Material bruts dans 45 fichiers | Remplacés par `PrimaryButton`, `SecondaryButton` ou ★ `LinkAction` | avec chaque écran |
+| `SegmentedControl`, `QuickChoiceButton` | Deux touches séparées ; choisi en or pâle | P2 |
+| `UnderlineTabs` | Remplacé par ★ `FilterKeys` (filtres en touches) | P2 |
+| `QuantityStepper` | Touches − et + de 44 séparées | P2 |
+| `AppTextField`, `AppSearchBar` | Étiquette toujours visible, contour de champ | P2 |
+| `AmountDisplay` | FCFA à demi-taille, réduction si le montant ne tient pas | P2 |
+| `AppCard`, `FlatList`, `AppListGroup`, `DefinitionRow` | Filets, sans carte | P2 |
+| `EmptyState`, `SkeletonBox`, `StatusIndicator` | Nouveau style ; ★ `NoticeBanner` regroupe les bandeaux | P2 |
+| `OfflineStatusIndicator`, `ConnectionRequired` | Textes de la planche `DS-Messages` | P2 |
+| `AppDialog`, `ConfirmDialog`, feuilles (24 appels) | ★ `showAppSheet`, un seul point d'entrée, Android et iPhone | P2 |
+| `StrokeIcon` | Remplacé par `AppIcons` | P1 à P3 |
+| ★ `ViewModeSwitch`, `ProductTile`, `ProductRow`, `ProductArtwork` | Nouveaux | P2, P6 |
+| ★ `AdaptiveShell`, `SplitView` | Barre, rail ou menu latéral ; liste et détail | P3 |
+| ★ `TourStep` | Bulle des visites, autour de `showcaseview` | P12 |
+| `ZigzagClipper` | Inchangé | |
+
+## 7. Largeurs d'écran
+
+| Espace disponible | Navigation | Disposition |
+|---|---|---|
+| Largeur < 600 | Barre basse | Une colonne ; grille à 2 colonnes |
+| 600 à 1199 | Rail de 92 | Deux panneaux : catalogue et panier, liste et fiche |
+| ≥ 1200 | Menu latéral avec libellés | Deux panneaux, grille plus large |
+| Téléphone Android en paysage | Rail | Deux panneaux, en-têtes compacts |
+| iPhone en paysage | Barre d'onglets flottante | Deux panneaux |
+
+Aujourd'hui, `responsive.dart` (360 / 600 / 900) n'est utilisé que par deux écrans, et la barre basse reste affichée partout. La règle devient : **mesurer l'espace reçu par le widget** (`LayoutBuilder`), pas la taille de l'appareil.
