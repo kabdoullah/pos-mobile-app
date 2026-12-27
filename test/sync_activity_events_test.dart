@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/api_models/sync_responses_dto.dart';
 import 'package:mobile/core/session/activity_log.dart';
 import 'package:mobile/core/session/operation_author.dart';
@@ -272,7 +273,10 @@ void main() {
           type: DioExceptionType.connectionError,
         ),
       );
-      await push.pushPendingOperations();
+      await expectLater(
+        push.pushPendingOperations(),
+        throwsA(isA<ConnectionException>()),
+      );
       expect((await activityEntries()).single.retryCount, 2);
     });
 

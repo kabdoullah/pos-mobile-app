@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/api_models/cash_session_dto.dart';
 import 'package:mobile/core/network/api_models/sync_responses_dto.dart';
 import 'package:mobile/core/storage/device_id_storage.dart';
@@ -40,6 +41,13 @@ DioException apiError(int status, String code, {String? field}) => DioException(
 );
 
 /// Pas de réseau.
+/// Requête partie, réponse jamais reçue : la suite de la file continue.
+DioException lostResponse() => DioException(
+  requestOptions: RequestOptions(path: '/cash-sessions'),
+  type: DioExceptionType.receiveTimeout,
+);
+
+/// Connexion impossible : l'envoi s'arrête là.
 DioException networkError() => DioException(
   requestOptions: RequestOptions(path: '/api/v1/cash-sessions'),
   type: DioExceptionType.connectionError,
@@ -213,7 +221,10 @@ void main() {
       final session = await repository.openSession(openingAmount: d('0'));
       when(() => cashRemote.openSession(any())).thenThrow(networkError());
 
-      await push.pushPendingOperations();
+      await expectLater(
+        push.pushPendingOperations(),
+        throwsA(isA<ConnectionException>()),
+      );
 
       final entry = await entryOf('cash_session_open', session.id);
       expect(entry.status, 'pending');
@@ -399,7 +410,10 @@ void main() {
         );
       });
 
-      await push.pushPendingOperations();
+      await expectLater(
+        push.pushPendingOperations(),
+        throwsA(isA<ConnectionException>()),
+      );
       final afterFailure = await entryOf('cash_session_close', session.id);
       expect(afterFailure.status, 'pending');
       expect(afterFailure.retryCount, 1);
@@ -945,7 +959,10 @@ void main() {
         when(() => syncRemote.pushSales(any())).thenThrow(networkError());
         movementAccepted();
 
-        await push.pushPendingOperations();
+        await expectLater(
+          push.pushPendingOperations(),
+          throwsA(isA<ConnectionException>()),
+        );
 
         verifyNever(() => cashRemote.createMovement(any(), any()));
         final held = await entryOf('cash_movement', cashOut.id);
@@ -997,7 +1014,10 @@ void main() {
         () => cashRemote.createMovement(any(), any()),
       ).thenThrow(networkError());
 
-      await push.pushPendingOperations();
+      await expectLater(
+        push.pushPendingOperations(),
+        throwsA(isA<ConnectionException>()),
+      );
 
       final sent = verify(
         () => cashRemote.createMovement(any(), captureAny()),
@@ -1096,7 +1116,10 @@ void main() {
         ),
       );
 
-      await push.pushPendingOperations();
+      await expectLater(
+        push.pushPendingOperations(),
+        throwsA(isA<ConnectionException>()),
+      );
 
       final entry = await entryOf('cash_session_open', session.id);
       expect(entry.status, 'pending');
@@ -1187,7 +1210,7 @@ void main() {
       serverAccepts(calls);
       when(
         () => cashRemote.closeSession(any(), any()),
-      ).thenThrow(networkError());
+      ).thenThrow(lostResponse());
 
       await push.pushPendingOperations();
 

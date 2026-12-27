@@ -4,11 +4,7 @@ import '../../../core/config.dart';
 
 /// Lit le build minimal exigé dans la réponse de `GET /health`.
 ///
-/// C'est aussi la première requête de l'app : sur Render (offre gratuite),
-/// le serveur s'endort après 15 min sans trafic et met près d'une minute à
-/// redémarrer. Lancée au démarrage, elle le réveille pendant la saisie du
-/// numéro et du mot de passe. Dio nu (sans intercepteurs) : `/health` est
-/// public.
+/// Dio nu (sans intercepteurs) : `/health` est public.
 class AppUpdateRemoteDataSource {
   /// Crée la source distante.
   AppUpdateRemoteDataSource({Dio? dio}) : _dio = dio;

@@ -1,16 +1,21 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/network_providers.dart';
 import 'package:mobile/core/network/token_storage.dart';
 import 'package:mobile/core/sync/pull_service.dart';
 import 'package:mobile/core/sync/push_service.dart';
 import 'package:mobile/core/sync/sync_orchestrator.dart';
+import 'package:mobile/core/sync/sync_queue_repository.dart';
+import 'package:mobile/core/sync/sync_remote_datasource.dart';
 import 'package:mobile/database/app_database.dart';
 import 'package:mobile/features/auth/domain/entities/user.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
@@ -20,6 +25,8 @@ import 'package:mobile/core/sync/cash_session_restore.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 
 class MockPushService extends Mock implements PushService {}
+
+class _MockSyncRemote extends Mock implements SyncRemoteDataSource {}
 
 class MockPullService extends Mock implements PullService {}
 
@@ -61,7 +68,7 @@ void main() {
         () => mockPullService.pullChanges(
           forceFullPull: any(named: 'forceFullPull'),
         ),
-      ).thenAnswer((_) async => true);
+      ).thenAnswer((_) async {});
     });
 
     /// Container authentifié ; pas de store id dans le token, donc la garde
@@ -136,7 +143,6 @@ void main() {
         ),
       ).thenAnswer((_) async {
         callOrder.add('pull');
-        return true;
       });
 
       final container = await makeContainer();
@@ -289,6 +295,138 @@ void main() {
         );
       },
     );
+
+    test('serveur introuvable : la synchro échoue et dit pourquoi, la date de '
+        'dernière synchro ne bouge pas (N-1)', () async {
+      final container = await makeContainer();
+      final orchestrator = container.read(syncOrchestratorProvider.notifier);
+      await orchestrator.syncNow();
+      final lastSyncAt =
+          (container.read(syncOrchestratorProvider) as SyncStatusIdle)
+              .lastSyncAt;
+
+      // Vrai service de récupération : c'est lui qui avalait l'erreur.
+      final remote = _MockSyncRemote();
+      when(
+        () => remote.getChanges(
+          since: any(named: 'since'),
+          limit: any(named: 'limit'),
+          cursor: any(named: 'cursor'),
+        ),
+      ).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(path: '/sync/changes'),
+          type: DioExceptionType.connectionError,
+          error: const SocketException('Failed host lookup: x'),
+        ),
+      );
+      final db = container.read(databaseProvider);
+      final pull = PullService(
+        remoteDataSource: remote,
+        db: db,
+        queueRepository: SyncQueueRepository(db: db),
+      );
+      when(
+        () => mockPullService.pullChanges(
+          forceFullPull: any(named: 'forceFullPull'),
+        ),
+      ).thenAnswer((_) => pull.pullChanges());
+
+      await orchestrator.syncNow();
+
+      final status = container.read(syncOrchestratorProvider);
+      expect(status, isA<SyncStatusError>());
+      expect(
+        (status as SyncStatusError).message,
+        contains('introuvable sur ce réseau'),
+      );
+      expect(status.lastSyncAt, lastSyncAt);
+    });
+
+    group('demande pendant une synchro (N-2)', () {
+      late Completer<void> pulling;
+      late int pushes;
+
+      setUp(() {
+        pulling = Completer<void>();
+        pushes = 0;
+        when(
+          () => mockPushService.pushPendingOperations(),
+        ).thenAnswer((_) async => pushes++);
+      });
+
+      /// Bloque la première récupération jusqu'à [pulling].
+      void holdPull() => when(
+        () => mockPullService.pullChanges(
+          forceFullPull: any(named: 'forceFullPull'),
+        ),
+      ).thenAnswer((_) => pulling.future);
+
+      test('file déjà lue : un seul nouvel envoi suit', () async {
+        holdPull();
+        final container = await makeContainer();
+        final orchestrator = container.read(syncOrchestratorProvider.notifier);
+        final first = orchestrator.syncNow();
+        await untilCalled(
+          () => mockPullService.pullChanges(
+            forceFullPull: any(named: 'forceFullPull'),
+          ),
+        );
+
+        // Trois ventes pendant la récupération.
+        await orchestrator.syncNow();
+        await orchestrator.syncNow();
+        await orchestrator.syncNow();
+        expect(pushes, 1, reason: 'jamais deux envois en même temps');
+
+        pulling.complete();
+        await first;
+        expect(pushes, 2);
+        expect(container.read(syncOrchestratorProvider), isA<SyncStatusIdle>());
+      });
+
+      test('récupération complète demandée : elle a bien lieu', () async {
+        holdPull();
+        final container = await makeContainer();
+        final orchestrator = container.read(syncOrchestratorProvider.notifier);
+        final first = orchestrator.syncNow();
+        await untilCalled(
+          () => mockPullService.pullChanges(
+            forceFullPull: any(named: 'forceFullPull'),
+          ),
+        );
+
+        await orchestrator.syncNow(forceFullPull: true);
+        pulling.complete();
+        await first;
+
+        verify(
+          () => mockPullService.pullChanges(forceFullPull: true),
+        ).called(1);
+      });
+
+      test('synchro en échec : pas de relance immédiate', () async {
+        holdPull();
+        final container = await makeContainer();
+        final orchestrator = container.read(syncOrchestratorProvider.notifier);
+        final first = orchestrator.syncNow();
+        await untilCalled(
+          () => mockPullService.pullChanges(
+            forceFullPull: any(named: 'forceFullPull'),
+          ),
+        );
+
+        await orchestrator.syncNow();
+        pulling.completeError(ConnectionException());
+        await first;
+
+        expect(pushes, 1);
+        expect(
+          container.read(syncOrchestratorProvider),
+          isA<SyncStatusError>(),
+        );
+      });
+    });
 
     test('syncNow is skipped while not authenticated', () async {
       final container = await makeContainer();

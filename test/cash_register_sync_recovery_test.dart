@@ -12,6 +12,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/api_models/cash_session_dto.dart';
 import 'package:mobile/core/network/api_models/sale_dto.dart';
 import 'package:mobile/core/network/api_models/sale_return_dto.dart';
@@ -53,6 +54,13 @@ DioException _apiError(int status, String code, {String? field}) =>
       ),
     );
 
+/// Requête partie, réponse jamais reçue : la suite de la file continue.
+DioException _lostResponse() => DioException(
+  requestOptions: RequestOptions(path: '/cash-sessions'),
+  type: DioExceptionType.receiveTimeout,
+);
+
+/// Connexion impossible : l'envoi s'arrête là.
 DioException _networkError() => DioException(
   requestOptions: RequestOptions(path: '/api/v1/cash-sessions'),
   type: DioExceptionType.connectionError,
@@ -360,7 +368,7 @@ void main() {
         'au cycle suivant, même clé d\'idempotence', () async {
       final session = await open();
       final saleId = await sell(session.id);
-      when(() => cashRemote.openSession(any())).thenThrow(_networkError());
+      when(() => cashRemote.openSession(any())).thenThrow(_lostResponse());
       salesFailOnUnknownSession();
       for (var i = 0; i < 5; i++) {
         await push.pushPendingOperations();
@@ -432,7 +440,7 @@ void main() {
         final session = await openWithServer(
           () => when(
             () => cashRemote.openSession(any()),
-          ).thenThrow(_networkError()),
+          ).thenThrow(_lostResponse()),
         );
         final saleId = await sell(session.id);
         salesFailOnUnknownSession();
@@ -809,7 +817,13 @@ void main() {
         await closeAt(session.id, _openedAt.add(const Duration(hours: 2)));
         when(() => cashRemote.closeSession(any(), any())).thenThrow(error);
 
-        await push.pushPendingOperations();
+        final sent = push.pushPendingOperations();
+        await expectLater(
+          sent,
+          error.type == DioExceptionType.connectionError
+              ? throwsA(isA<ConnectionException>())
+              : completes,
+        );
 
         expectRetried(await entryOf('cash_session_close', session.id));
         verifyNever(() => cashRemote.getSession(any()));

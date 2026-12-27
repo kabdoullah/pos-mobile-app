@@ -19,14 +19,14 @@ DioException _dio(DioExceptionType type, {int? status, Object? data}) {
 }
 
 void main() {
-  test('une DioException de connexion donne le message hors ligne', () {
+  test('une connexion impossible donne le message « serveur injoignable »', () {
     expect(
       errorToFrench(_dio(DioExceptionType.connectionError)),
-      ConnectionException.offlineMessage,
+      ConnectionException.unreachableMessage,
     );
   });
 
-  test('un délai dépassé donne le message « serveur démarre »', () {
+  test('un délai dépassé donne le message « connexion trop lente »', () {
     expect(
       errorToFrench(_dio(DioExceptionType.receiveTimeout)),
       ConnectionException.timeoutMessage,

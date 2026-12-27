@@ -102,6 +102,16 @@ void main() {
     expect(find.text('10 nov. · 09:00'), findsOneWidget);
   });
 
+  testWidgets('échec : la cause est affichée (UX-02)', (tester) async {
+    await pumpPage(
+      tester,
+      pending: 2,
+      status: const SyncStatusError(message: 'Serveur introuvable.'),
+    );
+
+    expect(find.textContaining('Serveur introuvable.'), findsOneWidget);
+  });
+
   testWidgets('« Envoyer maintenant » lance la synchro', (tester) async {
     final sync = await pumpPage(tester, pending: 2);
     await tester.tap(find.text('Envoyer maintenant'));

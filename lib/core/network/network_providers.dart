@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../device/device_descriptor.dart';
 import '../../database/database_provider.dart';
+import '../providers/connectivity_provider.dart';
 import '../session/roster.dart';
 import '../storage/pin_storage.dart';
 import '../sync/device_sequence.dart';
@@ -117,6 +118,8 @@ Dio dio(Ref ref) {
     refresher: ref.watch(sessionRefresherProvider),
     onSessionEnded: controller.add,
     onStoreSuspended: suspended.add,
+    // État encore inconnu (démarrage) : supposé en ligne.
+    isOnline: () => ref.read(isOnlineProvider).value ?? true,
     deviceContact: ref.watch(deviceContactInterceptorProvider),
   );
 }

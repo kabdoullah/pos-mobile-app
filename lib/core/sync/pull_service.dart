@@ -35,14 +35,14 @@ class PullService {
   /// Récupère tous les changements du serveur et les écrit dans drift
   /// (idempotent).
   ///
-  /// Retourne true si la récupération a réussi, false sinon. En cas de succès,
-  /// met à jour la métadonnée last_pull_at.
+  /// En cas de succès, met à jour la métadonnée last_pull_at. Un échec est
+  /// relancé à l'appelant, qui l'affiche.
   ///
   /// Quand [forceFullPull] vaut true, ignore [last_pull_at] et récupère tout le
   /// catalogue (since=null). À utiliser pour un rafraîchissement manuel, afin
   /// de récupérer les produits insérés côté serveur avec un horodatage
   /// antérieur à last_pull_at.
-  Future<bool> pullChanges({bool forceFullPull = false}) async {
+  Future<void> pullChanges({bool forceFullPull = false}) async {
     try {
       final storage = SyncMetadataStorage(_db);
       final lastPullAt = forceFullPull ? null : await storage.getLastPullAt();
@@ -270,11 +270,9 @@ class PullService {
         await storage.setLastPullAt(timestamp);
         _logger?.d('Pull completed. Server time: $serverTime');
       }
-
-      return true;
     } catch (e, st) {
       _logger?.e('Pull failed', error: e, stackTrace: st);
-      return false;
+      rethrow;
     }
   }
 

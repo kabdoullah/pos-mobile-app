@@ -32,13 +32,12 @@ class AppConfig {
   /// Vrai si l'app tourne en mode développement.
   static bool get isDev => _flavor == AppFlavor.dev;
 
-  /// Timeout de connexion TCP en secondes. La passerelle Render accepte la
-  /// connexion tout de suite, même serveur en veille : inutile d'attendre plus.
-  static const int httpConnectTimeoutSeconds = 30;
+  /// Timeout de connexion en secondes (DNS compris) : une panne de réseau doit
+  /// s'expliquer à l'écran en moins de 15 s.
+  static const int httpConnectTimeoutSeconds = 12;
 
-  /// Timeout de réception HTTP en secondes, identique en dev et en prod : tant
-  /// que l'API est sur Render (offre gratuite), la première requête après une
-  /// veille attend le réveil du serveur (~50 s, parfois plus).
+  /// Timeout de réception HTTP en secondes, identique en dev et en prod :
+  /// large, pour les envois (photos, gros lots) sur un réseau mobile lent.
   static const int httpReceiveTimeoutSeconds = 90;
 
   /// Nombre max de tentatives de PIN avant blocage temporaire.
