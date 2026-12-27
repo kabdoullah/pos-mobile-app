@@ -25,5 +25,6 @@ extension StockMovementDtoToDomain on StockMovementDto {
     saleId: saleId,
     note: note,
     createdAt: DateTime.parse(createdAt),
+    isInitial: isInitial,
   );
 }

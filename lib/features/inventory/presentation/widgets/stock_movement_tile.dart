@@ -24,12 +24,14 @@ class StockMovementTile extends StatelessWidget {
   /// Nom du produit concerné (vue globale uniquement).
   final String? productName;
 
-  static String _reasonLabel(StockMovementReason reason) => switch (reason) {
-    StockMovementReason.sale => 'Vente',
-    StockMovementReason.manualAdjustment => 'Ajustement',
-    StockMovementReason.catalogUpdate => 'Modification du produit',
-    StockMovementReason.customerReturn => 'Retour client',
-  };
+  static String _reasonLabel(StockMovement movement) =>
+      switch (movement.reason) {
+        _ when movement.isInitial => 'Stock de départ',
+        StockMovementReason.sale => 'Vente',
+        StockMovementReason.manualAdjustment => 'Ajustement',
+        StockMovementReason.catalogUpdate => 'Modification du produit',
+        StockMovementReason.customerReturn => 'Retour client',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +53,7 @@ class StockMovementTile extends StatelessWidget {
 
     final details = [
       DateFormat('d MMM · HH:mm', 'fr_FR').format(movement.createdAt),
-      if (productName != null) _reasonLabel(movement.reason),
+      if (productName != null) _reasonLabel(movement),
       if (note != null && note.isNotEmpty) note,
     ].join(' · ');
 
@@ -75,7 +77,7 @@ class StockMovementTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    productName ?? _reasonLabel(movement.reason),
+                    productName ?? _reasonLabel(movement),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodyStrong,

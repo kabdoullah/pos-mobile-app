@@ -31,5 +31,9 @@ sealed class StockMovement with _$StockMovement {
     String? saleId,
     String? note,
     required DateTime createdAt,
+
+    /// Stock saisi à la création du produit (premier mouvement, selon le
+    /// serveur) : [reason] vaut alors [StockMovementReason.catalogUpdate].
+    @Default(false) bool isInitial,
   }) = _StockMovement;
 }
