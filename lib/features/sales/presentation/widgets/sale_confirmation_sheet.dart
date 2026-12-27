@@ -25,6 +25,11 @@ import 'whatsapp_receipt_sheet.dart';
 ///
 /// Le panier est déjà vidé : fermer la feuille (bouton, glissement ou tap
 /// extérieur) revient directement à une nouvelle vente.
+///
+/// Navigateur racine obligatoire : la feuille s'ouvre pendant que l'écran
+/// Encaisser, lui aussi sur la racine, finit de se fermer. Dans l'onglet,
+/// la racine annoncerait ensuite à Android qu'il n'y a rien à fermer, et le
+/// bouton Retour quitterait l'app.
 Future<void> showSaleConfirmationSheet(
   BuildContext context, {
   required Sale sale,
@@ -33,6 +38,7 @@ Future<void> showSaleConfirmationSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     builder: (_) =>
         SaleConfirmationSheet(sale: sale, items: items, change: change),
