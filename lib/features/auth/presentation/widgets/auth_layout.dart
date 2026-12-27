@@ -119,7 +119,8 @@ class _ReadingWidth extends StatelessWidget {
 }
 
 /// Marque de l'app en tête des écrans d'entrée (connexion, nouveau mot de
-/// passe) : pastille couleur de marque et nom « Ma Caisse », sobre.
+/// passe) : icône de l'app (la même que sur le Play Store) et nom « Ma
+/// Caisse », sobre.
 class AuthBrandBand extends StatelessWidget {
   /// Crée la marque.
   const AuthBrandBand({super.key});
@@ -142,12 +143,15 @@ class AuthBrandBand extends StatelessWidget {
           excludeSemantics: true,
           child: Row(
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.brand,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+              // L'icône a son propre fond : la même en clair et en sombre.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+                child: Image.asset(
+                  'assets/images/app_icon.png',
+                  width: 28,
+                  height: 28,
+                  filterQuality: FilterQuality.medium,
                 ),
-                child: const SizedBox.square(dimension: 28),
               ),
               const SizedBox(width: AppSpacing.sm + 2),
               Text(
