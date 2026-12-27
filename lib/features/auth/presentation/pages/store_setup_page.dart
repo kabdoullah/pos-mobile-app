@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
@@ -11,6 +13,7 @@ import '../../domain/entities/store.dart';
 import '../../providers/store_provider.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_layout.dart';
+import '../widgets/registration_exit.dart';
 import '../widgets/registration_stepper.dart';
 
 /// Page de création/configuration de la boutique.
@@ -285,7 +288,14 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
         ),
       );
     }
-    return AuthScaffold(child: form);
+    // Étape 2 : aucun retour possible vers « Compte » (déjà créé).
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isLoading) unawaited(confirmRegistrationExit(context));
+      },
+      child: AuthScaffold(child: form),
+    );
   }
 
   /// État replié : une seule ligne, pour ne pas donner l'impression d'un

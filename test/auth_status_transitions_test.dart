@@ -447,6 +447,8 @@ void main() {
     expect(status, isA<AuthPinSetupRequired>());
     // Hors du parcours d'inscription : pas de retour vers la boutique.
     expect((status! as AuthPinSetupRequired).canReturnToStoreSetup, isFalse);
+    // L'inscription n'est pas finie : Retour demande confirmation (UX-03).
+    expect((status as AuthPinSetupRequired).isFirstPin, isTrue);
   });
 
   test('email déjà utilisé : erreur rattachée au champ email', () async {

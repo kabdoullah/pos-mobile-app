@@ -76,11 +76,19 @@ class AuthStoreSetupRequired extends AuthStatus {
 /// Après la création du PIN → `Authenticated`.
 class AuthPinSetupRequired extends AuthStatus {
   /// Constructeur.
-  const AuthPinSetupRequired({this.canReturnToStoreSetup = false});
+  const AuthPinSetupRequired({
+    this.canReturnToStoreSetup = false,
+    this.isFirstPin = false,
+  });
 
   /// True dans le parcours d'inscription : l'utilisateur peut revenir à
   /// l'étape boutique (voir [Auth.returnToStoreSetup]).
   final bool canReturnToStoreSetup;
+
+  /// True quand le compte n'a encore aucun PIN (inscription reprise après une
+  /// fermeture de l'app, connexion avant la création du PIN) ; false pour le
+  /// remplacement d'un PIN (« Code PIN oublié »).
+  final bool isFirstPin;
 }
 
 /// Token valide + utilisateur authentifié, PIN à saisir (lancement,
@@ -459,7 +467,7 @@ class Auth extends _$Auth {
     if (known != null && known.pinSet) return AuthPinRequired(member: known);
     return await repo.hasPinSetup()
         ? const AuthPinRequired()
-        : const AuthPinSetupRequired();
+        : const AuthPinSetupRequired(isFirstPin: true);
   }
 
   /// Le membre de l'appareil lu sur le serveur, ou null sans réponse (le

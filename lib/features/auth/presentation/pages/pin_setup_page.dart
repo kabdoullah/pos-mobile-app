@@ -15,6 +15,7 @@ import '../../domain/usecases/pin_policy.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/pin_numpad.dart';
+import '../widgets/registration_exit.dart';
 import '../widgets/registration_stepper.dart';
 
 /// Écran de choix du code PIN à 6 chiffres — saisie puis confirmation, pavé
@@ -143,7 +144,8 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
   }
 
   /// Retour : de la confirmation à la saisie, puis de la saisie à l'étape
-  /// boutique (inscription uniquement).
+  /// boutique (inscription uniquement). Sans étape précédente (inscription
+  /// reprise après une fermeture de l'app), demande avant de quitter.
   void _goBack() {
     if (_step == 1) {
       setState(() {
@@ -154,6 +156,8 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
       });
     } else if (_inRegistration) {
       ref.read(authProvider.notifier).returnToStoreSetup();
+    } else {
+      unawaited(confirmRegistrationExit(context));
     }
   }
 
@@ -166,13 +170,14 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
     final isMigration = status is AuthAuthenticated && status.pinMigrationDue;
     final cs = Theme.of(context).colorScheme;
     final canGoBack = _step == 1 || _inRegistration;
+    final isFirstPin = status is AuthPinSetupRequired && status.isFirstPin;
 
     final (title, detail) = _saving
         ? ('Enregistrement du code…', null)
         : (_errorTitle, _errorDetail);
 
     return PopScope(
-      canPop: !canGoBack,
+      canPop: !canGoBack && !isFirstPin,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_saving) _goBack();
       },
