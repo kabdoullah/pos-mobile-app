@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/network_providers.dart';
 import 'package:mobile/core/network/token_storage.dart';
 import 'package:mobile/core/sync/pull_service.dart';
@@ -340,6 +341,91 @@ void main() {
         contains('introuvable sur ce réseau'),
       );
       expect(status.lastSyncAt, lastSyncAt);
+    });
+
+    group('demande pendant une synchro (N-2)', () {
+      late Completer<void> pulling;
+      late int pushes;
+
+      setUp(() {
+        pulling = Completer<void>();
+        pushes = 0;
+        when(
+          () => mockPushService.pushPendingOperations(),
+        ).thenAnswer((_) async => pushes++);
+      });
+
+      /// Bloque la première récupération jusqu'à [pulling].
+      void holdPull() => when(
+        () => mockPullService.pullChanges(
+          forceFullPull: any(named: 'forceFullPull'),
+        ),
+      ).thenAnswer((_) => pulling.future);
+
+      test('file déjà lue : un seul nouvel envoi suit', () async {
+        holdPull();
+        final container = await makeContainer();
+        final orchestrator = container.read(syncOrchestratorProvider.notifier);
+        final first = orchestrator.syncNow();
+        await untilCalled(
+          () => mockPullService.pullChanges(
+            forceFullPull: any(named: 'forceFullPull'),
+          ),
+        );
+
+        // Trois ventes pendant la récupération.
+        await orchestrator.syncNow();
+        await orchestrator.syncNow();
+        await orchestrator.syncNow();
+        expect(pushes, 1, reason: 'jamais deux envois en même temps');
+
+        pulling.complete();
+        await first;
+        expect(pushes, 2);
+        expect(container.read(syncOrchestratorProvider), isA<SyncStatusIdle>());
+      });
+
+      test('récupération complète demandée : elle a bien lieu', () async {
+        holdPull();
+        final container = await makeContainer();
+        final orchestrator = container.read(syncOrchestratorProvider.notifier);
+        final first = orchestrator.syncNow();
+        await untilCalled(
+          () => mockPullService.pullChanges(
+            forceFullPull: any(named: 'forceFullPull'),
+          ),
+        );
+
+        await orchestrator.syncNow(forceFullPull: true);
+        pulling.complete();
+        await first;
+
+        verify(
+          () => mockPullService.pullChanges(forceFullPull: true),
+        ).called(1);
+      });
+
+      test('synchro en échec : pas de relance immédiate', () async {
+        holdPull();
+        final container = await makeContainer();
+        final orchestrator = container.read(syncOrchestratorProvider.notifier);
+        final first = orchestrator.syncNow();
+        await untilCalled(
+          () => mockPullService.pullChanges(
+            forceFullPull: any(named: 'forceFullPull'),
+          ),
+        );
+
+        await orchestrator.syncNow();
+        pulling.completeError(ConnectionException());
+        await first;
+
+        expect(pushes, 1);
+        expect(
+          container.read(syncOrchestratorProvider),
+          isA<SyncStatusError>(),
+        );
+      });
     });
 
     test('syncNow is skipped while not authenticated', () async {

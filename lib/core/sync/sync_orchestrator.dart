@@ -61,6 +61,14 @@ class SyncStatusError extends SyncStatus {
 class SyncOrchestrator extends _$SyncOrchestrator with WidgetsBindingObserver {
   bool _isSyncing = false;
 
+  /// Vrai dès que la synchro en cours a commencé à lire la file : une
+  /// opération créée ensuite peut lui échapper.
+  bool _queueRead = false;
+
+  /// Synchro redemandée pendant celle en cours : relancée une fois à la fin.
+  /// [full] garde une demande de récupération complète.
+  ({bool full})? _again;
+
   /// Dernière synchro réussie, gardée pour l'afficher après un échec.
   DateTime? _lastSyncAt;
 
@@ -199,7 +207,9 @@ class SyncOrchestrator extends _$SyncOrchestrator with WidgetsBindingObserver {
 
   /// Orchestre une synchro complète : envoi des opérations de caisse, des
   /// ventes, des retours et du catalogue, puis récupération.
-  /// Protégé contre les synchros concurrentes (une seule à la fois). L'envoi
+  /// Protégé contre les synchros concurrentes (une seule à la fois) : une
+  /// demande faite pendant une synchro est honorée par un seul nouveau
+  /// passage à la fin, sauf si la synchro échoue. L'envoi
   /// passe en premier pour que les changements locaux non envoyés soient
   /// remontés avant la récupération.
   ///
@@ -207,18 +217,42 @@ class SyncOrchestrator extends _$SyncOrchestrator with WidgetsBindingObserver {
   /// récupère tout le catalogue. À utiliser quand l'utilisateur déclenche un
   /// rafraîchissement manuel.
   Future<void> syncNow({bool forceFullPull = false}) async {
-    final authState = ref.read(authProvider);
-    if (authState.value is! AuthAuthenticated) {
+    if (!_isAuthenticated) {
       _logger.d('Sync skipped: not authenticated');
       return;
     }
 
     if (_isSyncing) {
-      _logger.d('Sync already in progress, ignoring concurrent request');
+      // File pas encore lue : la synchro en cours suffit.
+      if (_queueRead || forceFullPull) {
+        _logger.d('Sync already in progress, one more pass scheduled');
+        _again = (full: forceFullPull || (_again?.full ?? false));
+      }
       return;
     }
 
     _isSyncing = true;
+    try {
+      var full = forceFullPull;
+      while (await _syncOnce(forceFullPull: full)) {
+        final again = _again;
+        // Verrouillé ou déconnecté entre-temps : pas de nouveau passage.
+        if (again == null || !_isAuthenticated) break;
+        _again = null;
+        full = again.full;
+      }
+    } finally {
+      _isSyncing = false;
+      _again = null;
+    }
+  }
+
+  bool get _isAuthenticated =>
+      ref.read(authProvider).value is AuthAuthenticated;
+
+  /// Un passage complet. Retourne false s'il a échoué.
+  Future<bool> _syncOnce({required bool forceFullPull}) async {
+    _queueRead = false;
     state = const SyncStatusSyncing();
 
     // Garde changement de store : éviter la fuite cross-tenant.
@@ -254,6 +288,7 @@ class SyncOrchestrator extends _$SyncOrchestrator with WidgetsBindingObserver {
       // (`device_seq`) : ouverture → ventes et mouvements → clôture, les
       // ventes avant leurs retours. Puis catalogue, puis pull.
       _logger.d('Starting sync: push operations in creation order');
+      _queueRead = true;
       await pushService.pushPendingOperations();
 
       // Catégories avant produits : le serveur refuse un produit dont la
@@ -286,6 +321,7 @@ class SyncOrchestrator extends _$SyncOrchestrator with WidgetsBindingObserver {
       await _purgeSyncedEntries();
       _lastSyncAt = DateTime.now();
       state = SyncStatusIdle(lastSyncAt: _lastSyncAt);
+      return true;
     } catch (e, st) {
       _logger.e('Sync failed', error: e, stackTrace: st);
       state = SyncStatusError(
@@ -293,8 +329,7 @@ class SyncOrchestrator extends _$SyncOrchestrator with WidgetsBindingObserver {
         failedAt: DateTime.now(),
         lastSyncAt: _lastSyncAt,
       );
-    } finally {
-      _isSyncing = false;
+      return false;
     }
   }
 }
