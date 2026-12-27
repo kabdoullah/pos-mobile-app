@@ -8,6 +8,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/main_shell.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/payment_method_label.dart';
 import '../../domain/entities/sale.dart';
@@ -18,6 +19,7 @@ import '../../../subscription/presentation/providers/subscription_providers.dart
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/presentation/widgets/require_permission.dart';
+import '../../../home/presentation/providers/home_providers.dart';
 
 /// Période de l'historique, choisie par onglet.
 enum _Period { today, yesterday, week, month, custom }
@@ -34,10 +36,28 @@ class SalesHistoryPage extends ConsumerStatefulWidget {
 }
 
 class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
-  late DateTimeRange _range = _rangeFor(_Period.today);
   _Period _period = _Period.today;
+
+  /// Dates choisies, pour [_Period.custom] seulement : les autres périodes
+  /// suivent le jour courant (l'onglet peut rester ouvert après minuit).
+  DateTimeRange? _customRange;
   final _searchController = TextEditingController();
   String _query = '';
+  bool _wasActive = false;
+
+  /// Quitter l'onglet efface la recherche : oubliée, elle cacherait les
+  /// nouvelles ventes au retour. Ouvrir une vente ne quitte pas l'onglet.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isActive =
+        ActiveShellBranch.maybeOf(context) == ShellBranch.salesHistory;
+    if (_wasActive && !isActive) {
+      _searchController.clear();
+      _query = '';
+    }
+    _wasActive = isActive;
+  }
 
   @override
   void dispose() {
@@ -45,14 +65,12 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
     super.dispose();
   }
 
-  static DateTimeRange _rangeFor(_Period period) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+  static DateTimeRange _rangeFor(_Period period, DateTime today) {
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
     return switch (period) {
       _Period.yesterday => DateTimeRange(start: yesterday, end: yesterday),
       _Period.week => DateTimeRange(
-        start: today.subtract(const Duration(days: 6)),
+        start: DateTime(today.year, today.month, today.day - 6),
         end: today,
       ),
       _Period.month => DateTimeRange(
@@ -64,25 +82,29 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
     };
   }
 
+  /// Dates affichées quand le jour courant est [today].
+  DateTimeRange _rangeAt(DateTime today) => switch ((_period, _customRange)) {
+    (_Period.custom, final custom?) => custom,
+    _ => _rangeFor(_period, today),
+  };
+
   Future<void> _select(_Period period) async {
     if (period != _Period.custom) {
-      setState(() {
-        _period = period;
-        _range = _rangeFor(period);
-      });
+      setState(() => _period = period);
       return;
     }
+    final today = ref.read(todayProvider);
     final picked = await showModalBottomSheet<DateTimeRange>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => DateRangeFilterSheet(initialRange: _range),
+      builder: (_) => DateRangeFilterSheet(initialRange: _rangeAt(today)),
     );
     if (picked == null || !mounted) return;
     setState(() {
-      _range = picked;
+      _customRange = picked;
       // Une plage qui correspond à un onglet l'active.
       _period = _Period.values.firstWhere(
-        (p) => p != _Period.custom && _rangeFor(p) == picked,
+        (p) => p != _Period.custom && _rangeFor(p, today) == picked,
         orElse: () => _Period.custom,
       );
     });
@@ -91,26 +113,26 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    // Recalculée au changement de jour.
+    final today = ref.watch(todayProvider);
+    final range = _rangeAt(today);
     // Formule gratuite : 30 derniers jours seulement (ADR-0017). Les ventes
     // plus anciennes restent sur l'appareil, elles ne sont pas affichées.
     final floor = ref.watch(entitlementsProvider).historyStart(clock.now());
-    final limited = floor != null && _range.start.isBefore(floor);
-    final start = limited ? floor : _range.start;
-    final provider = salesHistoryProvider(
-      startDate: start,
-      endDate: _range.end,
-    );
+    final limited = floor != null && range.start.isBefore(floor);
+    final start = limited ? floor : range.start;
+    final provider = salesHistoryProvider(startDate: start, endDate: range.end);
     final salesAsync = ref.watch(provider);
     // Articles par vente : résumé de chaque ligne et recherche par produit.
     // Absents (chargement, erreur) : la liste s'affiche quand même.
     final items =
         ref
             .watch(
-              salesHistoryItemsProvider(startDate: start, endDate: _range.end),
+              salesHistoryItemsProvider(startDate: start, endDate: range.end),
             )
             .value ??
         const <String, List<SaleItemBrief>>{};
-    final isSingleDay = DateUtils.isSameDay(_range.start, _range.end);
+    final isSingleDay = DateUtils.isSameDay(range.start, range.end);
     // Caissier (TD-6) : ses ventes du jour seulement, sans choix de période
     // (les providers ramènent la plage à aujourd'hui).
     final ownOnly = ref.watch(salesScopeProvider) != null;
@@ -154,7 +176,7 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
                 (
                   value: _Period.custom,
                   label: _period == _Period.custom
-                      ? periodLabel(_range)
+                      ? periodLabel(range)
                       : 'Dates',
                 ),
               ],

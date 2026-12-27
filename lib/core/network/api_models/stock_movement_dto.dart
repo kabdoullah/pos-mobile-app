@@ -37,6 +37,8 @@ sealed class StockMovementDto with _$StockMovementDto {
     @JsonKey(name: 'created_by') String? createdBy,
     String? note,
     @JsonKey(name: 'created_at') required String createdAt,
+    // Absent d'un serveur plus ancien.
+    @JsonKey(name: 'is_initial') @Default(false) bool isInitial,
   }) = _StockMovementDto;
 
   /// Crée un [StockMovementDto] depuis du JSON.

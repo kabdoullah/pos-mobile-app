@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app_settings/app_settings.dart';
@@ -10,6 +11,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
+import '../../domain/repositories/bluetooth_refusal_repository.dart';
 import '../../domain/repositories/printer_repository.dart';
 import '../../providers/printing_di_providers.dart';
 import '../providers/printer_provider.dart';
@@ -27,9 +29,16 @@ class BluetoothSetupPage extends ConsumerStatefulWidget {
   ConsumerState<BluetoothSetupPage> createState() => _BluetoothSetupPageState();
 }
 
-class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage> {
+class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage>
+    with WidgetsBindingObserver {
   bool _hasPermission = false;
   bool _checkingPermission = true;
+
+  /// Dernier refus du commerçant ; null si rien n'a encore été demandé.
+  BluetoothRefusal? _refusal;
+
+  /// Demande système affichée : sa réponse prime sur la relecture au retour.
+  bool _requesting = false;
   List<BluetoothInfo> _pairedDevices = [];
   bool _isLoading = false;
   // ✨ track quel MAC est en cours de connexion — évite le spinner global sur tous les devices
@@ -43,7 +52,22 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkPermissions());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Retour des réglages du téléphone : l'autorisation a pu y être donnée.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_hasPermission && !_requesting) {
+      unawaited(_checkPermissions());
+    }
   }
 
   // BLUETOOTH_CONNECT n'existe que sur Android 12+ : sur iOS, permission_handler
@@ -53,41 +77,55 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage> {
       Platform.isIOS ? Permission.bluetooth : Permission.bluetoothConnect;
 
   Future<void> _checkPermissions() async {
+    final refusals = ref.read(bluetoothRefusalRepositoryProvider);
     final status = await _bluetoothPermission.status;
-    final hasPermission = status.isGranted;
+    final stored = await refusals.read();
+    if (!mounted || _requesting) return;
+    await _applyPermission(
+      granted: status.isGranted,
+      // Android répond « refusé » même si rien n'a été demandé : seul un
+      // refus mémorisé compte. iOS signale lui-même le refus définitif.
+      // `_refusal` d'abord : la réponse à une demande qui vient de se fermer
+      // n'est peut-être pas encore écrite.
+      refusal: status.isPermanentlyDenied
+          ? BluetoothRefusal.blocked
+          : _refusal ?? stored,
+    );
+  }
 
-    if (mounted) {
-      setState(() {
-        _hasPermission = hasPermission;
-        _checkingPermission = false;
-      });
-    }
-
-    if (hasPermission) {
-      await _loadDevices();
-    }
+  /// Affiche l'état de l'autorisation et le mémorise. Accordée : le refus est
+  /// oublié (un retrait dans les réglages n'est pas un refus) et les
+  /// imprimantes sont listées.
+  Future<void> _applyPermission({
+    required bool granted,
+    required BluetoothRefusal? refusal,
+  }) async {
+    final kept = granted ? null : refusal;
+    setState(() {
+      _hasPermission = granted;
+      _refusal = kept;
+      _checkingPermission = false;
+    });
+    await ref.read(bluetoothRefusalRepositoryProvider).save(kept);
+    if (granted && mounted) await _loadDevices();
   }
 
   Future<void> _requestPermission() async {
-    final result = await _bluetoothPermission.request();
-    if (result.isGranted) {
-      if (mounted) setState(() => _hasPermission = true);
-      await _loadDevices();
-    } else if (result.isDenied) {
-      if (mounted) setState(() => _checkingPermission = false);
-    } else if (result.isPermanentlyDenied) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Permission refusée. Ouvre les paramètres de l\'app.',
-            ),
-            duration: Duration(seconds: 3),
-          ),
-        );
-        await AppSettings.openAppSettings();
-      }
+    if (_requesting) return;
+    _requesting = true;
+    final PermissionStatus result;
+    try {
+      result = await _bluetoothPermission.request();
+    } finally {
+      _requesting = false;
     }
+    if (!mounted) return;
+    await _applyPermission(
+      granted: result.isGranted,
+      refusal: result.isPermanentlyDenied
+          ? BluetoothRefusal.blocked
+          : BluetoothRefusal.denied,
+    );
   }
 
   Future<void> _loadDevices() async {
@@ -202,14 +240,33 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage> {
       ];
     } else if (!_hasPermission) {
       content = [
-        _Message(
-          title: 'Accès Bluetooth refusé',
-          message:
-              'Ma Caisse a besoin du Bluetooth pour parler à '
-              'l’imprimante.',
-          actionLabel: 'Autoriser le Bluetooth',
-          onAction: _requestPermission,
-        ),
+        switch (_refusal) {
+          null => _Message(
+            title: 'Connectez votre imprimante',
+            message:
+                'Ma Caisse utilise le Bluetooth pour parler à '
+                'l’imprimante. Votre téléphone va vous demander '
+                'l’autorisation.',
+            actionLabel: 'Autoriser le Bluetooth',
+            onAction: _requestPermission,
+          ),
+          BluetoothRefusal.denied => _Message(
+            title: 'Accès Bluetooth refusé',
+            message:
+                'Ma Caisse a besoin du Bluetooth pour parler à '
+                'l’imprimante.',
+            actionLabel: 'Réessayer',
+            onAction: _requestPermission,
+          ),
+          BluetoothRefusal.blocked => const _Message(
+            title: 'Accès Bluetooth bloqué',
+            message:
+                'Pour imprimer, autorisez le Bluetooth pour Ma Caisse dans '
+                'les réglages du téléphone, puis revenez ici.',
+            actionLabel: 'Ouvrir les réglages',
+            onAction: AppSettings.openAppSettings,
+          ),
+        },
       ];
     } else if (_pairedDevices.isEmpty && savedName == null) {
       content = [

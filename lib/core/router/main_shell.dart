@@ -43,7 +43,10 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      body: ActiveShellBranch(
+        branch: ShellBranch.values[navigationShell.currentIndex],
+        child: navigationShell,
+      ),
       bottomNavigationBar: _AppBottomNav(
         selectedIndex: navigationShell.currentIndex,
         // `initialLocation: true` quand on retape l'onglet déjà actif :
@@ -55,6 +58,30 @@ class MainShell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Onglet affiché, pour qu'une page gardée en mémoire sache qu'on la quitte
+/// (les onglets restent construits). Un écran ouvert par-dessus les onglets
+/// ne le change pas.
+class ActiveShellBranch extends InheritedWidget {
+  /// Annonce [branch] aux pages de [child].
+  const ActiveShellBranch({
+    required this.branch,
+    required super.child,
+    super.key,
+  });
+
+  /// Onglet affiché.
+  final ShellBranch branch;
+
+  /// Onglet affiché, ou null hors de la [MainShell]. L'appelant est
+  /// reconstruit à chaque changement d'onglet.
+  static ShellBranch? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ActiveShellBranch>()?.branch;
+
+  @override
+  bool updateShouldNotify(ActiveShellBranch oldWidget) =>
+      branch != oldWidget.branch;
 }
 
 /// Destinations, dans l'ordre de [ShellBranch].

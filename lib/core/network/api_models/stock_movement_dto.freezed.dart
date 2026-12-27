@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StockMovementDto {
 
- String get id;@JsonKey(name: 'store_id') String get storeId;@JsonKey(name: 'product_id') String get productId;@JsonKey(name: 'quantity_delta') int? get quantityDelta; StockMovementReasonDto get reason;@JsonKey(name: 'resulting_stock') int? get resultingStock;@JsonKey(name: 'sale_id') String? get saleId;@JsonKey(name: 'created_by') String? get createdBy; String? get note;@JsonKey(name: 'created_at') String get createdAt;
+ String get id;@JsonKey(name: 'store_id') String get storeId;@JsonKey(name: 'product_id') String get productId;@JsonKey(name: 'quantity_delta') int? get quantityDelta; StockMovementReasonDto get reason;@JsonKey(name: 'resulting_stock') int? get resultingStock;@JsonKey(name: 'sale_id') String? get saleId;@JsonKey(name: 'created_by') String? get createdBy; String? get note;@JsonKey(name: 'created_at') String get createdAt;@JsonKey(name: 'is_initial') bool get isInitial;
 /// Create a copy of StockMovementDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $StockMovementDtoCopyWith<StockMovementDto> get copyWith => _$StockMovementDtoCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StockMovementDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.resultingStock, resultingStock) || other.resultingStock == resultingStock)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StockMovementDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.resultingStock, resultingStock) || other.resultingStock == resultingStock)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.isInitial, isInitial) || other.isInitial == isInitial));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,storeId,productId,quantityDelta,reason,resultingStock,saleId,createdBy,note,createdAt);
+int get hashCode => Object.hash(runtimeType,id,storeId,productId,quantityDelta,reason,resultingStock,saleId,createdBy,note,createdAt,isInitial);
 
 @override
 String toString() {
-  return 'StockMovementDto(id: $id, storeId: $storeId, productId: $productId, quantityDelta: $quantityDelta, reason: $reason, resultingStock: $resultingStock, saleId: $saleId, createdBy: $createdBy, note: $note, createdAt: $createdAt)';
+  return 'StockMovementDto(id: $id, storeId: $storeId, productId: $productId, quantityDelta: $quantityDelta, reason: $reason, resultingStock: $resultingStock, saleId: $saleId, createdBy: $createdBy, note: $note, createdAt: $createdAt, isInitial: $isInitial)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $StockMovementDtoCopyWith<$Res>  {
   factory $StockMovementDtoCopyWith(StockMovementDto value, $Res Function(StockMovementDto) _then) = _$StockMovementDtoCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'product_id') String productId,@JsonKey(name: 'quantity_delta') int? quantityDelta, StockMovementReasonDto reason,@JsonKey(name: 'resulting_stock') int? resultingStock,@JsonKey(name: 'sale_id') String? saleId,@JsonKey(name: 'created_by') String? createdBy, String? note,@JsonKey(name: 'created_at') String createdAt
+ String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'product_id') String productId,@JsonKey(name: 'quantity_delta') int? quantityDelta, StockMovementReasonDto reason,@JsonKey(name: 'resulting_stock') int? resultingStock,@JsonKey(name: 'sale_id') String? saleId,@JsonKey(name: 'created_by') String? createdBy, String? note,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'is_initial') bool isInitial
 });
 
 
@@ -66,7 +66,7 @@ class _$StockMovementDtoCopyWithImpl<$Res>
 
 /// Create a copy of StockMovementDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? storeId = null,Object? productId = null,Object? quantityDelta = freezed,Object? reason = null,Object? resultingStock = freezed,Object? saleId = freezed,Object? createdBy = freezed,Object? note = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? storeId = null,Object? productId = null,Object? quantityDelta = freezed,Object? reason = null,Object? resultingStock = freezed,Object? saleId = freezed,Object? createdBy = freezed,Object? note = freezed,Object? createdAt = null,Object? isInitial = null,}) {
   return _then(StockMovementDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,storeId: null == storeId ? _self.storeId : storeId // ignore: cast_nullable_to_non_nullable
@@ -78,7 +78,8 @@ as int?,saleId: freezed == saleId ? _self.saleId : saleId // ignore: cast_nullab
 as String?,createdBy: freezed == createdBy ? _self.createdBy : createdBy // ignore: cast_nullable_to_non_nullable
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as String,
+as String,isInitial: null == isInitial ? _self.isInitial : isInitial // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -160,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'product_id')  String productId, @JsonKey(name: 'quantity_delta')  int? quantityDelta,  StockMovementReasonDto reason, @JsonKey(name: 'resulting_stock')  int? resultingStock, @JsonKey(name: 'sale_id')  String? saleId, @JsonKey(name: 'created_by')  String? createdBy,  String? note, @JsonKey(name: 'created_at')  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'product_id')  String productId, @JsonKey(name: 'quantity_delta')  int? quantityDelta,  StockMovementReasonDto reason, @JsonKey(name: 'resulting_stock')  int? resultingStock, @JsonKey(name: 'sale_id')  String? saleId, @JsonKey(name: 'created_by')  String? createdBy,  String? note, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'is_initial')  bool isInitial)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StockMovementDto() when $default != null:
-return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that.reason,_that.resultingStock,_that.saleId,_that.createdBy,_that.note,_that.createdAt);case _:
+return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that.reason,_that.resultingStock,_that.saleId,_that.createdBy,_that.note,_that.createdAt,_that.isInitial);case _:
   return orElse();
 
 }
@@ -181,10 +182,10 @@ return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'product_id')  String productId, @JsonKey(name: 'quantity_delta')  int? quantityDelta,  StockMovementReasonDto reason, @JsonKey(name: 'resulting_stock')  int? resultingStock, @JsonKey(name: 'sale_id')  String? saleId, @JsonKey(name: 'created_by')  String? createdBy,  String? note, @JsonKey(name: 'created_at')  String createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'product_id')  String productId, @JsonKey(name: 'quantity_delta')  int? quantityDelta,  StockMovementReasonDto reason, @JsonKey(name: 'resulting_stock')  int? resultingStock, @JsonKey(name: 'sale_id')  String? saleId, @JsonKey(name: 'created_by')  String? createdBy,  String? note, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'is_initial')  bool isInitial)  $default,) {final _that = this;
 switch (_that) {
 case _StockMovementDto():
-return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that.reason,_that.resultingStock,_that.saleId,_that.createdBy,_that.note,_that.createdAt);}
+return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that.reason,_that.resultingStock,_that.saleId,_that.createdBy,_that.note,_that.createdAt,_that.isInitial);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -198,10 +199,10 @@ return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'product_id')  String productId, @JsonKey(name: 'quantity_delta')  int? quantityDelta,  StockMovementReasonDto reason, @JsonKey(name: 'resulting_stock')  int? resultingStock, @JsonKey(name: 'sale_id')  String? saleId, @JsonKey(name: 'created_by')  String? createdBy,  String? note, @JsonKey(name: 'created_at')  String createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'store_id')  String storeId, @JsonKey(name: 'product_id')  String productId, @JsonKey(name: 'quantity_delta')  int? quantityDelta,  StockMovementReasonDto reason, @JsonKey(name: 'resulting_stock')  int? resultingStock, @JsonKey(name: 'sale_id')  String? saleId, @JsonKey(name: 'created_by')  String? createdBy,  String? note, @JsonKey(name: 'created_at')  String createdAt, @JsonKey(name: 'is_initial')  bool isInitial)?  $default,) {final _that = this;
 switch (_that) {
 case _StockMovementDto() when $default != null:
-return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that.reason,_that.resultingStock,_that.saleId,_that.createdBy,_that.note,_that.createdAt);case _:
+return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that.reason,_that.resultingStock,_that.saleId,_that.createdBy,_that.note,_that.createdAt,_that.isInitial);case _:
   return null;
 
 }
@@ -213,7 +214,7 @@ return $default(_that.id,_that.storeId,_that.productId,_that.quantityDelta,_that
 @JsonSerializable()
 
 class _StockMovementDto implements StockMovementDto {
-  const _StockMovementDto({required this.id, @JsonKey(name: 'store_id') required this.storeId, @JsonKey(name: 'product_id') required this.productId, @JsonKey(name: 'quantity_delta') this.quantityDelta, required this.reason, @JsonKey(name: 'resulting_stock') this.resultingStock, @JsonKey(name: 'sale_id') this.saleId, @JsonKey(name: 'created_by') this.createdBy, this.note, @JsonKey(name: 'created_at') required this.createdAt});
+  const _StockMovementDto({required this.id, @JsonKey(name: 'store_id') required this.storeId, @JsonKey(name: 'product_id') required this.productId, @JsonKey(name: 'quantity_delta') this.quantityDelta, required this.reason, @JsonKey(name: 'resulting_stock') this.resultingStock, @JsonKey(name: 'sale_id') this.saleId, @JsonKey(name: 'created_by') this.createdBy, this.note, @JsonKey(name: 'created_at') required this.createdAt, @JsonKey(name: 'is_initial') this.isInitial = false});
   factory _StockMovementDto.fromJson(Map<String, dynamic> json) => _$StockMovementDtoFromJson(json);
 
 @override final  String id;
@@ -226,6 +227,7 @@ class _StockMovementDto implements StockMovementDto {
 @override@JsonKey(name: 'created_by') final  String? createdBy;
 @override final  String? note;
 @override@JsonKey(name: 'created_at') final  String createdAt;
+@override@JsonKey(name: 'is_initial') final  bool isInitial;
 
 /// Create a copy of StockMovementDto
 /// with the given fields replaced by the non-null parameter values.
@@ -240,16 +242,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StockMovementDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.resultingStock, resultingStock) || other.resultingStock == resultingStock)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StockMovementDto&&(identical(other.id, id) || other.id == id)&&(identical(other.storeId, storeId) || other.storeId == storeId)&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.quantityDelta, quantityDelta) || other.quantityDelta == quantityDelta)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.resultingStock, resultingStock) || other.resultingStock == resultingStock)&&(identical(other.saleId, saleId) || other.saleId == saleId)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.note, note) || other.note == note)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.isInitial, isInitial) || other.isInitial == isInitial));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,storeId,productId,quantityDelta,reason,resultingStock,saleId,createdBy,note,createdAt);
+int get hashCode => Object.hash(runtimeType,id,storeId,productId,quantityDelta,reason,resultingStock,saleId,createdBy,note,createdAt,isInitial);
 
 @override
 String toString() {
-  return 'StockMovementDto(id: $id, storeId: $storeId, productId: $productId, quantityDelta: $quantityDelta, reason: $reason, resultingStock: $resultingStock, saleId: $saleId, createdBy: $createdBy, note: $note, createdAt: $createdAt)';
+  return 'StockMovementDto(id: $id, storeId: $storeId, productId: $productId, quantityDelta: $quantityDelta, reason: $reason, resultingStock: $resultingStock, saleId: $saleId, createdBy: $createdBy, note: $note, createdAt: $createdAt, isInitial: $isInitial)';
 }
 
 
@@ -260,7 +262,7 @@ abstract mixin class _$StockMovementDtoCopyWith<$Res> implements $StockMovementD
   factory _$StockMovementDtoCopyWith(_StockMovementDto value, $Res Function(_StockMovementDto) _then) = __$StockMovementDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'product_id') String productId,@JsonKey(name: 'quantity_delta') int? quantityDelta, StockMovementReasonDto reason,@JsonKey(name: 'resulting_stock') int? resultingStock,@JsonKey(name: 'sale_id') String? saleId,@JsonKey(name: 'created_by') String? createdBy, String? note,@JsonKey(name: 'created_at') String createdAt
+ String id,@JsonKey(name: 'store_id') String storeId,@JsonKey(name: 'product_id') String productId,@JsonKey(name: 'quantity_delta') int? quantityDelta, StockMovementReasonDto reason,@JsonKey(name: 'resulting_stock') int? resultingStock,@JsonKey(name: 'sale_id') String? saleId,@JsonKey(name: 'created_by') String? createdBy, String? note,@JsonKey(name: 'created_at') String createdAt,@JsonKey(name: 'is_initial') bool isInitial
 });
 
 
@@ -277,7 +279,7 @@ class __$StockMovementDtoCopyWithImpl<$Res>
 
 /// Create a copy of StockMovementDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? storeId = null,Object? productId = null,Object? quantityDelta = freezed,Object? reason = null,Object? resultingStock = freezed,Object? saleId = freezed,Object? createdBy = freezed,Object? note = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? storeId = null,Object? productId = null,Object? quantityDelta = freezed,Object? reason = null,Object? resultingStock = freezed,Object? saleId = freezed,Object? createdBy = freezed,Object? note = freezed,Object? createdAt = null,Object? isInitial = null,}) {
   return _then(_StockMovementDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,storeId: null == storeId ? _self.storeId : storeId // ignore: cast_nullable_to_non_nullable
@@ -289,7 +291,8 @@ as int?,saleId: freezed == saleId ? _self.saleId : saleId // ignore: cast_nullab
 as String?,createdBy: freezed == createdBy ? _self.createdBy : createdBy // ignore: cast_nullable_to_non_nullable
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as String,
+as String,isInitial: null == isInitial ? _self.isInitial : isInitial // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

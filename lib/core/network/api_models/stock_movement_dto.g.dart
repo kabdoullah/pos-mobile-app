@@ -18,6 +18,7 @@ _StockMovementDto _$StockMovementDtoFromJson(Map<String, dynamic> json) =>
       createdBy: json['created_by'] as String?,
       note: json['note'] as String?,
       createdAt: json['created_at'] as String,
+      isInitial: json['is_initial'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$StockMovementDtoToJson(_StockMovementDto instance) =>
@@ -32,6 +33,7 @@ Map<String, dynamic> _$StockMovementDtoToJson(_StockMovementDto instance) =>
       'created_by': instance.createdBy,
       'note': instance.note,
       'created_at': instance.createdAt,
+      'is_initial': instance.isInitial,
     };
 
 const _$StockMovementReasonDtoEnumMap = {

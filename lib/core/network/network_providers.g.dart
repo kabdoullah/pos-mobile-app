@@ -389,7 +389,7 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$dioHash() => r'9a7652eb900b702bc76c59792936df9546b9e4a7';
+String _$dioHash() => r'29c3e14a5b7c8b3609232c6ee3555b30c8f0d580';
 
 /// Cache disque et mémoire des photos produit (`cached_network_image`),
 /// téléchargées via le [Dio] authentifié. Clé = `product_<id>_<version>`.
