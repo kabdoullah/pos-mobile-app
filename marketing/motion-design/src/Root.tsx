@@ -18,6 +18,7 @@ import { Thumbnail2 } from './campagne2/Thumbnail';
 import { Film3, type Film3Props } from './campagne3/Film';
 import { cutLength, type CutId } from './campagne3/cuts';
 import { Thumbnail3 } from './campagne3/Thumbnail';
+import { MiniatureTutoriel, Tutoriel, chapitres, dureeTotale, verticales } from './tutoriel/Film';
 import { fonts as c2fonts } from './campagne2/theme';
 
 // Polices embarquées (Inter = police de l'app, Caveat = écriture du cahier).
@@ -100,6 +101,14 @@ export const Root: React.FC = () => (
     {C3_FILMS.flatMap((f) => [{ ...f, voice: false }, { ...f, id: `${f.id}Voix`, voice: true }]).map(({ id, cut, width, height, voice }) => (
       <Composition key={id} id={id} component={Film3} durationInFrames={cutLength(cut)} fps={30} width={width} height={height} defaultProps={c3defaults(cut, voice)} />
     ))}
+    <Composition id="Tutoriel" component={Tutoriel} durationInFrames={dureeTotale} fps={30} width={1920} height={1080} defaultProps={{ n: 0 }} />
+    {chapitres.map((c) => (
+      <Composition key={c.n} id={`TutorielChapitre${c.n}`} component={Tutoriel} durationInFrames={c.duree} fps={30} width={1920} height={1080} defaultProps={{ n: c.n }} />
+    ))}
+    {verticales.map((c) => (
+      <Composition key={c.slug} id={`TutorielVertical-${c.slug}`} component={Tutoriel} durationInFrames={c.duree} fps={30} width={1080} height={1920} defaultProps={{ n: 0, slug: c.slug }} />
+    ))}
+    <Still id="TutorielMiniature" component={MiniatureTutoriel} width={1280} height={720} />
     <Still id="Campagne3MiniatureVerticale" component={Thumbnail3} width={1080} height={1920} />
     <Still id="Campagne3MiniatureHorizontale" component={Thumbnail3} width={1280} height={720} />
   </>

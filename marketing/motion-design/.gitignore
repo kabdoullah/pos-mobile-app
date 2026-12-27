@@ -2,3 +2,5 @@ node_modules/
 out/
 .remotion/
 *.log
+# Voix du tutoriel : versions sans perte dans voix/tutoriel/flac, restaurées par scripts/tutoriel-livrables.sh
+public/audio/tutoriel/

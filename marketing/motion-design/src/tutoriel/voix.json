@@ -1,0 +1,8854 @@
+{
+  "moteur": "qwen",
+  "montages": {
+    "01": [
+      {
+        "fichier": "101.wav",
+        "debut": 0.0,
+        "duree": 6.078,
+        "sousTitres": [
+          {
+            "texte": "Bonjour et bienvenue.",
+            "de": 0.0,
+            "a": 1.04
+          },
+          {
+            "texte": "Dans cette vidéo,",
+            "de": 1.321,
+            "a": 2.54
+          },
+          {
+            "texte": "vous allez apprendre",
+            "de": 2.8,
+            "a": 3.44
+          },
+          {
+            "texte": "à utiliser Ma Caisse,",
+            "de": 3.442,
+            "a": 5.02
+          },
+          {
+            "texte": "pas à pas.",
+            "de": 5.401,
+            "a": 5.96
+          }
+        ]
+      },
+      {
+        "fichier": "102.wav",
+        "debut": 14.96,
+        "duree": 6.797,
+        "sousTitres": [
+          {
+            "texte": "Ma Caisse remplace",
+            "de": 0.001,
+            "a": 1.24
+          },
+          {
+            "texte": "votre cahier.",
+            "de": 1.24,
+            "a": 2.04
+          },
+          {
+            "texte": "Elle note vos ventes,",
+            "de": 2.361,
+            "a": 4.12
+          },
+          {
+            "texte": "suit votre stock",
+            "de": 4.56,
+            "a": 5.54
+          },
+          {
+            "texte": "et compte votre argent.",
+            "de": 5.541,
+            "a": 6.72
+          }
+        ]
+      },
+      {
+        "fichier": "103.wav",
+        "debut": 29.92,
+        "duree": 6.299,
+        "sousTitres": [
+          {
+            "texte": "Nous allons suivre une journée",
+            "de": 0.0,
+            "a": 1.523
+          },
+          {
+            "texte": "complète à la Boutique Aya,",
+            "de": 1.525,
+            "a": 3.7
+          },
+          {
+            "texte": "une boutique",
+            "de": 3.703,
+            "a": 4.633
+          },
+          {
+            "texte": "d'exemple à Yopougon.",
+            "de": 4.635,
+            "a": 6.18
+          }
+        ]
+      },
+      {
+        "fichier": "104.wav",
+        "debut": 43.98,
+        "duree": 6.546,
+        "sousTitres": [
+          {
+            "texte": "Prenez votre temps.",
+            "de": 0.001,
+            "a": 0.9
+          },
+          {
+            "texte": "Vous pouvez mettre",
+            "de": 1.222,
+            "a": 2.38
+          },
+          {
+            "texte": "la vidéo en pause",
+            "de": 2.381,
+            "a": 3.66
+          },
+          {
+            "texte": "et refaire chaque étape",
+            "de": 3.663,
+            "a": 5.28
+          },
+          {
+            "texte": "sur votre téléphone.",
+            "de": 5.281,
+            "a": 6.2
+          }
+        ]
+      }
+    ],
+    "02": [
+      {
+        "fichier": "201.wav",
+        "debut": 0.0,
+        "duree": 5.548,
+        "sousTitres": [
+          {
+            "texte": "Commençons par",
+            "de": 0.001,
+            "a": 0.8
+          },
+          {
+            "texte": "créer votre compte.",
+            "de": 0.801,
+            "a": 2.0
+          },
+          {
+            "texte": "Ouvrez Ma Caisse,",
+            "de": 2.621,
+            "a": 3.84
+          },
+          {
+            "texte": "puis touchez Créer un compte.",
+            "de": 4.12,
+            "a": 5.44
+          }
+        ]
+      },
+      {
+        "fichier": "202.wav",
+        "debut": 12.26,
+        "duree": 7.687,
+        "sousTitres": [
+          {
+            "texte": "Écrivez votre numéro",
+            "de": 0.001,
+            "a": 1.28
+          },
+          {
+            "texte": "de téléphone.",
+            "de": 1.281,
+            "a": 2.16
+          },
+          {
+            "texte": "Ajoutez votre adresse e-mail.",
+            "de": 2.521,
+            "a": 4.52
+          },
+          {
+            "texte": "Elle sert si vous oubliez",
+            "de": 4.781,
+            "a": 6.38
+          },
+          {
+            "texte": "votre mot de passe.",
+            "de": 6.381,
+            "a": 7.52
+          }
+        ]
+      },
+      {
+        "fichier": "203.wav",
+        "debut": 28.84,
+        "duree": 6.411,
+        "sousTitres": [
+          {
+            "texte": "Choisissez un mot de passe",
+            "de": 0.001,
+            "a": 1.364
+          },
+          {
+            "texte": "d'au moins huit caractères.",
+            "de": 1.366,
+            "a": 3.553
+          },
+          {
+            "texte": "Écrivez-le deux fois,",
+            "de": 3.555,
+            "a": 5.008
+          },
+          {
+            "texte": "puis touchez Continuer.",
+            "de": 5.009,
+            "a": 6.3
+          }
+        ]
+      },
+      {
+        "fichier": "204.wav",
+        "debut": 42.9,
+        "duree": 6.405,
+        "sousTitres": [
+          {
+            "texte": "Écrivez maintenant le nom",
+            "de": 0.001,
+            "a": 1.36
+          },
+          {
+            "texte": "de votre boutique.",
+            "de": 1.361,
+            "a": 2.2
+          },
+          {
+            "texte": "Il apparaîtra sur vos reçus.",
+            "de": 2.342,
+            "a": 4.2
+          },
+          {
+            "texte": "L'adresse est facultative.",
+            "de": 4.424,
+            "a": 6.18
+          }
+        ]
+      },
+      {
+        "fichier": "205.wav",
+        "debut": 56.96,
+        "duree": 7.701,
+        "sousTitres": [
+          {
+            "texte": "Touchez Continuer.",
+            "de": 0.0,
+            "a": 0.86
+          },
+          {
+            "texte": "Choisissez un code secret",
+            "de": 1.421,
+            "a": 3.04
+          },
+          {
+            "texte": "de six chiffres.",
+            "de": 3.042,
+            "a": 4.12
+          },
+          {
+            "texte": "Il ouvre votre caisse.",
+            "de": 4.242,
+            "a": 5.58
+          },
+          {
+            "texte": "Ne le donnez à personne.",
+            "de": 5.941,
+            "a": 7.52
+          }
+        ]
+      },
+      {
+        "fichier": "206.wav",
+        "debut": 73.54,
+        "duree": 1.668,
+        "sousTitres": [
+          {
+            "texte": "Votre boutique est prête.",
+            "de": 0.001,
+            "a": 1.54
+          }
+        ]
+      }
+    ],
+    "03": [
+      {
+        "fichier": "301.wav",
+        "debut": 0.0,
+        "duree": 4.278,
+        "sousTitres": [
+          {
+            "texte": "Voici l'accueil.",
+            "de": 0.001,
+            "a": 1.08
+          },
+          {
+            "texte": "En bas de l'écran,",
+            "de": 1.082,
+            "a": 2.475
+          },
+          {
+            "texte": "vous avez cinq boutons.",
+            "de": 2.476,
+            "a": 4.12
+          }
+        ]
+      },
+      {
+        "fichier": "302.wav",
+        "debut": 9.74,
+        "duree": 4.247,
+        "sousTitres": [
+          {
+            "texte": "Accueil montre votre journée.",
+            "de": 0.001,
+            "a": 1.64
+          },
+          {
+            "texte": "Vendre sert à",
+            "de": 1.961,
+            "a": 3.02
+          },
+          {
+            "texte": "enregistrer une vente.",
+            "de": 3.02,
+            "a": 4.22
+          }
+        ]
+      },
+      {
+        "fichier": "303.wav",
+        "debut": 19.48,
+        "duree": 4.267,
+        "sousTitres": [
+          {
+            "texte": "Stock contient",
+            "de": 0.001,
+            "a": 0.94
+          },
+          {
+            "texte": "tous vos produits.",
+            "de": 0.941,
+            "a": 1.8
+          },
+          {
+            "texte": "Historique garde",
+            "de": 2.261,
+            "a": 3.18
+          },
+          {
+            "texte": "toutes vos ventes.",
+            "de": 3.181,
+            "a": 4.24
+          }
+        ]
+      },
+      {
+        "fichier": "304.wav",
+        "debut": 29.22,
+        "duree": 5.978,
+        "sousTitres": [
+          {
+            "texte": "Et Paramètres sert à",
+            "de": 0.001,
+            "a": 1.52
+          },
+          {
+            "texte": "régler votre boutique.",
+            "de": 1.52,
+            "a": 2.52
+          },
+          {
+            "texte": "Pour revenir au début,",
+            "de": 2.741,
+            "a": 3.9
+          },
+          {
+            "texte": "touchez toujours Accueil.",
+            "de": 4.38,
+            "a": 5.94
+          }
+        ]
+      }
+    ],
+    "04": [
+      {
+        "fichier": "401.wav",
+        "debut": 0.0,
+        "duree": 4.684,
+        "sousTitres": [
+          {
+            "texte": "Avant d'ajouter vos produits,",
+            "de": 0.001,
+            "a": 1.299
+          },
+          {
+            "texte": "rangez-les par familles,",
+            "de": 1.3,
+            "a": 3.088
+          },
+          {
+            "texte": "comme sur vos étagères.",
+            "de": 3.09,
+            "a": 4.54
+          }
+        ]
+      },
+      {
+        "fichier": "402.wav",
+        "debut": 10.64,
+        "duree": 5.555,
+        "sousTitres": [
+          {
+            "texte": "Touchez Stock,",
+            "de": 0.0,
+            "a": 1.12
+          },
+          {
+            "texte": "puis les trois petits points",
+            "de": 1.121,
+            "a": 2.42
+          },
+          {
+            "texte": "en haut à droite.",
+            "de": 2.422,
+            "a": 3.6
+          },
+          {
+            "texte": "Choisissez Catégories.",
+            "de": 4.161,
+            "a": 5.38
+          }
+        ]
+      },
+      {
+        "fichier": "403.wav",
+        "debut": 22.9,
+        "duree": 4.62,
+        "sousTitres": [
+          {
+            "texte": "Touchez Ajouter une catégorie.",
+            "de": 0.001,
+            "a": 1.633
+          },
+          {
+            "texte": "Écrivez Boissons,",
+            "de": 1.634,
+            "a": 3.248
+          },
+          {
+            "texte": "puis touchez Créer.",
+            "de": 3.251,
+            "a": 4.6
+          }
+        ]
+      },
+      {
+        "fichier": "404.wav",
+        "debut": 31.74,
+        "duree": 4.71,
+        "sousTitres": [
+          {
+            "texte": "Faites pareil pour les autres.",
+            "de": 0.001,
+            "a": 1.32
+          },
+          {
+            "texte": "Ici, nous ajoutons",
+            "de": 1.622,
+            "a": 3.2
+          },
+          {
+            "texte": "Alimentation",
+            "de": 3.201,
+            "a": 3.94
+          },
+          {
+            "texte": "et Entretien.",
+            "de": 3.941,
+            "a": 4.68
+          }
+        ]
+      }
+    ],
+    "05": [
+      {
+        "fichier": "501.wav",
+        "debut": 0.0,
+        "duree": 5.29,
+        "sousTitres": [
+          {
+            "texte": "Ajoutons maintenant",
+            "de": 0.001,
+            "a": 0.8
+          },
+          {
+            "texte": "un premier produit.",
+            "de": 0.802,
+            "a": 2.16
+          },
+          {
+            "texte": "Dans Stock,",
+            "de": 2.421,
+            "a": 3.24
+          },
+          {
+            "texte": "touchez Ajouter un produit.",
+            "de": 3.641,
+            "a": 5.26
+          }
+        ]
+      },
+      {
+        "fichier": "502.wav",
+        "debut": 10.64,
+        "duree": 7.261,
+        "sousTitres": [
+          {
+            "texte": "Écrivez le nom du produit.",
+            "de": 0.001,
+            "a": 1.46
+          },
+          {
+            "texte": "Ici, une bouteille d'eau",
+            "de": 1.842,
+            "a": 3.72
+          },
+          {
+            "texte": "d'un litre et demi.",
+            "de": 3.722,
+            "a": 4.64
+          },
+          {
+            "texte": "Choisissez ensuite",
+            "de": 5.201,
+            "a": 6.26
+          },
+          {
+            "texte": "sa catégorie.",
+            "de": 6.261,
+            "a": 7.14
+          }
+        ]
+      },
+      {
+        "fichier": "503.wav",
+        "debut": 26.5,
+        "duree": 5.562,
+        "sousTitres": [
+          {
+            "texte": "Le prix d'achat,",
+            "de": 0.001,
+            "a": 1.0
+          },
+          {
+            "texte": "c'est ce que vous",
+            "de": 1.144,
+            "a": 2.0
+          },
+          {
+            "texte": "payez au fournisseur.",
+            "de": 2.001,
+            "a": 3.18
+          },
+          {
+            "texte": "Ici, 325 francs.",
+            "de": 4.361,
+            "a": 5.54
+          }
+        ]
+      },
+      {
+        "fichier": "504.wav",
+        "debut": 38.76,
+        "duree": 9.391,
+        "sousTitres": [
+          {
+            "texte": "Le prix de vente,",
+            "de": 0.001,
+            "a": 0.84
+          },
+          {
+            "texte": "c'est ce que paie le client.",
+            "de": 0.942,
+            "a": 2.1
+          },
+          {
+            "texte": "Ici, 400 francs.",
+            "de": 2.882,
+            "a": 4.3
+          },
+          {
+            "texte": "L'application calcule la",
+            "de": 4.465,
+            "a": 6.5
+          },
+          {
+            "texte": "différence : 75",
+            "de": 6.501,
+            "a": 8.02
+          },
+          {
+            "texte": "francs par bouteille.",
+            "de": 8.021,
+            "a": 9.24
+          }
+        ]
+      },
+      {
+        "fichier": "505.wav",
+        "debut": 58.94,
+        "duree": 6.119,
+        "sousTitres": [
+          {
+            "texte": "Le stock initial,",
+            "de": 0.001,
+            "a": 1.04
+          },
+          {
+            "texte": "c'est le nombre de bouteilles",
+            "de": 1.443,
+            "a": 3.1
+          },
+          {
+            "texte": "que vous avez aujourd'hui.",
+            "de": 3.101,
+            "a": 4.32
+          },
+          {
+            "texte": "Nous en avons 24.",
+            "de": 4.561,
+            "a": 5.78
+          }
+        ]
+      },
+      {
+        "fichier": "506.wav",
+        "debut": 73.9,
+        "duree": 7.686,
+        "sousTitres": [
+          {
+            "texte": "Le seuil d'alerte vous",
+            "de": 0.001,
+            "a": 1.28
+          },
+          {
+            "texte": "prévient avant la rupture.",
+            "de": 1.281,
+            "a": 3.06
+          },
+          {
+            "texte": "Avec 6, vous êtes averti quand",
+            "de": 3.661,
+            "a": 6.08
+          },
+          {
+            "texte": "il reste peu de bouteilles.",
+            "de": 6.081,
+            "a": 7.48
+          }
+        ]
+      },
+      {
+        "fichier": "507.wav",
+        "debut": 91.38,
+        "duree": 2.556,
+        "sousTitres": [
+          {
+            "texte": "Touchez Enregistrer",
+            "de": 0.001,
+            "a": 1.18
+          },
+          {
+            "texte": "le produit.",
+            "de": 1.181,
+            "a": 1.66
+          },
+          {
+            "texte": "C'est fait.",
+            "de": 1.962,
+            "a": 2.42
+          }
+        ]
+      },
+      {
+        "fichier": "508.wav",
+        "debut": 97.7,
+        "duree": 6.145,
+        "sousTitres": [
+          {
+            "texte": "Répétez les mêmes gestes",
+            "de": 0.001,
+            "a": 1.72
+          },
+          {
+            "texte": "pour vos autres produits.",
+            "de": 1.721,
+            "a": 2.98
+          },
+          {
+            "texte": "Commencez par ceux",
+            "de": 3.881,
+            "a": 4.78
+          },
+          {
+            "texte": "que vous vendez le plus.",
+            "de": 4.781,
+            "a": 5.84
+          }
+        ]
+      }
+    ],
+    "06": [
+      {
+        "fichier": "601.wav",
+        "debut": 0.0,
+        "duree": 4.574,
+        "sousTitres": [
+          {
+            "texte": "Vous venez de recevoir",
+            "de": 0.0,
+            "a": 1.24
+          },
+          {
+            "texte": "12 bouteilles d'eau.",
+            "de": 1.242,
+            "a": 2.32
+          },
+          {
+            "texte": "Il faut les ajouter au stock.",
+            "de": 2.582,
+            "a": 4.36
+          }
+        ]
+      },
+      {
+        "fichier": "602.wav",
+        "debut": 12.26,
+        "duree": 6.831,
+        "sousTitres": [
+          {
+            "texte": "Touchez le produit,",
+            "de": 0.0,
+            "a": 0.9
+          },
+          {
+            "texte": "puis Ajuster le stock.",
+            "de": 1.121,
+            "a": 2.58
+          },
+          {
+            "texte": "Laissez Entrée,",
+            "de": 3.061,
+            "a": 4.18
+          },
+          {
+            "texte": "car la marchandise entre",
+            "de": 4.281,
+            "a": 5.98
+          },
+          {
+            "texte": "dans la boutique.",
+            "de": 5.981,
+            "a": 6.74
+          }
+        ]
+      },
+      {
+        "fichier": "603.wav",
+        "debut": 27.22,
+        "duree": 7.78,
+        "sousTitres": [
+          {
+            "texte": "Écrivez 12,",
+            "de": 0.001,
+            "a": 0.84
+          },
+          {
+            "texte": "puis touchez",
+            "de": 1.101,
+            "a": 1.74
+          },
+          {
+            "texte": "Réception fournisseur.",
+            "de": 1.82,
+            "a": 2.78
+          },
+          {
+            "texte": "L'application montre",
+            "de": 3.005,
+            "a": 4.22
+          },
+          {
+            "texte": "le résultat : de 24,",
+            "de": 4.221,
+            "a": 5.8
+          },
+          {
+            "texte": "on passe à 36.",
+            "de": 6.202,
+            "a": 7.44
+          }
+        ]
+      },
+      {
+        "fichier": "604.wav",
+        "debut": 43.08,
+        "duree": 4.711,
+        "sousTitres": [
+          {
+            "texte": "Touchez Ajouter 12 au stock.",
+            "de": 0.0,
+            "a": 1.84
+          },
+          {
+            "texte": "Cette opération demande",
+            "de": 2.061,
+            "a": 3.36
+          },
+          {
+            "texte": "une connexion internet.",
+            "de": 3.361,
+            "a": 4.4
+          }
+        ]
+      },
+      {
+        "fichier": "605.wav",
+        "debut": 53.72,
+        "duree": 4.37,
+        "sousTitres": [
+          {
+            "texte": "Si un produit est cassé,",
+            "de": 0.001,
+            "a": 1.44
+          },
+          {
+            "texte": "périmé ou volé,",
+            "de": 1.741,
+            "a": 2.78
+          },
+          {
+            "texte": "choisissez Sortie.",
+            "de": 3.321,
+            "a": 4.2
+          }
+        ]
+      },
+      {
+        "fichier": "606.wav",
+        "debut": 63.46,
+        "duree": 7.331,
+        "sousTitres": [
+          {
+            "texte": "Ensuite, chaque vente retire",
+            "de": 0.001,
+            "a": 2.183
+          },
+          {
+            "texte": "les produits toute seule.",
+            "de": 2.184,
+            "a": 3.299
+          },
+          {
+            "texte": "Stock bas et Ruptures vous",
+            "de": 3.301,
+            "a": 5.676
+          },
+          {
+            "texte": "montrent ce qu'il",
+            "de": 5.677,
+            "a": 6.684
+          },
+          {
+            "texte": "faut racheter.",
+            "de": 6.684,
+            "a": 7.24
+          }
+        ]
+      }
+    ],
+    "07": [
+      {
+        "fichier": "701.wav",
+        "debut": 0.0,
+        "duree": 7.266,
+        "sousTitres": [
+          {
+            "texte": "Le matin,",
+            "de": 0.001,
+            "a": 0.54
+          },
+          {
+            "texte": "avant de vendre,",
+            "de": 0.941,
+            "a": 1.98
+          },
+          {
+            "texte": "ouvrez la caisse.",
+            "de": 2.361,
+            "a": 3.22
+          },
+          {
+            "texte": "Vous notez ainsi l'argent",
+            "de": 3.642,
+            "a": 5.42
+          },
+          {
+            "texte": "déjà présent dans le tiroir.",
+            "de": 5.421,
+            "a": 7.12
+          }
+        ]
+      },
+      {
+        "fichier": "702.wav",
+        "debut": 15.86,
+        "duree": 7.211,
+        "sousTitres": [
+          {
+            "texte": "Sur l'accueil,",
+            "de": 0.001,
+            "a": 0.82
+          },
+          {
+            "texte": "touchez Ouvrir la caisse.",
+            "de": 1.161,
+            "a": 3.18
+          },
+          {
+            "texte": "Comptez vos billets",
+            "de": 3.181,
+            "a": 4.26
+          },
+          {
+            "texte": "et vos pièces,",
+            "de": 4.261,
+            "a": 5.14
+          },
+          {
+            "texte": "puis touchez plus pour chacun.",
+            "de": 5.361,
+            "a": 7.0
+          }
+        ]
+      },
+      {
+        "fichier": "703.wav",
+        "debut": 31.72,
+        "duree": 6.42,
+        "sousTitres": [
+          {
+            "texte": "Compter par billets",
+            "de": 0.001,
+            "a": 1.04
+          },
+          {
+            "texte": "et pièces fait",
+            "de": 1.041,
+            "a": 2.12
+          },
+          {
+            "texte": "partie",
+            "de": 2.12,
+            "a": 2.4
+          },
+          {
+            "texte": "de l'abonnement Starter.",
+            "de": 2.401,
+            "a": 3.56
+          },
+          {
+            "texte": "Sinon, écrivez",
+            "de": 4.101,
+            "a": 5.5
+          },
+          {
+            "texte": "seulement le total.",
+            "de": 5.5,
+            "a": 6.24
+          }
+        ]
+      },
+      {
+        "fichier": "704.wav",
+        "debut": 45.78,
+        "duree": 6.409,
+        "sousTitres": [
+          {
+            "texte": "Nous avons 10 000 francs.",
+            "de": 0.0,
+            "a": 1.82
+          },
+          {
+            "texte": "Touchez Ouvrir",
+            "de": 1.941,
+            "a": 3.02
+          },
+          {
+            "texte": "avec 10 000 francs.",
+            "de": 3.021,
+            "a": 4.34
+          },
+          {
+            "texte": "La caisse est ouverte.",
+            "de": 4.383,
+            "a": 6.32
+          }
+        ]
+      }
+    ],
+    "08": [
+      {
+        "fichier": "801.wav",
+        "debut": 0.0,
+        "duree": 2.132,
+        "sousTitres": [
+          {
+            "texte": "Un client arrive.",
+            "de": 0.001,
+            "a": 1.301
+          },
+          {
+            "texte": "Touchez Vendre.",
+            "de": 1.302,
+            "a": 2.1
+          }
+        ]
+      },
+      {
+        "fichier": "802.wav",
+        "debut": 5.42,
+        "duree": 6.626,
+        "sousTitres": [
+          {
+            "texte": "Il prend deux sachets de riz.",
+            "de": 0.001,
+            "a": 1.577
+          },
+          {
+            "texte": "Touchez Riz deux fois.",
+            "de": 1.578,
+            "a": 3.904
+          },
+          {
+            "texte": "Il prend aussi une bouteille",
+            "de": 3.909,
+            "a": 5.424
+          },
+          {
+            "texte": "d'huile et de l'eau.",
+            "de": 5.426,
+            "a": 6.5
+          }
+        ]
+      },
+      {
+        "fichier": "803.wav",
+        "debut": 22.9,
+        "duree": 5.355,
+        "sousTitres": [
+          {
+            "texte": "Nous avons mis quatre",
+            "de": 0.0,
+            "a": 0.992
+          },
+          {
+            "texte": "bouteilles d'eau,",
+            "de": 0.993,
+            "a": 1.787
+          },
+          {
+            "texte": "mais il en veut trois.",
+            "de": 1.788,
+            "a": 3.289
+          },
+          {
+            "texte": "Touchez moins pour corriger.",
+            "de": 3.29,
+            "a": 5.2
+          }
+        ]
+      },
+      {
+        "fichier": "804.wav",
+        "debut": 36.96,
+        "duree": 5.464,
+        "sousTitres": [
+          {
+            "texte": "Vous préférez voir vos",
+            "de": 0.001,
+            "a": 1.26
+          },
+          {
+            "texte": "produits en images ?",
+            "de": 1.26,
+            "a": 2.48
+          },
+          {
+            "texte": "Touchez ce bouton",
+            "de": 2.481,
+            "a": 3.62
+          },
+          {
+            "texte": "pour les afficher en grille.",
+            "de": 3.621,
+            "a": 5.3
+          }
+        ]
+      },
+      {
+        "fichier": "805.wav",
+        "debut": 51.92,
+        "duree": 4.743,
+        "sousTitres": [
+          {
+            "texte": "Vous avez beaucoup",
+            "de": 0.0,
+            "a": 0.64
+          },
+          {
+            "texte": "de produits ?",
+            "de": 0.641,
+            "a": 1.46
+          },
+          {
+            "texte": "Écrivez les premières lettres",
+            "de": 1.461,
+            "a": 3.34
+          },
+          {
+            "texte": "du nom pour le trouver.",
+            "de": 3.341,
+            "a": 4.54
+          }
+        ]
+      },
+      {
+        "fichier": "806.wav",
+        "debut": 65.98,
+        "duree": 3.526,
+        "sousTitres": [
+          {
+            "texte": "Le total s'affiche",
+            "de": 0.001,
+            "a": 1.1
+          },
+          {
+            "texte": "en bas : 3 800 francs.",
+            "de": 1.101,
+            "a": 3.5
+          }
+        ]
+      }
+    ],
+    "09": [
+      {
+        "fichier": "901.wav",
+        "debut": 0.0,
+        "duree": 3.63,
+        "sousTitres": [
+          {
+            "texte": "Touchez Encaisser.",
+            "de": 0.0,
+            "a": 0.92
+          },
+          {
+            "texte": "Vérifiez les articles",
+            "de": 1.301,
+            "a": 2.58
+          },
+          {
+            "texte": "et le total.",
+            "de": 2.582,
+            "a": 3.3
+          }
+        ]
+      },
+      {
+        "fichier": "902.wav",
+        "debut": 7.94,
+        "duree": 6.603,
+        "sousTitres": [
+          {
+            "texte": "Le client paie",
+            "de": 0.001,
+            "a": 1.0
+          },
+          {
+            "texte": "en espèces et vous",
+            "de": 1.001,
+            "a": 2.5
+          },
+          {
+            "texte": "donne un billet",
+            "de": 2.5,
+            "a": 3.38
+          },
+          {
+            "texte": "de 5 000 francs.",
+            "de": 3.382,
+            "a": 5.16
+          },
+          {
+            "texte": "Touchez 5 000.",
+            "de": 5.161,
+            "a": 6.24
+          }
+        ]
+      },
+      {
+        "fichier": "903.wav",
+        "debut": 22.0,
+        "duree": 5.979,
+        "sousTitres": [
+          {
+            "texte": "L'application calcule la",
+            "de": 0.002,
+            "a": 1.58
+          },
+          {
+            "texte": "monnaie : 1 200",
+            "de": 1.581,
+            "a": 2.9
+          },
+          {
+            "texte": "francs à rendre.",
+            "de": 2.901,
+            "a": 4.02
+          },
+          {
+            "texte": "Touchez Valider la vente.",
+            "de": 4.481,
+            "a": 5.86
+          }
+        ]
+      },
+      {
+        "fichier": "904.wav",
+        "debut": 34.26,
+        "duree": 5.09,
+        "sousTitres": [
+          {
+            "texte": "Un autre client veut",
+            "de": 0.001,
+            "a": 1.1
+          },
+          {
+            "texte": "payer avec Wave.",
+            "de": 1.101,
+            "a": 2.24
+          },
+          {
+            "texte": "Touchez Mobile money,",
+            "de": 2.481,
+            "a": 3.9
+          },
+          {
+            "texte": "puis Wave.",
+            "de": 4.141,
+            "a": 4.9
+          }
+        ]
+      },
+      {
+        "fichier": "905.wav",
+        "debut": 45.8,
+        "duree": 4.965,
+        "sousTitres": [
+          {
+            "texte": "Attention.",
+            "de": 0.001,
+            "a": 0.54
+          },
+          {
+            "texte": "Ma Caisse note le paiement,",
+            "de": 1.601,
+            "a": 3.0
+          },
+          {
+            "texte": "mais elle ne reçoit",
+            "de": 3.121,
+            "a": 4.34
+          },
+          {
+            "texte": "pas l'argent.",
+            "de": 4.34,
+            "a": 4.86
+          }
+        ]
+      },
+      {
+        "fichier": "906.wav",
+        "debut": 57.34,
+        "duree": 6.845,
+        "sousTitres": [
+          {
+            "texte": "Vérifiez d'abord",
+            "de": 0.001,
+            "a": 0.88
+          },
+          {
+            "texte": "sur votre téléphone",
+            "de": 0.881,
+            "a": 1.86
+          },
+          {
+            "texte": "que l'argent est bien arrivé.",
+            "de": 1.861,
+            "a": 3.4
+          },
+          {
+            "texte": "Ensuite seulement,",
+            "de": 3.861,
+            "a": 4.8
+          },
+          {
+            "texte": "touchez Valider la vente.",
+            "de": 5.28,
+            "a": 6.62
+          }
+        ]
+      }
+    ],
+    "10": [
+      {
+        "fichier": "1001.wav",
+        "debut": 0.0,
+        "duree": 5.149,
+        "sousTitres": [
+          {
+            "texte": "Votre client veut un reçu ?",
+            "de": 0.001,
+            "a": 2.04
+          },
+          {
+            "texte": "Après la vente,",
+            "de": 2.041,
+            "a": 3.34
+          },
+          {
+            "texte": "touchez Envoyer par WhatsApp.",
+            "de": 3.54,
+            "a": 4.84
+          }
+        ]
+      },
+      {
+        "fichier": "1002.wav",
+        "debut": 12.26,
+        "duree": 7.271,
+        "sousTitres": [
+          {
+            "texte": "Écrivez son numéro,",
+            "de": 0.001,
+            "a": 0.98
+          },
+          {
+            "texte": "ou laissez vide",
+            "de": 0.983,
+            "a": 2.4
+          },
+          {
+            "texte": "pour choisir un contact.",
+            "de": 2.401,
+            "a": 3.68
+          },
+          {
+            "texte": "Touchez Ouvrir WhatsApp,",
+            "de": 4.061,
+            "a": 5.9
+          },
+          {
+            "texte": "puis envoyez le message.",
+            "de": 5.901,
+            "a": 6.94
+          }
+        ]
+      },
+      {
+        "fichier": "1003.wav",
+        "debut": 28.12,
+        "duree": 3.099,
+        "sousTitres": [
+          {
+            "texte": "Vous pouvez aussi",
+            "de": 0.0,
+            "a": 0.8
+          },
+          {
+            "texte": "partager un reçu en PDF.",
+            "de": 0.801,
+            "a": 2.64
+          }
+        ]
+      },
+      {
+        "fichier": "1004.wav",
+        "debut": 36.06,
+        "duree": 7.272,
+        "sousTitres": [
+          {
+            "texte": "Et si vous avez une petite",
+            "de": 0.001,
+            "a": 1.14
+          },
+          {
+            "texte": "imprimante Bluetooth,",
+            "de": 1.141,
+            "a": 2.1
+          },
+          {
+            "texte": "allez dans Paramètres,",
+            "de": 2.781,
+            "a": 4.0
+          },
+          {
+            "texte": "puis Imprimante,",
+            "de": 4.201,
+            "a": 5.32
+          },
+          {
+            "texte": "et autorisez le Bluetooth.",
+            "de": 5.323,
+            "a": 6.86
+          }
+        ]
+      }
+    ],
+    "11": [
+      {
+        "fichier": "1101.wav",
+        "debut": 0.0,
+        "duree": 4.39,
+        "sousTitres": [
+          {
+            "texte": "Un client revient",
+            "de": 0.001,
+            "a": 0.981
+          },
+          {
+            "texte": "et vous cherchez sa vente ?",
+            "de": 0.982,
+            "a": 2.459
+          },
+          {
+            "texte": "Touchez Historique.",
+            "de": 2.46,
+            "a": 4.36
+          }
+        ]
+      },
+      {
+        "fichier": "1102.wav",
+        "debut": 10.64,
+        "duree": 4.703,
+        "sousTitres": [
+          {
+            "texte": "Choisissez une",
+            "de": 0.001,
+            "a": 0.76
+          },
+          {
+            "texte": "période : aujourd'hui,",
+            "de": 0.761,
+            "a": 2.16
+          },
+          {
+            "texte": "hier, ou les sept",
+            "de": 2.402,
+            "a": 3.98
+          },
+          {
+            "texte": "derniers jours.",
+            "de": 3.98,
+            "a": 4.58
+          }
+        ]
+      },
+      {
+        "fichier": "1103.wav",
+        "debut": 21.28,
+        "duree": 7.266,
+        "sousTitres": [
+          {
+            "texte": "Vous pouvez aussi",
+            "de": 0.0,
+            "a": 0.76
+          },
+          {
+            "texte": "chercher un produit,",
+            "de": 0.761,
+            "a": 1.82
+          },
+          {
+            "texte": "un montant",
+            "de": 2.182,
+            "a": 3.12
+          },
+          {
+            "texte": "ou un numéro de reçu.",
+            "de": 3.122,
+            "a": 4.54
+          },
+          {
+            "texte": "Ici, nous écrivons huile.",
+            "de": 5.062,
+            "a": 7.04
+          }
+        ]
+      },
+      {
+        "fichier": "1104.wav",
+        "debut": 37.14,
+        "duree": 7.698,
+        "sousTitres": [
+          {
+            "texte": "Touchez la vente",
+            "de": 0.0,
+            "a": 0.8
+          },
+          {
+            "texte": "pour voir le détail.",
+            "de": 0.801,
+            "a": 1.84
+          },
+          {
+            "texte": "Avec Starter,",
+            "de": 2.222,
+            "a": 3.44
+          },
+          {
+            "texte": "vous retrouvez",
+            "de": 3.781,
+            "a": 4.82
+          },
+          {
+            "texte": "toutes vos ventes,",
+            "de": 4.82,
+            "a": 5.98
+          },
+          {
+            "texte": "même les plus anciennes.",
+            "de": 6.081,
+            "a": 7.52
+          }
+        ]
+      }
+    ],
+    "12": [
+      {
+        "fichier": "1201.wav",
+        "debut": 0.0,
+        "duree": 5.564,
+        "sousTitres": [
+          {
+            "texte": "Un client rapporte",
+            "de": 0.001,
+            "a": 1.08
+          },
+          {
+            "texte": "une bouteille d'eau.",
+            "de": 1.081,
+            "a": 2.0
+          },
+          {
+            "texte": "Cette fonction fait partie",
+            "de": 2.261,
+            "a": 3.84
+          },
+          {
+            "texte": "de l'abonnement Starter.",
+            "de": 3.841,
+            "a": 5.36
+          }
+        ]
+      },
+      {
+        "fichier": "1202.wav",
+        "debut": 12.26,
+        "duree": 4.705,
+        "sousTitres": [
+          {
+            "texte": "Ouvrez la vente",
+            "de": 0.001,
+            "a": 0.84
+          },
+          {
+            "texte": "dans l'Historique.",
+            "de": 0.841,
+            "a": 1.68
+          },
+          {
+            "texte": "Descendez,",
+            "de": 2.341,
+            "a": 2.9
+          },
+          {
+            "texte": "puis touchez Retourner",
+            "de": 2.9,
+            "a": 3.94
+          },
+          {
+            "texte": "des articles.",
+            "de": 3.941,
+            "a": 4.52
+          }
+        ]
+      },
+      {
+        "fichier": "1203.wav",
+        "debut": 22.9,
+        "duree": 3.85,
+        "sousTitres": [
+          {
+            "texte": "Touchez plus",
+            "de": 0.001,
+            "a": 0.82
+          },
+          {
+            "texte": "pour indiquer une bouteille,",
+            "de": 0.821,
+            "a": 2.16
+          },
+          {
+            "texte": "puis touchez Continuer.",
+            "de": 2.381,
+            "a": 3.78
+          }
+        ]
+      },
+      {
+        "fichier": "1204.wav",
+        "debut": 31.74,
+        "duree": 8.08,
+        "sousTitres": [
+          {
+            "texte": "Si l'article est en bon état,",
+            "de": 0.001,
+            "a": 2.053
+          },
+          {
+            "texte": "choisissez Revendable.",
+            "de": 2.054,
+            "a": 3.784
+          },
+          {
+            "texte": "Il revient dans votre stock.",
+            "de": 3.789,
+            "a": 5.831
+          },
+          {
+            "texte": "S'il est abîmé,",
+            "de": 5.836,
+            "a": 6.956
+          },
+          {
+            "texte": "choisissez Endommagé.",
+            "de": 6.957,
+            "a": 7.94
+          }
+        ]
+      },
+      {
+        "fichier": "1205.wav",
+        "debut": 48.32,
+        "duree": 7.272,
+        "sousTitres": [
+          {
+            "texte": "Indiquez la raison.",
+            "de": 0.001,
+            "a": 0.92
+          },
+          {
+            "texte": "Ici, le client",
+            "de": 1.182,
+            "a": 2.32
+          },
+          {
+            "texte": "a changé d'avis.",
+            "de": 2.322,
+            "a": 3.18
+          },
+          {
+            "texte": "Choisissez comment",
+            "de": 3.681,
+            "a": 4.72
+          },
+          {
+            "texte": "vous le remboursez,",
+            "de": 4.721,
+            "a": 5.6
+          },
+          {
+            "texte": "puis touchez Continuer.",
+            "de": 5.761,
+            "a": 7.2
+          }
+        ]
+      },
+      {
+        "fichier": "1206.wav",
+        "debut": 64.18,
+        "duree": 5.985,
+        "sousTitres": [
+          {
+            "texte": "Rendez les 400",
+            "de": 0.001,
+            "a": 1.12
+          },
+          {
+            "texte": "francs au client.",
+            "de": 1.121,
+            "a": 1.98
+          },
+          {
+            "texte": "Cochez la case,",
+            "de": 2.52,
+            "a": 3.38
+          },
+          {
+            "texte": "puis touchez",
+            "de": 3.8,
+            "a": 4.58
+          },
+          {
+            "texte": "Enregistrer le retour.",
+            "de": 4.581,
+            "a": 5.96
+          }
+        ]
+      }
+    ],
+    "13": [
+      {
+        "fichier": "1301.wav",
+        "debut": 0.0,
+        "duree": 7.348,
+        "sousTitres": [
+          {
+            "texte": "Vous prenez 1 500",
+            "de": 0.001,
+            "a": 1.42
+          },
+          {
+            "texte": "francs dans le",
+            "de": 1.421,
+            "a": 2.24
+          },
+          {
+            "texte": "tiroir pour acheter",
+            "de": 2.241,
+            "a": 3.18
+          },
+          {
+            "texte": "des sachets ?",
+            "de": 3.18,
+            "a": 3.74
+          },
+          {
+            "texte": "Notez-le,",
+            "de": 4.121,
+            "a": 4.92
+          },
+          {
+            "texte": "sinon le compte",
+            "de": 5.241,
+            "a": 6.0
+          },
+          {
+            "texte": "sera faux ce soir.",
+            "de": 6.001,
+            "a": 7.12
+          }
+        ]
+      },
+      {
+        "fichier": "1302.wav",
+        "debut": 18.38,
+        "duree": 6.413,
+        "sousTitres": [
+          {
+            "texte": "Sur l'accueil,",
+            "de": 0.001,
+            "a": 0.86
+          },
+          {
+            "texte": "touchez Entrée,",
+            "de": 1.141,
+            "a": 2.14
+          },
+          {
+            "texte": "sortie. Cet écran",
+            "de": 2.481,
+            "a": 3.92
+          },
+          {
+            "texte": "montre l'argent",
+            "de": 3.921,
+            "a": 4.82
+          },
+          {
+            "texte": "qui doit être dans le tiroir.",
+            "de": 4.821,
+            "a": 6.3
+          }
+        ]
+      },
+      {
+        "fichier": "1303.wav",
+        "debut": 32.44,
+        "duree": 5.18,
+        "sousTitres": [
+          {
+            "texte": "Touchez Sortie.",
+            "de": 0.0,
+            "a": 0.63
+          },
+          {
+            "texte": "Écrivez 1 500,",
+            "de": 0.631,
+            "a": 1.928
+          },
+          {
+            "texte": "choisissez Fournitures,",
+            "de": 1.931,
+            "a": 4.048
+          },
+          {
+            "texte": "puis touchez Retirer.",
+            "de": 4.049,
+            "a": 5.16
+          }
+        ]
+      },
+      {
+        "fichier": "1304.wav",
+        "debut": 41.28,
+        "duree": 3.535,
+        "sousTitres": [
+          {
+            "texte": "Si vous ajoutez de la monnaie,",
+            "de": 0.001,
+            "a": 1.7
+          },
+          {
+            "texte": "faites pareil avec Entrée.",
+            "de": 1.901,
+            "a": 3.44
+          }
+        ]
+      }
+    ],
+    "14": [
+      {
+        "fichier": "1401.wav",
+        "debut": 0.0,
+        "duree": 3.408,
+        "sousTitres": [
+          {
+            "texte": "Comment se passe",
+            "de": 0.0,
+            "a": 0.82
+          },
+          {
+            "texte": "votre journée ?",
+            "de": 0.821,
+            "a": 1.58
+          },
+          {
+            "texte": "Touchez Accueil.",
+            "de": 1.981,
+            "a": 3.3
+          }
+        ]
+      },
+      {
+        "fichier": "1402.wav",
+        "debut": 7.94,
+        "duree": 5.045,
+        "sousTitres": [
+          {
+            "texte": "En haut, vous voyez",
+            "de": 0.001,
+            "a": 1.3
+          },
+          {
+            "texte": "l'argent des ventes du jour,",
+            "de": 1.302,
+            "a": 3.04
+          },
+          {
+            "texte": "moins les remboursements.",
+            "de": 3.241,
+            "a": 4.92
+          }
+        ]
+      },
+      {
+        "fichier": "1403.wav",
+        "debut": 19.48,
+        "duree": 5.787,
+        "sousTitres": [
+          {
+            "texte": "En dessous,",
+            "de": 0.001,
+            "a": 0.7
+          },
+          {
+            "texte": "le bénéfice estimé.",
+            "de": 0.942,
+            "a": 2.82
+          },
+          {
+            "texte": "C'est le prix de vente",
+            "de": 3.024,
+            "a": 4.38
+          },
+          {
+            "texte": "moins le prix d'achat.",
+            "de": 4.381,
+            "a": 5.76
+          }
+        ]
+      },
+      {
+        "fichier": "1404.wav",
+        "debut": 32.64,
+        "duree": 5.561,
+        "sousTitres": [
+          {
+            "texte": "Attention,",
+            "de": 0.0,
+            "a": 1.205
+          },
+          {
+            "texte": "votre loyer,",
+            "de": 1.206,
+            "a": 2.35
+          },
+          {
+            "texte": "votre transport et vos autres",
+            "de": 2.35,
+            "a": 3.866
+          },
+          {
+            "texte": "dépenses ne sont pas retirés.",
+            "de": 3.868,
+            "a": 5.54
+          }
+        ]
+      },
+      {
+        "fichier": "1405.wav",
+        "debut": 44.9,
+        "duree": 6.633,
+        "sousTitres": [
+          {
+            "texte": "Vous voyez aussi le",
+            "de": 0.0,
+            "a": 1.104
+          },
+          {
+            "texte": "nombre de ventes,",
+            "de": 1.105,
+            "a": 2.657
+          },
+          {
+            "texte": "et ce qui a été payé",
+            "de": 2.658,
+            "a": 4.135
+          },
+          {
+            "texte": "en espèces",
+            "de": 4.137,
+            "a": 5.204
+          },
+          {
+            "texte": "ou par mobile money.",
+            "de": 5.208,
+            "a": 6.54
+          }
+        ]
+      }
+    ],
+    "15": [
+      {
+        "fichier": "1501.wav",
+        "debut": 0.0,
+        "duree": 3.72,
+        "sousTitres": [
+          {
+            "texte": "Il n'y a plus internet ?",
+            "de": 0.001,
+            "a": 0.92
+          },
+          {
+            "texte": "Continuez à vendre",
+            "de": 1.461,
+            "a": 3.02
+          },
+          {
+            "texte": "normalement.",
+            "de": 3.021,
+            "a": 3.7
+          }
+        ]
+      },
+      {
+        "fichier": "1502.wav",
+        "debut": 9.74,
+        "duree": 5.301,
+        "sousTitres": [
+          {
+            "texte": "La vente est enregistrée",
+            "de": 0.001,
+            "a": 1.2
+          },
+          {
+            "texte": "dans votre téléphone.",
+            "de": 1.2,
+            "a": 2.16
+          },
+          {
+            "texte": "Elle attend le retour",
+            "de": 2.701,
+            "a": 4.28
+          },
+          {
+            "texte": "de la connexion.",
+            "de": 4.281,
+            "a": 5.12
+          }
+        ]
+      },
+      {
+        "fichier": "1503.wav",
+        "debut": 22.9,
+        "duree": 7.27,
+        "sousTitres": [
+          {
+            "texte": "Dès que la connexion revient,",
+            "de": 0.001,
+            "a": 1.74
+          },
+          {
+            "texte": "la vente part toute seule",
+            "de": 2.103,
+            "a": 3.9
+          },
+          {
+            "texte": "et reçoit son numéro.",
+            "de": 3.902,
+            "a": 5.36
+          },
+          {
+            "texte": "Rien n'est perdu.",
+            "de": 5.922,
+            "a": 7.1
+          }
+        ]
+      },
+      {
+        "fichier": "1504.wav",
+        "debut": 38.76,
+        "duree": 8.68,
+        "sousTitres": [
+          {
+            "texte": "Un conseil : connectez",
+            "de": 0.001,
+            "a": 1.92
+          },
+          {
+            "texte": "votre téléphone",
+            "de": 1.92,
+            "a": 2.7
+          },
+          {
+            "texte": "au moins une fois par semaine.",
+            "de": 2.701,
+            "a": 4.32
+          },
+          {
+            "texte": "Et ne vous déconnectez pas du",
+            "de": 4.722,
+            "a": 6.58
+          },
+          {
+            "texte": "compte tant qu'une",
+            "de": 6.581,
+            "a": 7.88
+          },
+          {
+            "texte": "vente attend.",
+            "de": 7.881,
+            "a": 8.52
+          }
+        ]
+      }
+    ],
+    "16": [
+      {
+        "fichier": "1601.wav",
+        "debut": 0.0,
+        "duree": 4.14,
+        "sousTitres": [
+          {
+            "texte": "Le soir, vérifiez",
+            "de": 0.001,
+            "a": 1.42
+          },
+          {
+            "texte": "votre argent.",
+            "de": 1.42,
+            "a": 1.96
+          },
+          {
+            "texte": "Sur l'accueil,",
+            "de": 2.201,
+            "a": 3.08
+          },
+          {
+            "texte": "touchez Clôturer.",
+            "de": 3.36,
+            "a": 3.98
+          }
+        ]
+      },
+      {
+        "fichier": "1602.wav",
+        "debut": 8.84,
+        "duree": 4.462,
+        "sousTitres": [
+          {
+            "texte": "Comptez les billets",
+            "de": 0.001,
+            "a": 0.96
+          },
+          {
+            "texte": "et les pièces du tiroir,",
+            "de": 0.961,
+            "a": 2.52
+          },
+          {
+            "texte": "puis touchez Continuer.",
+            "de": 2.701,
+            "a": 4.26
+          }
+        ]
+      },
+      {
+        "fichier": "1603.wav",
+        "debut": 19.48,
+        "duree": 5.21,
+        "sousTitres": [
+          {
+            "texte": "Ici, l'application signale",
+            "de": 0.001,
+            "a": 1.78
+          },
+          {
+            "texte": "qu'il manque 500 francs.",
+            "de": 1.781,
+            "a": 3.3
+          },
+          {
+            "texte": "Pas de panique.",
+            "de": 3.301,
+            "a": 4.0
+          },
+          {
+            "texte": "Recomptez.",
+            "de": 4.561,
+            "a": 5.18
+          }
+        ]
+      },
+      {
+        "fichier": "1604.wav",
+        "debut": 30.12,
+        "duree": 6.847,
+        "sousTitres": [
+          {
+            "texte": "Nous avions oublié une",
+            "de": 0.0,
+            "a": 1.18
+          },
+          {
+            "texte": "pièce de 500 francs.",
+            "de": 1.181,
+            "a": 2.76
+          },
+          {
+            "texte": "Touchez Modifier,",
+            "de": 2.761,
+            "a": 4.32
+          },
+          {
+            "texte": "ajoutez la pièce,",
+            "de": 4.321,
+            "a": 5.46
+          },
+          {
+            "texte": "puis touchez Continuer.",
+            "de": 5.74,
+            "a": 6.78
+          }
+        ]
+      },
+      {
+        "fichier": "1605.wav",
+        "debut": 45.08,
+        "duree": 6.413,
+        "sousTitres": [
+          {
+            "texte": "Cette fois,",
+            "de": 0.001,
+            "a": 0.86
+          },
+          {
+            "texte": "la caisse est équilibrée.",
+            "de": 1.281,
+            "a": 2.78
+          },
+          {
+            "texte": "Si une différence reste,",
+            "de": 2.943,
+            "a": 4.48
+          },
+          {
+            "texte": "expliquez-la",
+            "de": 4.721,
+            "a": 5.38
+          },
+          {
+            "texte": "dans la case prévue.",
+            "de": 5.38,
+            "a": 6.24
+          }
+        ]
+      },
+      {
+        "fichier": "1606.wav",
+        "debut": 59.14,
+        "duree": 4.62,
+        "sousTitres": [
+          {
+            "texte": "Touchez Clôturer la caisse,",
+            "de": 0.0,
+            "a": 1.26
+          },
+          {
+            "texte": "puis confirmez.",
+            "de": 1.401,
+            "a": 2.38
+          },
+          {
+            "texte": "Votre journée est terminée.",
+            "de": 2.761,
+            "a": 4.54
+          }
+        ]
+      }
+    ],
+    "17": [
+      {
+        "fichier": "1701.wav",
+        "debut": 0.0,
+        "duree": 6.807,
+        "sousTitres": [
+          {
+            "texte": "Pour voir votre abonnement,",
+            "de": 0.001,
+            "a": 1.52
+          },
+          {
+            "texte": "touchez Paramètres,",
+            "de": 1.8,
+            "a": 2.78
+          },
+          {
+            "texte": "puis Mon abonnement.",
+            "de": 3.141,
+            "a": 4.48
+          },
+          {
+            "texte": "Vous y trouvez la date de fin.",
+            "de": 4.701,
+            "a": 6.72
+          }
+        ]
+      },
+      {
+        "fichier": "1702.wav",
+        "debut": 14.96,
+        "duree": 5.974,
+        "sousTitres": [
+          {
+            "texte": "Starter coûte 2 000",
+            "de": 0.001,
+            "a": 1.44
+          },
+          {
+            "texte": "francs par mois.",
+            "de": 1.442,
+            "a": 2.306
+          },
+          {
+            "texte": "Il ajoute quatre choses",
+            "de": 2.308,
+            "a": 4.683
+          },
+          {
+            "texte": "à la formule gratuite.",
+            "de": 4.685,
+            "a": 5.84
+          }
+        ]
+      },
+      {
+        "fichier": "1703.wav",
+        "debut": 28.12,
+        "duree": 8.973,
+        "sousTitres": [
+          {
+            "texte": "Toutes vos anciennes ventes.",
+            "de": 0.0,
+            "a": 1.5
+          },
+          {
+            "texte": "Les retours des clients.",
+            "de": 1.682,
+            "a": 3.14
+          },
+          {
+            "texte": "L'argent qui entre",
+            "de": 3.603,
+            "a": 5.0
+          },
+          {
+            "texte": "et qui sort.",
+            "de": 5.001,
+            "a": 5.84
+          },
+          {
+            "texte": "Et le comptage par",
+            "de": 6.123,
+            "a": 7.7
+          },
+          {
+            "texte": "billets et pièces.",
+            "de": 7.701,
+            "a": 8.84
+          }
+        ]
+      },
+      {
+        "fichier": "1704.wav",
+        "debut": 47.4,
+        "duree": 5.869,
+        "sousTitres": [
+          {
+            "texte": "Si vous ne renouvelez pas,",
+            "de": 0.001,
+            "a": 1.24
+          },
+          {
+            "texte": "vous revenez à la",
+            "de": 1.501,
+            "a": 2.72
+          },
+          {
+            "texte": "formule gratuite.",
+            "de": 2.721,
+            "a": 3.78
+          },
+          {
+            "texte": "Vos données restent là.",
+            "de": 4.182,
+            "a": 5.72
+          }
+        ]
+      },
+      {
+        "fichier": "1705.wav",
+        "debut": 61.46,
+        "duree": 6.418,
+        "sousTitres": [
+          {
+            "texte": "Voilà, vous savez",
+            "de": 0.001,
+            "a": 1.12
+          },
+          {
+            "texte": "utiliser Ma Caisse.",
+            "de": 1.121,
+            "a": 2.16
+          },
+          {
+            "texte": "Téléchargez l'application,",
+            "de": 2.521,
+            "a": 3.8
+          },
+          {
+            "texte": "et faites votre première",
+            "de": 3.802,
+            "a": 5.18
+          },
+          {
+            "texte": "vente dès aujourd'hui.",
+            "de": 5.181,
+            "a": 6.38
+          }
+        ]
+      }
+    ]
+  },
+  "phrases": {
+    "101": {
+      "texte": "Bonjour et bienvenue. Dans cette vidéo, vous allez apprendre à utiliser Ma Caisse, pas à pas.",
+      "duree": 6.078,
+      "mots": [
+        {
+          "mot": "Bonjour",
+          "de": 0.0,
+          "a": 0.3
+        },
+        {
+          "mot": "et",
+          "de": 0.301,
+          "a": 0.54
+        },
+        {
+          "mot": "bienvenue.",
+          "de": 0.541,
+          "a": 1.04
+        },
+        {
+          "mot": "Dans",
+          "de": 1.321,
+          "a": 1.86
+        },
+        {
+          "mot": "cette",
+          "de": 1.861,
+          "a": 2.14
+        },
+        {
+          "mot": "vidéo,",
+          "de": 2.141,
+          "a": 2.54
+        },
+        {
+          "mot": "vous",
+          "de": 2.8,
+          "a": 2.86
+        },
+        {
+          "mot": "allez",
+          "de": 2.86,
+          "a": 3.06
+        },
+        {
+          "mot": "apprendre",
+          "de": 3.06,
+          "a": 3.44
+        },
+        {
+          "mot": "à",
+          "de": 3.442,
+          "a": 3.64
+        },
+        {
+          "mot": "utiliser",
+          "de": 3.641,
+          "a": 4.1
+        },
+        {
+          "mot": "Ma",
+          "de": 4.102,
+          "a": 4.54
+        },
+        {
+          "mot": "Caisse,",
+          "de": 4.541,
+          "a": 5.02
+        },
+        {
+          "mot": "pas",
+          "de": 5.401,
+          "a": 5.6
+        },
+        {
+          "mot": "à",
+          "de": 5.602,
+          "a": 5.76
+        },
+        {
+          "mot": "pas.",
+          "de": 5.761,
+          "a": 5.96
+        }
+      ]
+    },
+    "102": {
+      "texte": "Ma Caisse remplace votre cahier. Elle note vos ventes, suit votre stock et compte votre argent.",
+      "duree": 6.797,
+      "mots": [
+        {
+          "mot": "Ma",
+          "de": 0.001,
+          "a": 0.26
+        },
+        {
+          "mot": "Caisse",
+          "de": 0.261,
+          "a": 0.64
+        },
+        {
+          "mot": "remplace",
+          "de": 0.641,
+          "a": 1.24
+        },
+        {
+          "mot": "votre",
+          "de": 1.24,
+          "a": 1.48
+        },
+        {
+          "mot": "cahier.",
+          "de": 1.481,
+          "a": 2.04
+        },
+        {
+          "mot": "Elle",
+          "de": 2.361,
+          "a": 2.94
+        },
+        {
+          "mot": "note",
+          "de": 2.941,
+          "a": 3.32
+        },
+        {
+          "mot": "vos",
+          "de": 3.321,
+          "a": 3.56
+        },
+        {
+          "mot": "ventes,",
+          "de": 3.561,
+          "a": 4.12
+        },
+        {
+          "mot": "suit",
+          "de": 4.56,
+          "a": 4.74
+        },
+        {
+          "mot": "votre",
+          "de": 4.741,
+          "a": 5.02
+        },
+        {
+          "mot": "stock",
+          "de": 5.021,
+          "a": 5.54
+        },
+        {
+          "mot": "et",
+          "de": 5.541,
+          "a": 5.82
+        },
+        {
+          "mot": "compte",
+          "de": 5.821,
+          "a": 6.18
+        },
+        {
+          "mot": "votre",
+          "de": 6.18,
+          "a": 6.42
+        },
+        {
+          "mot": "argent.",
+          "de": 6.421,
+          "a": 6.72
+        }
+      ]
+    },
+    "103": {
+      "texte": "Nous allons suivre une journée complète à la Boutique Aya, une boutique d'exemple à Yopougon.",
+      "duree": 6.299,
+      "mots": [
+        {
+          "mot": "Nous",
+          "de": 0.0,
+          "a": 0.162
+        },
+        {
+          "mot": "allons",
+          "de": 0.163,
+          "a": 0.469
+        },
+        {
+          "mot": "suivre",
+          "de": 0.47,
+          "a": 0.92
+        },
+        {
+          "mot": "une",
+          "de": 0.922,
+          "a": 1.21
+        },
+        {
+          "mot": "journée",
+          "de": 1.211,
+          "a": 1.523
+        },
+        {
+          "mot": "complète",
+          "de": 1.525,
+          "a": 2.131
+        },
+        {
+          "mot": "à",
+          "de": 2.134,
+          "a": 2.252
+        },
+        {
+          "mot": "la",
+          "de": 2.253,
+          "a": 2.381
+        },
+        {
+          "mot": "Boutique",
+          "de": 2.382,
+          "a": 2.813
+        },
+        {
+          "mot": "Aya,",
+          "de": 2.817,
+          "a": 3.7
+        },
+        {
+          "mot": "une",
+          "de": 3.703,
+          "a": 4.118
+        },
+        {
+          "mot": "boutique",
+          "de": 4.119,
+          "a": 4.633
+        },
+        {
+          "mot": "d'exemple",
+          "de": 4.635,
+          "a": 5.192
+        },
+        {
+          "mot": "à",
+          "de": 5.193,
+          "a": 5.54
+        },
+        {
+          "mot": "Yopougon.",
+          "de": 5.547,
+          "a": 6.18
+        }
+      ]
+    },
+    "104": {
+      "texte": "Prenez votre temps. Vous pouvez mettre la vidéo en pause et refaire chaque étape sur votre téléphone.",
+      "duree": 6.546,
+      "mots": [
+        {
+          "mot": "Prenez",
+          "de": 0.001,
+          "a": 0.36
+        },
+        {
+          "mot": "votre",
+          "de": 0.36,
+          "a": 0.56
+        },
+        {
+          "mot": "temps.",
+          "de": 0.561,
+          "a": 0.9
+        },
+        {
+          "mot": "Vous",
+          "de": 1.222,
+          "a": 1.82
+        },
+        {
+          "mot": "pouvez",
+          "de": 1.821,
+          "a": 2.12
+        },
+        {
+          "mot": "mettre",
+          "de": 2.12,
+          "a": 2.38
+        },
+        {
+          "mot": "la",
+          "de": 2.381,
+          "a": 2.6
+        },
+        {
+          "mot": "vidéo",
+          "de": 2.601,
+          "a": 2.9
+        },
+        {
+          "mot": "en",
+          "de": 2.902,
+          "a": 3.28
+        },
+        {
+          "mot": "pause",
+          "de": 3.281,
+          "a": 3.66
+        },
+        {
+          "mot": "et",
+          "de": 3.663,
+          "a": 4.2
+        },
+        {
+          "mot": "refaire",
+          "de": 4.201,
+          "a": 4.6
+        },
+        {
+          "mot": "chaque",
+          "de": 4.6,
+          "a": 4.86
+        },
+        {
+          "mot": "étape",
+          "de": 4.861,
+          "a": 5.28
+        },
+        {
+          "mot": "sur",
+          "de": 5.281,
+          "a": 5.48
+        },
+        {
+          "mot": "votre",
+          "de": 5.48,
+          "a": 5.72
+        },
+        {
+          "mot": "téléphone.",
+          "de": 5.721,
+          "a": 6.2
+        }
+      ]
+    },
+    "201": {
+      "texte": "Commençons par créer votre compte. Ouvrez Ma Caisse, puis touchez Créer un compte.",
+      "duree": 5.548,
+      "mots": [
+        {
+          "mot": "Commençons",
+          "de": 0.001,
+          "a": 0.5
+        },
+        {
+          "mot": "par",
+          "de": 0.501,
+          "a": 0.8
+        },
+        {
+          "mot": "créer",
+          "de": 0.801,
+          "a": 1.12
+        },
+        {
+          "mot": "votre",
+          "de": 1.121,
+          "a": 1.44
+        },
+        {
+          "mot": "compte.",
+          "de": 1.441,
+          "a": 2.0
+        },
+        {
+          "mot": "Ouvrez",
+          "de": 2.621,
+          "a": 3.24
+        },
+        {
+          "mot": "Ma",
+          "de": 3.241,
+          "a": 3.44
+        },
+        {
+          "mot": "Caisse,",
+          "de": 3.441,
+          "a": 3.84
+        },
+        {
+          "mot": "puis",
+          "de": 4.12,
+          "a": 4.26
+        },
+        {
+          "mot": "touchez",
+          "de": 4.261,
+          "a": 4.68
+        },
+        {
+          "mot": "Créer",
+          "de": 4.681,
+          "a": 4.96
+        },
+        {
+          "mot": "un",
+          "de": 4.961,
+          "a": 5.24
+        },
+        {
+          "mot": "compte.",
+          "de": 5.24,
+          "a": 5.44
+        }
+      ]
+    },
+    "202": {
+      "texte": "Écrivez votre numéro de téléphone. Ajoutez votre adresse e-mail. Elle sert si vous oubliez votre mot de passe.",
+      "duree": 7.687,
+      "mots": [
+        {
+          "mot": "Écrivez",
+          "de": 0.001,
+          "a": 0.5
+        },
+        {
+          "mot": "votre",
+          "de": 0.501,
+          "a": 0.8
+        },
+        {
+          "mot": "numéro",
+          "de": 0.801,
+          "a": 1.28
+        },
+        {
+          "mot": "de",
+          "de": 1.281,
+          "a": 1.54
+        },
+        {
+          "mot": "téléphone.",
+          "de": 1.541,
+          "a": 2.16
+        },
+        {
+          "mot": "Ajoutez",
+          "de": 2.521,
+          "a": 3.14
+        },
+        {
+          "mot": "votre",
+          "de": 3.141,
+          "a": 3.48
+        },
+        {
+          "mot": "adresse",
+          "de": 3.481,
+          "a": 3.92
+        },
+        {
+          "mot": "e-mail.",
+          "de": 3.923,
+          "a": 4.52
+        },
+        {
+          "mot": "Elle",
+          "de": 4.781,
+          "a": 5.22
+        },
+        {
+          "mot": "sert",
+          "de": 5.221,
+          "a": 5.48
+        },
+        {
+          "mot": "si",
+          "de": 5.481,
+          "a": 5.66
+        },
+        {
+          "mot": "vous",
+          "de": 5.661,
+          "a": 5.88
+        },
+        {
+          "mot": "oubliez",
+          "de": 5.881,
+          "a": 6.38
+        },
+        {
+          "mot": "votre",
+          "de": 6.381,
+          "a": 6.68
+        },
+        {
+          "mot": "mot",
+          "de": 6.681,
+          "a": 7.0
+        },
+        {
+          "mot": "de",
+          "de": 7.001,
+          "a": 7.14
+        },
+        {
+          "mot": "passe.",
+          "de": 7.141,
+          "a": 7.52
+        }
+      ]
+    },
+    "203": {
+      "texte": "Choisissez un mot de passe d'au moins huit caractères. Écrivez-le deux fois, puis touchez Continuer.",
+      "duree": 6.411,
+      "mots": [
+        {
+          "mot": "Choisissez",
+          "de": 0.001,
+          "a": 0.578
+        },
+        {
+          "mot": "un",
+          "de": 0.579,
+          "a": 0.755
+        },
+        {
+          "mot": "mot",
+          "de": 0.757,
+          "a": 0.93
+        },
+        {
+          "mot": "de",
+          "de": 0.931,
+          "a": 1.042
+        },
+        {
+          "mot": "passe",
+          "de": 1.043,
+          "a": 1.364
+        },
+        {
+          "mot": "d'au",
+          "de": 1.366,
+          "a": 1.643
+        },
+        {
+          "mot": "moins",
+          "de": 1.644,
+          "a": 1.851
+        },
+        {
+          "mot": "huit",
+          "de": 1.852,
+          "a": 2.272
+        },
+        {
+          "mot": "caractères.",
+          "de": 2.273,
+          "a": 3.553
+        },
+        {
+          "mot": "Écrivez-le",
+          "de": 3.555,
+          "a": 4.147
+        },
+        {
+          "mot": "deux",
+          "de": 4.148,
+          "a": 4.424
+        },
+        {
+          "mot": "fois,",
+          "de": 4.426,
+          "a": 5.008
+        },
+        {
+          "mot": "puis",
+          "de": 5.009,
+          "a": 5.257
+        },
+        {
+          "mot": "touchez",
+          "de": 5.258,
+          "a": 5.76
+        },
+        {
+          "mot": "Continuer.",
+          "de": 5.761,
+          "a": 6.3
+        }
+      ]
+    },
+    "204": {
+      "texte": "Écrivez maintenant le nom de votre boutique. Il apparaîtra sur vos reçus. L'adresse est facultative.",
+      "duree": 6.405,
+      "mots": [
+        {
+          "mot": "Écrivez",
+          "de": 0.001,
+          "a": 0.46
+        },
+        {
+          "mot": "maintenant",
+          "de": 0.46,
+          "a": 0.78
+        },
+        {
+          "mot": "le",
+          "de": 0.782,
+          "a": 1.12
+        },
+        {
+          "mot": "nom",
+          "de": 1.121,
+          "a": 1.36
+        },
+        {
+          "mot": "de",
+          "de": 1.361,
+          "a": 1.52
+        },
+        {
+          "mot": "votre",
+          "de": 1.52,
+          "a": 1.74
+        },
+        {
+          "mot": "boutique.",
+          "de": 1.741,
+          "a": 2.2
+        },
+        {
+          "mot": "Il",
+          "de": 2.342,
+          "a": 2.8
+        },
+        {
+          "mot": "apparaîtra",
+          "de": 2.801,
+          "a": 3.32
+        },
+        {
+          "mot": "sur",
+          "de": 3.321,
+          "a": 3.6
+        },
+        {
+          "mot": "vos",
+          "de": 3.601,
+          "a": 3.78
+        },
+        {
+          "mot": "reçus.",
+          "de": 3.781,
+          "a": 4.2
+        },
+        {
+          "mot": "L'adresse",
+          "de": 4.424,
+          "a": 5.2
+        },
+        {
+          "mot": "est",
+          "de": 5.201,
+          "a": 5.46
+        },
+        {
+          "mot": "facultative.",
+          "de": 5.461,
+          "a": 6.18
+        }
+      ]
+    },
+    "205": {
+      "texte": "Touchez Continuer. Choisissez un code secret de six chiffres. Il ouvre votre caisse. Ne le donnez à personne.",
+      "duree": 7.701,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.3
+        },
+        {
+          "mot": "Continuer.",
+          "de": 0.301,
+          "a": 0.86
+        },
+        {
+          "mot": "Choisissez",
+          "de": 1.421,
+          "a": 2.04
+        },
+        {
+          "mot": "un",
+          "de": 2.041,
+          "a": 2.26
+        },
+        {
+          "mot": "code",
+          "de": 2.261,
+          "a": 2.58
+        },
+        {
+          "mot": "secret",
+          "de": 2.581,
+          "a": 3.04
+        },
+        {
+          "mot": "de",
+          "de": 3.042,
+          "a": 3.38
+        },
+        {
+          "mot": "six",
+          "de": 3.381,
+          "a": 3.62
+        },
+        {
+          "mot": "chiffres.",
+          "de": 3.621,
+          "a": 4.12
+        },
+        {
+          "mot": "Il",
+          "de": 4.242,
+          "a": 4.64
+        },
+        {
+          "mot": "ouvre",
+          "de": 4.641,
+          "a": 4.92
+        },
+        {
+          "mot": "votre",
+          "de": 4.921,
+          "a": 5.18
+        },
+        {
+          "mot": "caisse.",
+          "de": 5.181,
+          "a": 5.58
+        },
+        {
+          "mot": "Ne",
+          "de": 5.941,
+          "a": 6.1
+        },
+        {
+          "mot": "le",
+          "de": 6.101,
+          "a": 6.34
+        },
+        {
+          "mot": "donnez",
+          "de": 6.341,
+          "a": 6.82
+        },
+        {
+          "mot": "à",
+          "de": 6.822,
+          "a": 7.0
+        },
+        {
+          "mot": "personne.",
+          "de": 7.001,
+          "a": 7.52
+        }
+      ]
+    },
+    "206": {
+      "texte": "Votre boutique est prête.",
+      "duree": 1.668,
+      "mots": [
+        {
+          "mot": "Votre",
+          "de": 0.001,
+          "a": 0.46
+        },
+        {
+          "mot": "boutique",
+          "de": 0.461,
+          "a": 0.98
+        },
+        {
+          "mot": "est",
+          "de": 0.981,
+          "a": 1.18
+        },
+        {
+          "mot": "prête.",
+          "de": 1.181,
+          "a": 1.54
+        }
+      ]
+    },
+    "301": {
+      "texte": "Voici l'accueil. En bas de l'écran, vous avez cinq boutons.",
+      "duree": 4.278,
+      "mots": [
+        {
+          "mot": "Voici",
+          "de": 0.001,
+          "a": 0.448
+        },
+        {
+          "mot": "l'accueil.",
+          "de": 0.45,
+          "a": 1.08
+        },
+        {
+          "mot": "En",
+          "de": 1.082,
+          "a": 1.569
+        },
+        {
+          "mot": "bas",
+          "de": 1.573,
+          "a": 1.88
+        },
+        {
+          "mot": "de",
+          "de": 1.881,
+          "a": 2.006
+        },
+        {
+          "mot": "l'écran,",
+          "de": 2.008,
+          "a": 2.475
+        },
+        {
+          "mot": "vous",
+          "de": 2.476,
+          "a": 2.93
+        },
+        {
+          "mot": "avez",
+          "de": 2.931,
+          "a": 3.175
+        },
+        {
+          "mot": "cinq",
+          "de": 3.176,
+          "a": 3.746
+        },
+        {
+          "mot": "boutons.",
+          "de": 3.747,
+          "a": 4.12
+        }
+      ]
+    },
+    "302": {
+      "texte": "Accueil montre votre journée. Vendre sert à enregistrer une vente.",
+      "duree": 4.247,
+      "mots": [
+        {
+          "mot": "Accueil",
+          "de": 0.001,
+          "a": 0.54
+        },
+        {
+          "mot": "montre",
+          "de": 0.541,
+          "a": 0.9
+        },
+        {
+          "mot": "votre",
+          "de": 0.901,
+          "a": 1.18
+        },
+        {
+          "mot": "journée.",
+          "de": 1.181,
+          "a": 1.64
+        },
+        {
+          "mot": "Vendre",
+          "de": 1.961,
+          "a": 2.5
+        },
+        {
+          "mot": "sert",
+          "de": 2.501,
+          "a": 2.86
+        },
+        {
+          "mot": "à",
+          "de": 2.862,
+          "a": 3.02
+        },
+        {
+          "mot": "enregistrer",
+          "de": 3.02,
+          "a": 3.54
+        },
+        {
+          "mot": "une",
+          "de": 3.541,
+          "a": 3.8
+        },
+        {
+          "mot": "vente.",
+          "de": 3.801,
+          "a": 4.22
+        }
+      ]
+    },
+    "303": {
+      "texte": "Stock contient tous vos produits. Historique garde toutes vos ventes.",
+      "duree": 4.267,
+      "mots": [
+        {
+          "mot": "Stock",
+          "de": 0.001,
+          "a": 0.34
+        },
+        {
+          "mot": "contient",
+          "de": 0.341,
+          "a": 0.94
+        },
+        {
+          "mot": "tous",
+          "de": 0.941,
+          "a": 1.2
+        },
+        {
+          "mot": "vos",
+          "de": 1.201,
+          "a": 1.36
+        },
+        {
+          "mot": "produits.",
+          "de": 1.361,
+          "a": 1.8
+        },
+        {
+          "mot": "Historique",
+          "de": 2.261,
+          "a": 2.8
+        },
+        {
+          "mot": "garde",
+          "de": 2.801,
+          "a": 3.18
+        },
+        {
+          "mot": "toutes",
+          "de": 3.181,
+          "a": 3.6
+        },
+        {
+          "mot": "vos",
+          "de": 3.601,
+          "a": 3.84
+        },
+        {
+          "mot": "ventes.",
+          "de": 3.841,
+          "a": 4.24
+        }
+      ]
+    },
+    "304": {
+      "texte": "Et Paramètres sert à régler votre boutique. Pour revenir au début, touchez toujours Accueil.",
+      "duree": 5.978,
+      "mots": [
+        {
+          "mot": "Et",
+          "de": 0.001,
+          "a": 0.14
+        },
+        {
+          "mot": "Paramètres",
+          "de": 0.141,
+          "a": 0.8
+        },
+        {
+          "mot": "sert",
+          "de": 0.801,
+          "a": 1.32
+        },
+        {
+          "mot": "à",
+          "de": 1.322,
+          "a": 1.52
+        },
+        {
+          "mot": "régler",
+          "de": 1.52,
+          "a": 1.8
+        },
+        {
+          "mot": "votre",
+          "de": 1.8,
+          "a": 2.02
+        },
+        {
+          "mot": "boutique.",
+          "de": 2.021,
+          "a": 2.52
+        },
+        {
+          "mot": "Pour",
+          "de": 2.741,
+          "a": 3.12
+        },
+        {
+          "mot": "revenir",
+          "de": 3.12,
+          "a": 3.46
+        },
+        {
+          "mot": "au",
+          "de": 3.461,
+          "a": 3.62
+        },
+        {
+          "mot": "début,",
+          "de": 3.621,
+          "a": 3.9
+        },
+        {
+          "mot": "touchez",
+          "de": 4.38,
+          "a": 4.7
+        },
+        {
+          "mot": "toujours",
+          "de": 4.701,
+          "a": 5.18
+        },
+        {
+          "mot": "Accueil.",
+          "de": 5.181,
+          "a": 5.94
+        }
+      ]
+    },
+    "401": {
+      "texte": "Avant d'ajouter vos produits, rangez-les par familles, comme sur vos étagères.",
+      "duree": 4.684,
+      "mots": [
+        {
+          "mot": "Avant",
+          "de": 0.001,
+          "a": 0.256
+        },
+        {
+          "mot": "d'ajouter",
+          "de": 0.257,
+          "a": 0.671
+        },
+        {
+          "mot": "vos",
+          "de": 0.672,
+          "a": 0.863
+        },
+        {
+          "mot": "produits,",
+          "de": 0.864,
+          "a": 1.299
+        },
+        {
+          "mot": "rangez-les",
+          "de": 1.3,
+          "a": 2.186
+        },
+        {
+          "mot": "par",
+          "de": 2.187,
+          "a": 2.378
+        },
+        {
+          "mot": "familles,",
+          "de": 2.379,
+          "a": 3.088
+        },
+        {
+          "mot": "comme",
+          "de": 3.09,
+          "a": 3.556
+        },
+        {
+          "mot": "sur",
+          "de": 3.557,
+          "a": 3.772
+        },
+        {
+          "mot": "vos",
+          "de": 3.774,
+          "a": 3.988
+        },
+        {
+          "mot": "étagères.",
+          "de": 3.99,
+          "a": 4.54
+        }
+      ]
+    },
+    "402": {
+      "texte": "Touchez Stock, puis les trois petits points en haut à droite. Choisissez Catégories.",
+      "duree": 5.555,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.34
+        },
+        {
+          "mot": "Stock,",
+          "de": 0.341,
+          "a": 1.12
+        },
+        {
+          "mot": "puis",
+          "de": 1.121,
+          "a": 1.48
+        },
+        {
+          "mot": "les",
+          "de": 1.481,
+          "a": 1.68
+        },
+        {
+          "mot": "trois",
+          "de": 1.68,
+          "a": 1.82
+        },
+        {
+          "mot": "petits",
+          "de": 1.821,
+          "a": 2.12
+        },
+        {
+          "mot": "points",
+          "de": 2.121,
+          "a": 2.42
+        },
+        {
+          "mot": "en",
+          "de": 2.422,
+          "a": 2.72
+        },
+        {
+          "mot": "haut",
+          "de": 2.721,
+          "a": 3.04
+        },
+        {
+          "mot": "à",
+          "de": 3.042,
+          "a": 3.22
+        },
+        {
+          "mot": "droite.",
+          "de": 3.221,
+          "a": 3.6
+        },
+        {
+          "mot": "Choisissez",
+          "de": 4.161,
+          "a": 4.7
+        },
+        {
+          "mot": "Catégories.",
+          "de": 4.781,
+          "a": 5.38
+        }
+      ]
+    },
+    "403": {
+      "texte": "Touchez Ajouter une catégorie. Écrivez Boissons, puis touchez Créer.",
+      "duree": 4.62,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.001,
+          "a": 0.373
+        },
+        {
+          "mot": "Ajouter",
+          "de": 0.374,
+          "a": 0.862
+        },
+        {
+          "mot": "une",
+          "de": 0.864,
+          "a": 1.096
+        },
+        {
+          "mot": "catégorie.",
+          "de": 1.098,
+          "a": 1.633
+        },
+        {
+          "mot": "Écrivez",
+          "de": 1.634,
+          "a": 2.469
+        },
+        {
+          "mot": "Boissons,",
+          "de": 2.47,
+          "a": 3.248
+        },
+        {
+          "mot": "puis",
+          "de": 3.251,
+          "a": 3.654
+        },
+        {
+          "mot": "touchez",
+          "de": 3.656,
+          "a": 4.147
+        },
+        {
+          "mot": "Créer.",
+          "de": 4.149,
+          "a": 4.6
+        }
+      ]
+    },
+    "404": {
+      "texte": "Faites pareil pour les autres. Ici, nous ajoutons Alimentation et Entretien.",
+      "duree": 4.71,
+      "mots": [
+        {
+          "mot": "Faites",
+          "de": 0.001,
+          "a": 0.3
+        },
+        {
+          "mot": "pareil",
+          "de": 0.3,
+          "a": 0.56
+        },
+        {
+          "mot": "pour",
+          "de": 0.561,
+          "a": 0.82
+        },
+        {
+          "mot": "les",
+          "de": 0.821,
+          "a": 1.0
+        },
+        {
+          "mot": "autres.",
+          "de": 1.001,
+          "a": 1.32
+        },
+        {
+          "mot": "Ici,",
+          "de": 1.622,
+          "a": 2.14
+        },
+        {
+          "mot": "nous",
+          "de": 2.301,
+          "a": 2.54
+        },
+        {
+          "mot": "ajoutons",
+          "de": 2.541,
+          "a": 3.2
+        },
+        {
+          "mot": "Alimentation",
+          "de": 3.201,
+          "a": 3.94
+        },
+        {
+          "mot": "et",
+          "de": 3.941,
+          "a": 4.14
+        },
+        {
+          "mot": "Entretien.",
+          "de": 4.141,
+          "a": 4.68
+        }
+      ]
+    },
+    "501": {
+      "texte": "Ajoutons maintenant un premier produit. Dans Stock, touchez Ajouter un produit.",
+      "duree": 5.29,
+      "mots": [
+        {
+          "mot": "Ajoutons",
+          "de": 0.001,
+          "a": 0.44
+        },
+        {
+          "mot": "maintenant",
+          "de": 0.44,
+          "a": 0.8
+        },
+        {
+          "mot": "un",
+          "de": 0.802,
+          "a": 1.18
+        },
+        {
+          "mot": "premier",
+          "de": 1.181,
+          "a": 1.74
+        },
+        {
+          "mot": "produit.",
+          "de": 1.741,
+          "a": 2.16
+        },
+        {
+          "mot": "Dans",
+          "de": 2.421,
+          "a": 3.02
+        },
+        {
+          "mot": "Stock,",
+          "de": 3.02,
+          "a": 3.24
+        },
+        {
+          "mot": "touchez",
+          "de": 3.641,
+          "a": 4.16
+        },
+        {
+          "mot": "Ajouter",
+          "de": 4.32,
+          "a": 4.64
+        },
+        {
+          "mot": "un",
+          "de": 4.641,
+          "a": 4.82
+        },
+        {
+          "mot": "produit.",
+          "de": 4.82,
+          "a": 5.26
+        }
+      ]
+    },
+    "502": {
+      "texte": "Écrivez le nom du produit. Ici, une bouteille d'eau d'un litre et demi. Choisissez ensuite sa catégorie.",
+      "duree": 7.261,
+      "mots": [
+        {
+          "mot": "Écrivez",
+          "de": 0.001,
+          "a": 0.5
+        },
+        {
+          "mot": "le",
+          "de": 0.501,
+          "a": 0.7
+        },
+        {
+          "mot": "nom",
+          "de": 0.701,
+          "a": 0.86
+        },
+        {
+          "mot": "du",
+          "de": 0.861,
+          "a": 1.04
+        },
+        {
+          "mot": "produit.",
+          "de": 1.041,
+          "a": 1.46
+        },
+        {
+          "mot": "Ici,",
+          "de": 1.842,
+          "a": 2.44
+        },
+        {
+          "mot": "une",
+          "de": 2.741,
+          "a": 3.04
+        },
+        {
+          "mot": "bouteille",
+          "de": 3.04,
+          "a": 3.44
+        },
+        {
+          "mot": "d'eau",
+          "de": 3.442,
+          "a": 3.72
+        },
+        {
+          "mot": "d'un",
+          "de": 3.722,
+          "a": 3.98
+        },
+        {
+          "mot": "litre",
+          "de": 3.981,
+          "a": 4.32
+        },
+        {
+          "mot": "et",
+          "de": 4.32,
+          "a": 4.38
+        },
+        {
+          "mot": "demi.",
+          "de": 4.381,
+          "a": 4.64
+        },
+        {
+          "mot": "Choisissez",
+          "de": 5.201,
+          "a": 5.8
+        },
+        {
+          "mot": "ensuite",
+          "de": 5.801,
+          "a": 6.26
+        },
+        {
+          "mot": "sa",
+          "de": 6.261,
+          "a": 6.52
+        },
+        {
+          "mot": "catégorie.",
+          "de": 6.521,
+          "a": 7.14
+        }
+      ]
+    },
+    "503": {
+      "texte": "Le prix d'achat, c'est ce que vous payez au fournisseur. Ici, 325 francs.",
+      "duree": 5.562,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "prix",
+          "de": 0.181,
+          "a": 0.4
+        },
+        {
+          "mot": "d'achat,",
+          "de": 0.401,
+          "a": 1.0
+        },
+        {
+          "mot": "c'est",
+          "de": 1.144,
+          "a": 1.62
+        },
+        {
+          "mot": "ce",
+          "de": 1.621,
+          "a": 1.74
+        },
+        {
+          "mot": "que",
+          "de": 1.74,
+          "a": 1.86
+        },
+        {
+          "mot": "vous",
+          "de": 1.86,
+          "a": 2.0
+        },
+        {
+          "mot": "payez",
+          "de": 2.001,
+          "a": 2.32
+        },
+        {
+          "mot": "au",
+          "de": 2.321,
+          "a": 2.44
+        },
+        {
+          "mot": "fournisseur.",
+          "de": 2.441,
+          "a": 3.18
+        },
+        {
+          "mot": "Ici,",
+          "de": 4.361,
+          "a": 4.78
+        },
+        {
+          "mot": "325",
+          "de": 4.781,
+          "a": 5.2
+        },
+        {
+          "mot": "francs.",
+          "de": 5.201,
+          "a": 5.54
+        }
+      ]
+    },
+    "504": {
+      "texte": "Le prix de vente, c'est ce que paie le client. Ici, 400 francs. L'application calcule la différence : 75 francs par bouteille.",
+      "duree": 9.391,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.14
+        },
+        {
+          "mot": "prix",
+          "de": 0.141,
+          "a": 0.34
+        },
+        {
+          "mot": "de",
+          "de": 0.341,
+          "a": 0.5
+        },
+        {
+          "mot": "vente,",
+          "de": 0.501,
+          "a": 0.84
+        },
+        {
+          "mot": "c'est",
+          "de": 0.942,
+          "a": 1.24
+        },
+        {
+          "mot": "ce",
+          "de": 1.241,
+          "a": 1.34
+        },
+        {
+          "mot": "que",
+          "de": 1.341,
+          "a": 1.5
+        },
+        {
+          "mot": "paie",
+          "de": 1.5,
+          "a": 1.68
+        },
+        {
+          "mot": "le",
+          "de": 1.68,
+          "a": 1.76
+        },
+        {
+          "mot": "client.",
+          "de": 1.761,
+          "a": 2.1
+        },
+        {
+          "mot": "Ici,",
+          "de": 2.882,
+          "a": 3.36
+        },
+        {
+          "mot": "400",
+          "de": 3.362,
+          "a": 3.84
+        },
+        {
+          "mot": "francs.",
+          "de": 3.841,
+          "a": 4.3
+        },
+        {
+          "mot": "L'application",
+          "de": 4.465,
+          "a": 5.54
+        },
+        {
+          "mot": "calcule",
+          "de": 5.541,
+          "a": 6.32
+        },
+        {
+          "mot": "la",
+          "de": 6.321,
+          "a": 6.5
+        },
+        {
+          "mot": "différence :",
+          "de": 6.501,
+          "a": 7.26
+        },
+        {
+          "mot": "75",
+          "de": 7.542,
+          "a": 8.02
+        },
+        {
+          "mot": "francs",
+          "de": 8.021,
+          "a": 8.6
+        },
+        {
+          "mot": "par",
+          "de": 8.6,
+          "a": 8.74
+        },
+        {
+          "mot": "bouteille.",
+          "de": 8.741,
+          "a": 9.24
+        }
+      ]
+    },
+    "505": {
+      "texte": "Le stock initial, c'est le nombre de bouteilles que vous avez aujourd'hui. Nous en avons 24.",
+      "duree": 6.119,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "stock",
+          "de": 0.181,
+          "a": 0.48
+        },
+        {
+          "mot": "initial,",
+          "de": 0.481,
+          "a": 1.04
+        },
+        {
+          "mot": "c'est",
+          "de": 1.443,
+          "a": 1.86
+        },
+        {
+          "mot": "le",
+          "de": 1.861,
+          "a": 2.02
+        },
+        {
+          "mot": "nombre",
+          "de": 2.021,
+          "a": 2.34
+        },
+        {
+          "mot": "de",
+          "de": 2.341,
+          "a": 2.56
+        },
+        {
+          "mot": "bouteilles",
+          "de": 2.561,
+          "a": 3.1
+        },
+        {
+          "mot": "que",
+          "de": 3.101,
+          "a": 3.26
+        },
+        {
+          "mot": "vous",
+          "de": 3.261,
+          "a": 3.48
+        },
+        {
+          "mot": "avez",
+          "de": 3.481,
+          "a": 3.7
+        },
+        {
+          "mot": "aujourd'hui.",
+          "de": 3.7,
+          "a": 4.32
+        },
+        {
+          "mot": "Nous",
+          "de": 4.561,
+          "a": 4.96
+        },
+        {
+          "mot": "en",
+          "de": 4.961,
+          "a": 5.18
+        },
+        {
+          "mot": "avons",
+          "de": 5.18,
+          "a": 5.4
+        },
+        {
+          "mot": "24.",
+          "de": 5.402,
+          "a": 5.78
+        }
+      ]
+    },
+    "506": {
+      "texte": "Le seuil d'alerte vous prévient avant la rupture. Avec 6, vous êtes averti quand il reste peu de bouteilles.",
+      "duree": 7.686,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.2
+        },
+        {
+          "mot": "seuil",
+          "de": 0.201,
+          "a": 0.6
+        },
+        {
+          "mot": "d'alerte",
+          "de": 0.601,
+          "a": 1.04
+        },
+        {
+          "mot": "vous",
+          "de": 1.041,
+          "a": 1.28
+        },
+        {
+          "mot": "prévient",
+          "de": 1.281,
+          "a": 1.82
+        },
+        {
+          "mot": "avant",
+          "de": 1.821,
+          "a": 2.28
+        },
+        {
+          "mot": "la",
+          "de": 2.281,
+          "a": 2.46
+        },
+        {
+          "mot": "rupture.",
+          "de": 2.461,
+          "a": 3.06
+        },
+        {
+          "mot": "Avec",
+          "de": 3.661,
+          "a": 4.22
+        },
+        {
+          "mot": "6,",
+          "de": 4.224,
+          "a": 4.64
+        },
+        {
+          "mot": "vous",
+          "de": 4.861,
+          "a": 5.12
+        },
+        {
+          "mot": "êtes",
+          "de": 5.121,
+          "a": 5.32
+        },
+        {
+          "mot": "averti",
+          "de": 5.321,
+          "a": 5.86
+        },
+        {
+          "mot": "quand",
+          "de": 5.86,
+          "a": 6.08
+        },
+        {
+          "mot": "il",
+          "de": 6.081,
+          "a": 6.26
+        },
+        {
+          "mot": "reste",
+          "de": 6.261,
+          "a": 6.54
+        },
+        {
+          "mot": "peu",
+          "de": 6.541,
+          "a": 6.84
+        },
+        {
+          "mot": "de",
+          "de": 6.841,
+          "a": 6.96
+        },
+        {
+          "mot": "bouteilles.",
+          "de": 6.961,
+          "a": 7.48
+        }
+      ]
+    },
+    "507": {
+      "texte": "Touchez Enregistrer le produit. C'est fait.",
+      "duree": 2.556,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.001,
+          "a": 0.42
+        },
+        {
+          "mot": "Enregistrer",
+          "de": 0.581,
+          "a": 1.18
+        },
+        {
+          "mot": "le",
+          "de": 1.181,
+          "a": 1.34
+        },
+        {
+          "mot": "produit.",
+          "de": 1.34,
+          "a": 1.66
+        },
+        {
+          "mot": "C'est",
+          "de": 1.962,
+          "a": 2.3
+        },
+        {
+          "mot": "fait.",
+          "de": 2.3,
+          "a": 2.42
+        }
+      ]
+    },
+    "508": {
+      "texte": "Répétez les mêmes gestes pour vos autres produits. Commencez par ceux que vous vendez le plus.",
+      "duree": 6.145,
+      "mots": [
+        {
+          "mot": "Répétez",
+          "de": 0.001,
+          "a": 0.58
+        },
+        {
+          "mot": "les",
+          "de": 0.581,
+          "a": 0.78
+        },
+        {
+          "mot": "mêmes",
+          "de": 0.781,
+          "a": 1.12
+        },
+        {
+          "mot": "gestes",
+          "de": 1.121,
+          "a": 1.72
+        },
+        {
+          "mot": "pour",
+          "de": 1.721,
+          "a": 2.0
+        },
+        {
+          "mot": "vos",
+          "de": 2.001,
+          "a": 2.24
+        },
+        {
+          "mot": "autres",
+          "de": 2.24,
+          "a": 2.48
+        },
+        {
+          "mot": "produits.",
+          "de": 2.481,
+          "a": 2.98
+        },
+        {
+          "mot": "Commencez",
+          "de": 3.881,
+          "a": 4.4
+        },
+        {
+          "mot": "par",
+          "de": 4.401,
+          "a": 4.62
+        },
+        {
+          "mot": "ceux",
+          "de": 4.62,
+          "a": 4.78
+        },
+        {
+          "mot": "que",
+          "de": 4.781,
+          "a": 4.94
+        },
+        {
+          "mot": "vous",
+          "de": 4.94,
+          "a": 5.12
+        },
+        {
+          "mot": "vendez",
+          "de": 5.121,
+          "a": 5.44
+        },
+        {
+          "mot": "le",
+          "de": 5.441,
+          "a": 5.58
+        },
+        {
+          "mot": "plus.",
+          "de": 5.581,
+          "a": 5.84
+        }
+      ]
+    },
+    "601": {
+      "texte": "Vous venez de recevoir 12 bouteilles d'eau. Il faut les ajouter au stock.",
+      "duree": 4.574,
+      "mots": [
+        {
+          "mot": "Vous",
+          "de": 0.0,
+          "a": 0.18
+        },
+        {
+          "mot": "venez",
+          "de": 0.181,
+          "a": 0.48
+        },
+        {
+          "mot": "de",
+          "de": 0.481,
+          "a": 0.64
+        },
+        {
+          "mot": "recevoir",
+          "de": 0.641,
+          "a": 1.24
+        },
+        {
+          "mot": "12",
+          "de": 1.242,
+          "a": 1.58
+        },
+        {
+          "mot": "bouteilles",
+          "de": 1.581,
+          "a": 2.08
+        },
+        {
+          "mot": "d'eau.",
+          "de": 2.081,
+          "a": 2.32
+        },
+        {
+          "mot": "Il",
+          "de": 2.582,
+          "a": 2.96
+        },
+        {
+          "mot": "faut",
+          "de": 2.96,
+          "a": 3.14
+        },
+        {
+          "mot": "les",
+          "de": 3.141,
+          "a": 3.34
+        },
+        {
+          "mot": "ajouter",
+          "de": 3.341,
+          "a": 3.78
+        },
+        {
+          "mot": "au",
+          "de": 3.781,
+          "a": 3.96
+        },
+        {
+          "mot": "stock.",
+          "de": 3.961,
+          "a": 4.36
+        }
+      ]
+    },
+    "602": {
+      "texte": "Touchez le produit, puis Ajuster le stock. Laissez Entrée, car la marchandise entre dans la boutique.",
+      "duree": 6.831,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.34
+        },
+        {
+          "mot": "le",
+          "de": 0.341,
+          "a": 0.48
+        },
+        {
+          "mot": "produit,",
+          "de": 0.481,
+          "a": 0.9
+        },
+        {
+          "mot": "puis",
+          "de": 1.121,
+          "a": 1.48
+        },
+        {
+          "mot": "Ajuster",
+          "de": 1.481,
+          "a": 2.04
+        },
+        {
+          "mot": "le",
+          "de": 2.041,
+          "a": 2.22
+        },
+        {
+          "mot": "stock.",
+          "de": 2.221,
+          "a": 2.58
+        },
+        {
+          "mot": "Laissez",
+          "de": 3.061,
+          "a": 3.76
+        },
+        {
+          "mot": "Entrée,",
+          "de": 3.761,
+          "a": 4.18
+        },
+        {
+          "mot": "car",
+          "de": 4.281,
+          "a": 4.6
+        },
+        {
+          "mot": "la",
+          "de": 4.601,
+          "a": 4.76
+        },
+        {
+          "mot": "marchandise",
+          "de": 4.761,
+          "a": 5.5
+        },
+        {
+          "mot": "entre",
+          "de": 5.501,
+          "a": 5.98
+        },
+        {
+          "mot": "dans",
+          "de": 5.981,
+          "a": 6.2
+        },
+        {
+          "mot": "la",
+          "de": 6.201,
+          "a": 6.36
+        },
+        {
+          "mot": "boutique.",
+          "de": 6.36,
+          "a": 6.74
+        }
+      ]
+    },
+    "603": {
+      "texte": "Écrivez 12, puis touchez Réception fournisseur. L'application montre le résultat : de 24, on passe à 36.",
+      "duree": 7.78,
+      "mots": [
+        {
+          "mot": "Écrivez",
+          "de": 0.001,
+          "a": 0.48
+        },
+        {
+          "mot": "12,",
+          "de": 0.482,
+          "a": 0.84
+        },
+        {
+          "mot": "puis",
+          "de": 1.101,
+          "a": 1.4
+        },
+        {
+          "mot": "touchez",
+          "de": 1.4,
+          "a": 1.74
+        },
+        {
+          "mot": "Réception",
+          "de": 1.82,
+          "a": 2.14
+        },
+        {
+          "mot": "fournisseur.",
+          "de": 2.141,
+          "a": 2.78
+        },
+        {
+          "mot": "L'application",
+          "de": 3.005,
+          "a": 3.92
+        },
+        {
+          "mot": "montre",
+          "de": 3.921,
+          "a": 4.22
+        },
+        {
+          "mot": "le",
+          "de": 4.221,
+          "a": 4.4
+        },
+        {
+          "mot": "résultat :",
+          "de": 4.401,
+          "a": 4.88
+        },
+        {
+          "mot": "de",
+          "de": 5.062,
+          "a": 5.44
+        },
+        {
+          "mot": "24,",
+          "de": 5.442,
+          "a": 5.8
+        },
+        {
+          "mot": "on",
+          "de": 6.202,
+          "a": 6.5
+        },
+        {
+          "mot": "passe",
+          "de": 6.501,
+          "a": 6.82
+        },
+        {
+          "mot": "à",
+          "de": 6.822,
+          "a": 7.04
+        },
+        {
+          "mot": "36.",
+          "de": 7.042,
+          "a": 7.44
+        }
+      ]
+    },
+    "604": {
+      "texte": "Touchez Ajouter 12 au stock. Cette opération demande une connexion internet.",
+      "duree": 4.711,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.34
+        },
+        {
+          "mot": "Ajouter",
+          "de": 0.341,
+          "a": 0.76
+        },
+        {
+          "mot": "12",
+          "de": 0.762,
+          "a": 1.18
+        },
+        {
+          "mot": "au",
+          "de": 1.182,
+          "a": 1.5
+        },
+        {
+          "mot": "stock.",
+          "de": 1.501,
+          "a": 1.84
+        },
+        {
+          "mot": "Cette",
+          "de": 2.061,
+          "a": 2.52
+        },
+        {
+          "mot": "opération",
+          "de": 2.521,
+          "a": 3.02
+        },
+        {
+          "mot": "demande",
+          "de": 3.02,
+          "a": 3.36
+        },
+        {
+          "mot": "une",
+          "de": 3.361,
+          "a": 3.54
+        },
+        {
+          "mot": "connexion",
+          "de": 3.541,
+          "a": 4.06
+        },
+        {
+          "mot": "internet.",
+          "de": 4.06,
+          "a": 4.4
+        }
+      ]
+    },
+    "605": {
+      "texte": "Si un produit est cassé, périmé ou volé, choisissez Sortie.",
+      "duree": 4.37,
+      "mots": [
+        {
+          "mot": "Si",
+          "de": 0.001,
+          "a": 0.24
+        },
+        {
+          "mot": "un",
+          "de": 0.241,
+          "a": 0.46
+        },
+        {
+          "mot": "produit",
+          "de": 0.46,
+          "a": 0.76
+        },
+        {
+          "mot": "est",
+          "de": 0.761,
+          "a": 1.0
+        },
+        {
+          "mot": "cassé,",
+          "de": 1.001,
+          "a": 1.44
+        },
+        {
+          "mot": "périmé",
+          "de": 1.741,
+          "a": 2.22
+        },
+        {
+          "mot": "ou",
+          "de": 2.221,
+          "a": 2.42
+        },
+        {
+          "mot": "volé,",
+          "de": 2.421,
+          "a": 2.78
+        },
+        {
+          "mot": "choisissez",
+          "de": 3.321,
+          "a": 3.82
+        },
+        {
+          "mot": "Sortie.",
+          "de": 3.821,
+          "a": 4.2
+        }
+      ]
+    },
+    "606": {
+      "texte": "Ensuite, chaque vente retire les produits toute seule. Stock bas et Ruptures vous montrent ce qu'il faut racheter.",
+      "duree": 7.331,
+      "mots": [
+        {
+          "mot": "Ensuite,",
+          "de": 0.001,
+          "a": 0.455
+        },
+        {
+          "mot": "chaque",
+          "de": 0.456,
+          "a": 1.407
+        },
+        {
+          "mot": "vente",
+          "de": 1.409,
+          "a": 1.785
+        },
+        {
+          "mot": "retire",
+          "de": 1.787,
+          "a": 2.183
+        },
+        {
+          "mot": "les",
+          "de": 2.184,
+          "a": 2.344
+        },
+        {
+          "mot": "produits",
+          "de": 2.346,
+          "a": 2.684
+        },
+        {
+          "mot": "toute",
+          "de": 2.685,
+          "a": 2.901
+        },
+        {
+          "mot": "seule.",
+          "de": 2.902,
+          "a": 3.299
+        },
+        {
+          "mot": "Stock",
+          "de": 3.301,
+          "a": 4.292
+        },
+        {
+          "mot": "bas",
+          "de": 4.293,
+          "a": 4.595
+        },
+        {
+          "mot": "et",
+          "de": 4.597,
+          "a": 4.843
+        },
+        {
+          "mot": "Ruptures",
+          "de": 4.845,
+          "a": 5.439
+        },
+        {
+          "mot": "vous",
+          "de": 5.44,
+          "a": 5.676
+        },
+        {
+          "mot": "montrent",
+          "de": 5.677,
+          "a": 6.15
+        },
+        {
+          "mot": "ce",
+          "de": 6.153,
+          "a": 6.45
+        },
+        {
+          "mot": "qu'il",
+          "de": 6.451,
+          "a": 6.684
+        },
+        {
+          "mot": "faut",
+          "de": 6.684,
+          "a": 6.804
+        },
+        {
+          "mot": "racheter.",
+          "de": 6.805,
+          "a": 7.24
+        }
+      ]
+    },
+    "701": {
+      "texte": "Le matin, avant de vendre, ouvrez la caisse. Vous notez ainsi l'argent déjà présent dans le tiroir.",
+      "duree": 7.266,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "matin,",
+          "de": 0.181,
+          "a": 0.54
+        },
+        {
+          "mot": "avant",
+          "de": 0.941,
+          "a": 1.32
+        },
+        {
+          "mot": "de",
+          "de": 1.321,
+          "a": 1.52
+        },
+        {
+          "mot": "vendre,",
+          "de": 1.521,
+          "a": 1.98
+        },
+        {
+          "mot": "ouvrez",
+          "de": 2.361,
+          "a": 2.66
+        },
+        {
+          "mot": "la",
+          "de": 2.661,
+          "a": 2.82
+        },
+        {
+          "mot": "caisse.",
+          "de": 2.821,
+          "a": 3.22
+        },
+        {
+          "mot": "Vous",
+          "de": 3.642,
+          "a": 4.24
+        },
+        {
+          "mot": "notez",
+          "de": 4.241,
+          "a": 4.6
+        },
+        {
+          "mot": "ainsi",
+          "de": 4.601,
+          "a": 4.9
+        },
+        {
+          "mot": "l'argent",
+          "de": 4.902,
+          "a": 5.42
+        },
+        {
+          "mot": "déjà",
+          "de": 5.421,
+          "a": 5.82
+        },
+        {
+          "mot": "présent",
+          "de": 5.821,
+          "a": 6.3
+        },
+        {
+          "mot": "dans",
+          "de": 6.3,
+          "a": 6.44
+        },
+        {
+          "mot": "le",
+          "de": 6.441,
+          "a": 6.58
+        },
+        {
+          "mot": "tiroir.",
+          "de": 6.581,
+          "a": 7.12
+        }
+      ]
+    },
+    "702": {
+      "texte": "Sur l'accueil, touchez Ouvrir la caisse. Comptez vos billets et vos pièces, puis touchez plus pour chacun.",
+      "duree": 7.211,
+      "mots": [
+        {
+          "mot": "Sur",
+          "de": 0.001,
+          "a": 0.24
+        },
+        {
+          "mot": "l'accueil,",
+          "de": 0.241,
+          "a": 0.82
+        },
+        {
+          "mot": "touchez",
+          "de": 1.161,
+          "a": 1.56
+        },
+        {
+          "mot": "Ouvrir",
+          "de": 1.761,
+          "a": 2.14
+        },
+        {
+          "mot": "la",
+          "de": 2.141,
+          "a": 2.34
+        },
+        {
+          "mot": "caisse.",
+          "de": 2.341,
+          "a": 3.18
+        },
+        {
+          "mot": "Comptez",
+          "de": 3.181,
+          "a": 3.68
+        },
+        {
+          "mot": "vos",
+          "de": 3.681,
+          "a": 3.86
+        },
+        {
+          "mot": "billets",
+          "de": 3.861,
+          "a": 4.26
+        },
+        {
+          "mot": "et",
+          "de": 4.261,
+          "a": 4.52
+        },
+        {
+          "mot": "vos",
+          "de": 4.521,
+          "a": 4.68
+        },
+        {
+          "mot": "pièces,",
+          "de": 4.681,
+          "a": 5.14
+        },
+        {
+          "mot": "puis",
+          "de": 5.361,
+          "a": 5.66
+        },
+        {
+          "mot": "touchez",
+          "de": 5.661,
+          "a": 6.02
+        },
+        {
+          "mot": "plus",
+          "de": 6.12,
+          "a": 6.44
+        },
+        {
+          "mot": "pour",
+          "de": 6.441,
+          "a": 6.68
+        },
+        {
+          "mot": "chacun.",
+          "de": 6.681,
+          "a": 7.0
+        }
+      ]
+    },
+    "703": {
+      "texte": "Compter par billets et pièces fait partie de l'abonnement Starter. Sinon, écrivez seulement le total.",
+      "duree": 6.42,
+      "mots": [
+        {
+          "mot": "Compter",
+          "de": 0.001,
+          "a": 0.36
+        },
+        {
+          "mot": "par",
+          "de": 0.361,
+          "a": 0.62
+        },
+        {
+          "mot": "billets",
+          "de": 0.621,
+          "a": 1.04
+        },
+        {
+          "mot": "et",
+          "de": 1.041,
+          "a": 1.22
+        },
+        {
+          "mot": "pièces",
+          "de": 1.221,
+          "a": 1.76
+        },
+        {
+          "mot": "fait",
+          "de": 1.921,
+          "a": 2.12
+        },
+        {
+          "mot": "partie",
+          "de": 2.12,
+          "a": 2.4
+        },
+        {
+          "mot": "de",
+          "de": 2.401,
+          "a": 2.56
+        },
+        {
+          "mot": "l'abonnement",
+          "de": 2.561,
+          "a": 2.98
+        },
+        {
+          "mot": "Starter.",
+          "de": 2.981,
+          "a": 3.56
+        },
+        {
+          "mot": "Sinon,",
+          "de": 4.101,
+          "a": 4.68
+        },
+        {
+          "mot": "écrivez",
+          "de": 5.141,
+          "a": 5.5
+        },
+        {
+          "mot": "seulement",
+          "de": 5.5,
+          "a": 5.8
+        },
+        {
+          "mot": "le",
+          "de": 5.801,
+          "a": 6.02
+        },
+        {
+          "mot": "total.",
+          "de": 6.02,
+          "a": 6.24
+        }
+      ]
+    },
+    "704": {
+      "texte": "Nous avons 10 000 francs. Touchez Ouvrir avec 10 000 francs. La caisse est ouverte.",
+      "duree": 6.409,
+      "mots": [
+        {
+          "mot": "Nous",
+          "de": 0.0,
+          "a": 0.18
+        },
+        {
+          "mot": "avons",
+          "de": 0.181,
+          "a": 0.48
+        },
+        {
+          "mot": "10",
+          "de": 0.481,
+          "a": 0.74
+        },
+        {
+          "mot": "000",
+          "de": 0.741,
+          "a": 0.96
+        },
+        {
+          "mot": "francs.",
+          "de": 0.961,
+          "a": 1.82
+        },
+        {
+          "mot": "Touchez",
+          "de": 1.941,
+          "a": 2.54
+        },
+        {
+          "mot": "Ouvrir",
+          "de": 2.541,
+          "a": 3.02
+        },
+        {
+          "mot": "avec",
+          "de": 3.021,
+          "a": 3.32
+        },
+        {
+          "mot": "10",
+          "de": 3.321,
+          "a": 3.56
+        },
+        {
+          "mot": "000",
+          "de": 3.561,
+          "a": 3.76
+        },
+        {
+          "mot": "francs.",
+          "de": 3.761,
+          "a": 4.34
+        },
+        {
+          "mot": "La",
+          "de": 4.383,
+          "a": 4.92
+        },
+        {
+          "mot": "caisse",
+          "de": 4.921,
+          "a": 5.38
+        },
+        {
+          "mot": "est",
+          "de": 5.381,
+          "a": 5.76
+        },
+        {
+          "mot": "ouverte.",
+          "de": 5.761,
+          "a": 6.32
+        }
+      ]
+    },
+    "801": {
+      "texte": "Un client arrive. Touchez Vendre.",
+      "duree": 2.132,
+      "mots": [
+        {
+          "mot": "Un",
+          "de": 0.001,
+          "a": 0.183
+        },
+        {
+          "mot": "client",
+          "de": 0.184,
+          "a": 0.503
+        },
+        {
+          "mot": "arrive.",
+          "de": 0.505,
+          "a": 1.301
+        },
+        {
+          "mot": "Touchez",
+          "de": 1.302,
+          "a": 1.829
+        },
+        {
+          "mot": "Vendre.",
+          "de": 1.83,
+          "a": 2.1
+        }
+      ]
+    },
+    "802": {
+      "texte": "Il prend deux sachets de riz. Touchez Riz deux fois. Il prend aussi une bouteille d'huile et de l'eau.",
+      "duree": 6.626,
+      "mots": [
+        {
+          "mot": "Il",
+          "de": 0.001,
+          "a": 0.197
+        },
+        {
+          "mot": "prend",
+          "de": 0.199,
+          "a": 0.495
+        },
+        {
+          "mot": "deux",
+          "de": 0.496,
+          "a": 0.77
+        },
+        {
+          "mot": "sachets",
+          "de": 0.772,
+          "a": 1.206
+        },
+        {
+          "mot": "de",
+          "de": 1.207,
+          "a": 1.342
+        },
+        {
+          "mot": "riz.",
+          "de": 1.344,
+          "a": 1.577
+        },
+        {
+          "mot": "Touchez",
+          "de": 1.578,
+          "a": 2.548
+        },
+        {
+          "mot": "Riz",
+          "de": 2.55,
+          "a": 2.783
+        },
+        {
+          "mot": "deux",
+          "de": 2.785,
+          "a": 3.204
+        },
+        {
+          "mot": "fois.",
+          "de": 3.206,
+          "a": 3.904
+        },
+        {
+          "mot": "Il",
+          "de": 3.909,
+          "a": 4.261
+        },
+        {
+          "mot": "prend",
+          "de": 4.262,
+          "a": 4.505
+        },
+        {
+          "mot": "aussi",
+          "de": 4.506,
+          "a": 4.817
+        },
+        {
+          "mot": "une",
+          "de": 4.818,
+          "a": 4.974
+        },
+        {
+          "mot": "bouteille",
+          "de": 4.975,
+          "a": 5.424
+        },
+        {
+          "mot": "d'huile",
+          "de": 5.426,
+          "a": 5.873
+        },
+        {
+          "mot": "et",
+          "de": 5.876,
+          "a": 6.145
+        },
+        {
+          "mot": "de",
+          "de": 6.146,
+          "a": 6.285
+        },
+        {
+          "mot": "l'eau.",
+          "de": 6.287,
+          "a": 6.5
+        }
+      ]
+    },
+    "803": {
+      "texte": "Nous avons mis quatre bouteilles d'eau, mais il en veut trois. Touchez moins pour corriger.",
+      "duree": 5.355,
+      "mots": [
+        {
+          "mot": "Nous",
+          "de": 0.0,
+          "a": 0.156
+        },
+        {
+          "mot": "avons",
+          "de": 0.156,
+          "a": 0.426
+        },
+        {
+          "mot": "mis",
+          "de": 0.427,
+          "a": 0.654
+        },
+        {
+          "mot": "quatre",
+          "de": 0.655,
+          "a": 0.992
+        },
+        {
+          "mot": "bouteilles",
+          "de": 0.993,
+          "a": 1.463
+        },
+        {
+          "mot": "d'eau,",
+          "de": 1.464,
+          "a": 1.787
+        },
+        {
+          "mot": "mais",
+          "de": 1.788,
+          "a": 2.411
+        },
+        {
+          "mot": "il",
+          "de": 2.413,
+          "a": 2.634
+        },
+        {
+          "mot": "en",
+          "de": 2.637,
+          "a": 2.832
+        },
+        {
+          "mot": "veut",
+          "de": 2.833,
+          "a": 3.004
+        },
+        {
+          "mot": "trois.",
+          "de": 3.004,
+          "a": 3.289
+        },
+        {
+          "mot": "Touchez",
+          "de": 3.29,
+          "a": 4.155
+        },
+        {
+          "mot": "moins",
+          "de": 4.156,
+          "a": 4.499
+        },
+        {
+          "mot": "pour",
+          "de": 4.5,
+          "a": 4.733
+        },
+        {
+          "mot": "corriger.",
+          "de": 4.734,
+          "a": 5.2
+        }
+      ]
+    },
+    "804": {
+      "texte": "Vous préférez voir vos produits en images ? Touchez ce bouton pour les afficher en grille.",
+      "duree": 5.464,
+      "mots": [
+        {
+          "mot": "Vous",
+          "de": 0.001,
+          "a": 0.24
+        },
+        {
+          "mot": "préférez",
+          "de": 0.241,
+          "a": 0.78
+        },
+        {
+          "mot": "voir",
+          "de": 0.781,
+          "a": 1.04
+        },
+        {
+          "mot": "vos",
+          "de": 1.041,
+          "a": 1.26
+        },
+        {
+          "mot": "produits",
+          "de": 1.26,
+          "a": 1.62
+        },
+        {
+          "mot": "en",
+          "de": 1.621,
+          "a": 1.8
+        },
+        {
+          "mot": "images ?",
+          "de": 1.801,
+          "a": 2.48
+        },
+        {
+          "mot": "Touchez",
+          "de": 2.481,
+          "a": 3.0
+        },
+        {
+          "mot": "ce",
+          "de": 3.001,
+          "a": 3.2
+        },
+        {
+          "mot": "bouton",
+          "de": 3.201,
+          "a": 3.62
+        },
+        {
+          "mot": "pour",
+          "de": 3.621,
+          "a": 3.9
+        },
+        {
+          "mot": "les",
+          "de": 3.901,
+          "a": 4.12
+        },
+        {
+          "mot": "afficher",
+          "de": 4.121,
+          "a": 4.68
+        },
+        {
+          "mot": "en",
+          "de": 4.682,
+          "a": 5.02
+        },
+        {
+          "mot": "grille.",
+          "de": 5.02,
+          "a": 5.3
+        }
+      ]
+    },
+    "805": {
+      "texte": "Vous avez beaucoup de produits ? Écrivez les premières lettres du nom pour le trouver.",
+      "duree": 4.743,
+      "mots": [
+        {
+          "mot": "Vous",
+          "de": 0.0,
+          "a": 0.16
+        },
+        {
+          "mot": "avez",
+          "de": 0.161,
+          "a": 0.4
+        },
+        {
+          "mot": "beaucoup",
+          "de": 0.4,
+          "a": 0.64
+        },
+        {
+          "mot": "de",
+          "de": 0.641,
+          "a": 0.84
+        },
+        {
+          "mot": "produits ?",
+          "de": 0.84,
+          "a": 1.46
+        },
+        {
+          "mot": "Écrivez",
+          "de": 1.461,
+          "a": 2.22
+        },
+        {
+          "mot": "les",
+          "de": 2.221,
+          "a": 2.4
+        },
+        {
+          "mot": "premières",
+          "de": 2.401,
+          "a": 2.96
+        },
+        {
+          "mot": "lettres",
+          "de": 2.961,
+          "a": 3.34
+        },
+        {
+          "mot": "du",
+          "de": 3.341,
+          "a": 3.56
+        },
+        {
+          "mot": "nom",
+          "de": 3.561,
+          "a": 3.78
+        },
+        {
+          "mot": "pour",
+          "de": 3.781,
+          "a": 4.08
+        },
+        {
+          "mot": "le",
+          "de": 4.081,
+          "a": 4.24
+        },
+        {
+          "mot": "trouver.",
+          "de": 4.24,
+          "a": 4.54
+        }
+      ]
+    },
+    "806": {
+      "texte": "Le total s'affiche en bas : 3 800 francs.",
+      "duree": 3.526,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.22
+        },
+        {
+          "mot": "total",
+          "de": 0.221,
+          "a": 0.54
+        },
+        {
+          "mot": "s'affiche",
+          "de": 0.542,
+          "a": 1.1
+        },
+        {
+          "mot": "en",
+          "de": 1.101,
+          "a": 1.26
+        },
+        {
+          "mot": "bas :",
+          "de": 1.261,
+          "a": 1.52
+        },
+        {
+          "mot": "3",
+          "de": 1.923,
+          "a": 2.248
+        },
+        {
+          "mot": "800",
+          "de": 2.254,
+          "a": 3.24
+        },
+        {
+          "mot": "francs.",
+          "de": 3.24,
+          "a": 3.5
+        }
+      ]
+    },
+    "901": {
+      "texte": "Touchez Encaisser. Vérifiez les articles et le total.",
+      "duree": 3.63,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.34
+        },
+        {
+          "mot": "Encaisser.",
+          "de": 0.341,
+          "a": 0.92
+        },
+        {
+          "mot": "Vérifiez",
+          "de": 1.301,
+          "a": 1.94
+        },
+        {
+          "mot": "les",
+          "de": 1.941,
+          "a": 2.12
+        },
+        {
+          "mot": "articles",
+          "de": 2.121,
+          "a": 2.58
+        },
+        {
+          "mot": "et",
+          "de": 2.582,
+          "a": 2.9
+        },
+        {
+          "mot": "le",
+          "de": 2.901,
+          "a": 3.06
+        },
+        {
+          "mot": "total.",
+          "de": 3.06,
+          "a": 3.3
+        }
+      ]
+    },
+    "902": {
+      "texte": "Le client paie en espèces et vous donne un billet de 5 000 francs. Touchez 5 000.",
+      "duree": 6.603,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "client",
+          "de": 0.181,
+          "a": 0.58
+        },
+        {
+          "mot": "paie",
+          "de": 0.581,
+          "a": 1.0
+        },
+        {
+          "mot": "en",
+          "de": 1.001,
+          "a": 1.26
+        },
+        {
+          "mot": "espèces",
+          "de": 1.261,
+          "a": 1.88
+        },
+        {
+          "mot": "et",
+          "de": 1.882,
+          "a": 2.34
+        },
+        {
+          "mot": "vous",
+          "de": 2.34,
+          "a": 2.5
+        },
+        {
+          "mot": "donne",
+          "de": 2.5,
+          "a": 2.74
+        },
+        {
+          "mot": "un",
+          "de": 2.741,
+          "a": 2.94
+        },
+        {
+          "mot": "billet",
+          "de": 2.941,
+          "a": 3.38
+        },
+        {
+          "mot": "de",
+          "de": 3.382,
+          "a": 3.7
+        },
+        {
+          "mot": "5",
+          "de": 3.702,
+          "a": 3.864
+        },
+        {
+          "mot": "000",
+          "de": 3.867,
+          "a": 4.36
+        },
+        {
+          "mot": "francs.",
+          "de": 4.361,
+          "a": 5.16
+        },
+        {
+          "mot": "Touchez",
+          "de": 5.161,
+          "a": 5.74
+        },
+        {
+          "mot": "5",
+          "de": 5.741,
+          "a": 5.864
+        },
+        {
+          "mot": "000.",
+          "de": 5.867,
+          "a": 6.24
+        }
+      ]
+    },
+    "903": {
+      "texte": "L'application calcule la monnaie : 1 200 francs à rendre. Touchez Valider la vente.",
+      "duree": 5.979,
+      "mots": [
+        {
+          "mot": "L'application",
+          "de": 0.002,
+          "a": 0.8
+        },
+        {
+          "mot": "calcule",
+          "de": 0.801,
+          "a": 1.42
+        },
+        {
+          "mot": "la",
+          "de": 1.421,
+          "a": 1.58
+        },
+        {
+          "mot": "monnaie :",
+          "de": 1.581,
+          "a": 1.96
+        },
+        {
+          "mot": "1",
+          "de": 2.202,
+          "a": 2.374
+        },
+        {
+          "mot": "200",
+          "de": 2.377,
+          "a": 2.9
+        },
+        {
+          "mot": "francs",
+          "de": 2.901,
+          "a": 3.52
+        },
+        {
+          "mot": "à",
+          "de": 3.522,
+          "a": 3.68
+        },
+        {
+          "mot": "rendre.",
+          "de": 3.681,
+          "a": 4.02
+        },
+        {
+          "mot": "Touchez",
+          "de": 4.481,
+          "a": 4.86
+        },
+        {
+          "mot": "Valider",
+          "de": 4.861,
+          "a": 5.3
+        },
+        {
+          "mot": "la",
+          "de": 5.301,
+          "a": 5.52
+        },
+        {
+          "mot": "vente.",
+          "de": 5.521,
+          "a": 5.86
+        }
+      ]
+    },
+    "904": {
+      "texte": "Un autre client veut payer avec Wave. Touchez Mobile money, puis Wave.",
+      "duree": 5.09,
+      "mots": [
+        {
+          "mot": "Un",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "autre",
+          "de": 0.181,
+          "a": 0.44
+        },
+        {
+          "mot": "client",
+          "de": 0.441,
+          "a": 0.82
+        },
+        {
+          "mot": "veut",
+          "de": 0.821,
+          "a": 1.1
+        },
+        {
+          "mot": "payer",
+          "de": 1.101,
+          "a": 1.44
+        },
+        {
+          "mot": "avec",
+          "de": 1.441,
+          "a": 1.82
+        },
+        {
+          "mot": "Wave.",
+          "de": 1.821,
+          "a": 2.24
+        },
+        {
+          "mot": "Touchez",
+          "de": 2.481,
+          "a": 3.1
+        },
+        {
+          "mot": "Mobile",
+          "de": 3.101,
+          "a": 3.46
+        },
+        {
+          "mot": "money,",
+          "de": 3.461,
+          "a": 3.9
+        },
+        {
+          "mot": "puis",
+          "de": 4.141,
+          "a": 4.5
+        },
+        {
+          "mot": "Wave.",
+          "de": 4.501,
+          "a": 4.9
+        }
+      ]
+    },
+    "905": {
+      "texte": "Attention. Ma Caisse note le paiement, mais elle ne reçoit pas l'argent.",
+      "duree": 4.965,
+      "mots": [
+        {
+          "mot": "Attention.",
+          "de": 0.001,
+          "a": 0.54
+        },
+        {
+          "mot": "Ma",
+          "de": 1.601,
+          "a": 1.8
+        },
+        {
+          "mot": "Caisse",
+          "de": 1.801,
+          "a": 2.1
+        },
+        {
+          "mot": "note",
+          "de": 2.101,
+          "a": 2.4
+        },
+        {
+          "mot": "le",
+          "de": 2.401,
+          "a": 2.54
+        },
+        {
+          "mot": "paiement,",
+          "de": 2.541,
+          "a": 3.0
+        },
+        {
+          "mot": "mais",
+          "de": 3.121,
+          "a": 3.58
+        },
+        {
+          "mot": "elle",
+          "de": 3.581,
+          "a": 3.82
+        },
+        {
+          "mot": "ne",
+          "de": 3.821,
+          "a": 3.96
+        },
+        {
+          "mot": "reçoit",
+          "de": 3.961,
+          "a": 4.34
+        },
+        {
+          "mot": "pas",
+          "de": 4.34,
+          "a": 4.48
+        },
+        {
+          "mot": "l'argent.",
+          "de": 4.481,
+          "a": 4.86
+        }
+      ]
+    },
+    "906": {
+      "texte": "Vérifiez d'abord sur votre téléphone que l'argent est bien arrivé. Ensuite seulement, touchez Valider la vente.",
+      "duree": 6.845,
+      "mots": [
+        {
+          "mot": "Vérifiez",
+          "de": 0.001,
+          "a": 0.52
+        },
+        {
+          "mot": "d'abord",
+          "de": 0.522,
+          "a": 0.88
+        },
+        {
+          "mot": "sur",
+          "de": 0.881,
+          "a": 1.1
+        },
+        {
+          "mot": "votre",
+          "de": 1.1,
+          "a": 1.32
+        },
+        {
+          "mot": "téléphone",
+          "de": 1.321,
+          "a": 1.86
+        },
+        {
+          "mot": "que",
+          "de": 1.861,
+          "a": 2.14
+        },
+        {
+          "mot": "l'argent",
+          "de": 2.141,
+          "a": 2.54
+        },
+        {
+          "mot": "est",
+          "de": 2.541,
+          "a": 2.76
+        },
+        {
+          "mot": "bien",
+          "de": 2.761,
+          "a": 3.0
+        },
+        {
+          "mot": "arrivé.",
+          "de": 3.001,
+          "a": 3.4
+        },
+        {
+          "mot": "Ensuite",
+          "de": 3.861,
+          "a": 4.4
+        },
+        {
+          "mot": "seulement,",
+          "de": 4.4,
+          "a": 4.8
+        },
+        {
+          "mot": "touchez",
+          "de": 5.28,
+          "a": 5.76
+        },
+        {
+          "mot": "Valider",
+          "de": 5.76,
+          "a": 6.08
+        },
+        {
+          "mot": "la",
+          "de": 6.081,
+          "a": 6.28
+        },
+        {
+          "mot": "vente.",
+          "de": 6.281,
+          "a": 6.62
+        }
+      ]
+    },
+    "1001": {
+      "texte": "Votre client veut un reçu ? Après la vente, touchez Envoyer par WhatsApp.",
+      "duree": 5.149,
+      "mots": [
+        {
+          "mot": "Votre",
+          "de": 0.001,
+          "a": 0.38
+        },
+        {
+          "mot": "client",
+          "de": 0.381,
+          "a": 0.7
+        },
+        {
+          "mot": "veut",
+          "de": 0.701,
+          "a": 0.98
+        },
+        {
+          "mot": "un",
+          "de": 0.981,
+          "a": 1.14
+        },
+        {
+          "mot": "reçu ?",
+          "de": 1.141,
+          "a": 2.04
+        },
+        {
+          "mot": "Après",
+          "de": 2.041,
+          "a": 2.76
+        },
+        {
+          "mot": "la",
+          "de": 2.761,
+          "a": 2.96
+        },
+        {
+          "mot": "vente,",
+          "de": 2.961,
+          "a": 3.34
+        },
+        {
+          "mot": "touchez",
+          "de": 3.54,
+          "a": 3.88
+        },
+        {
+          "mot": "Envoyer",
+          "de": 3.961,
+          "a": 4.42
+        },
+        {
+          "mot": "par",
+          "de": 4.42,
+          "a": 4.54
+        },
+        {
+          "mot": "WhatsApp.",
+          "de": 4.54,
+          "a": 4.84
+        }
+      ]
+    },
+    "1002": {
+      "texte": "Écrivez son numéro, ou laissez vide pour choisir un contact. Touchez Ouvrir WhatsApp, puis envoyez le message.",
+      "duree": 7.271,
+      "mots": [
+        {
+          "mot": "Écrivez",
+          "de": 0.001,
+          "a": 0.44
+        },
+        {
+          "mot": "son",
+          "de": 0.441,
+          "a": 0.62
+        },
+        {
+          "mot": "numéro,",
+          "de": 0.621,
+          "a": 0.98
+        },
+        {
+          "mot": "ou",
+          "de": 0.983,
+          "a": 1.66
+        },
+        {
+          "mot": "laissez",
+          "de": 1.661,
+          "a": 2.14
+        },
+        {
+          "mot": "vide",
+          "de": 2.141,
+          "a": 2.4
+        },
+        {
+          "mot": "pour",
+          "de": 2.401,
+          "a": 2.66
+        },
+        {
+          "mot": "choisir",
+          "de": 2.661,
+          "a": 3.12
+        },
+        {
+          "mot": "un",
+          "de": 3.121,
+          "a": 3.28
+        },
+        {
+          "mot": "contact.",
+          "de": 3.281,
+          "a": 3.68
+        },
+        {
+          "mot": "Touchez",
+          "de": 4.061,
+          "a": 4.78
+        },
+        {
+          "mot": "Ouvrir",
+          "de": 4.781,
+          "a": 5.08
+        },
+        {
+          "mot": "WhatsApp,",
+          "de": 5.08,
+          "a": 5.9
+        },
+        {
+          "mot": "puis",
+          "de": 5.901,
+          "a": 6.12
+        },
+        {
+          "mot": "envoyez",
+          "de": 6.121,
+          "a": 6.58
+        },
+        {
+          "mot": "le",
+          "de": 6.581,
+          "a": 6.68
+        },
+        {
+          "mot": "message.",
+          "de": 6.68,
+          "a": 6.94
+        }
+      ]
+    },
+    "1003": {
+      "texte": "Vous pouvez aussi partager un reçu en PDF.",
+      "duree": 3.099,
+      "mots": [
+        {
+          "mot": "Vous",
+          "de": 0.0,
+          "a": 0.16
+        },
+        {
+          "mot": "pouvez",
+          "de": 0.161,
+          "a": 0.48
+        },
+        {
+          "mot": "aussi",
+          "de": 0.481,
+          "a": 0.8
+        },
+        {
+          "mot": "partager",
+          "de": 0.801,
+          "a": 1.36
+        },
+        {
+          "mot": "un",
+          "de": 1.361,
+          "a": 1.56
+        },
+        {
+          "mot": "reçu",
+          "de": 1.561,
+          "a": 2.0
+        },
+        {
+          "mot": "en",
+          "de": 2.002,
+          "a": 2.32
+        },
+        {
+          "mot": "PDF.",
+          "de": 2.321,
+          "a": 2.64
+        }
+      ]
+    },
+    "1004": {
+      "texte": "Et si vous avez une petite imprimante Bluetooth, allez dans Paramètres, puis Imprimante, et autorisez le Bluetooth.",
+      "duree": 7.272,
+      "mots": [
+        {
+          "mot": "Et",
+          "de": 0.001,
+          "a": 0.12
+        },
+        {
+          "mot": "si",
+          "de": 0.121,
+          "a": 0.3
+        },
+        {
+          "mot": "vous",
+          "de": 0.3,
+          "a": 0.44
+        },
+        {
+          "mot": "avez",
+          "de": 0.441,
+          "a": 0.66
+        },
+        {
+          "mot": "une",
+          "de": 0.661,
+          "a": 0.82
+        },
+        {
+          "mot": "petite",
+          "de": 0.821,
+          "a": 1.14
+        },
+        {
+          "mot": "imprimante",
+          "de": 1.141,
+          "a": 1.82
+        },
+        {
+          "mot": "Bluetooth,",
+          "de": 1.82,
+          "a": 2.1
+        },
+        {
+          "mot": "allez",
+          "de": 2.781,
+          "a": 3.16
+        },
+        {
+          "mot": "dans",
+          "de": 3.16,
+          "a": 3.34
+        },
+        {
+          "mot": "Paramètres,",
+          "de": 3.341,
+          "a": 4.0
+        },
+        {
+          "mot": "puis",
+          "de": 4.201,
+          "a": 4.5
+        },
+        {
+          "mot": "Imprimante,",
+          "de": 4.501,
+          "a": 5.32
+        },
+        {
+          "mot": "et",
+          "de": 5.323,
+          "a": 5.86
+        },
+        {
+          "mot": "autorisez",
+          "de": 5.861,
+          "a": 6.46
+        },
+        {
+          "mot": "le",
+          "de": 6.461,
+          "a": 6.56
+        },
+        {
+          "mot": "Bluetooth.",
+          "de": 6.56,
+          "a": 6.86
+        }
+      ]
+    },
+    "1101": {
+      "texte": "Un client revient et vous cherchez sa vente ? Touchez Historique.",
+      "duree": 4.39,
+      "mots": [
+        {
+          "mot": "Un",
+          "de": 0.001,
+          "a": 0.157
+        },
+        {
+          "mot": "client",
+          "de": 0.159,
+          "a": 0.511
+        },
+        {
+          "mot": "revient",
+          "de": 0.512,
+          "a": 0.981
+        },
+        {
+          "mot": "et",
+          "de": 0.982,
+          "a": 1.403
+        },
+        {
+          "mot": "vous",
+          "de": 1.407,
+          "a": 1.624
+        },
+        {
+          "mot": "cherchez",
+          "de": 1.625,
+          "a": 1.975
+        },
+        {
+          "mot": "sa",
+          "de": 1.976,
+          "a": 2.141
+        },
+        {
+          "mot": "vente ?",
+          "de": 2.143,
+          "a": 2.459
+        },
+        {
+          "mot": "Touchez",
+          "de": 2.46,
+          "a": 3.751
+        },
+        {
+          "mot": "Historique.",
+          "de": 3.752,
+          "a": 4.36
+        }
+      ]
+    },
+    "1102": {
+      "texte": "Choisissez une période : aujourd'hui, hier, ou les sept derniers jours.",
+      "duree": 4.703,
+      "mots": [
+        {
+          "mot": "Choisissez",
+          "de": 0.001,
+          "a": 0.58
+        },
+        {
+          "mot": "une",
+          "de": 0.581,
+          "a": 0.76
+        },
+        {
+          "mot": "période :",
+          "de": 0.761,
+          "a": 1.24
+        },
+        {
+          "mot": "aujourd'hui,",
+          "de": 1.241,
+          "a": 2.16
+        },
+        {
+          "mot": "hier,",
+          "de": 2.402,
+          "a": 3.02
+        },
+        {
+          "mot": "ou",
+          "de": 3.023,
+          "a": 3.58
+        },
+        {
+          "mot": "les",
+          "de": 3.581,
+          "a": 3.78
+        },
+        {
+          "mot": "sept",
+          "de": 3.781,
+          "a": 3.98
+        },
+        {
+          "mot": "derniers",
+          "de": 3.98,
+          "a": 4.36
+        },
+        {
+          "mot": "jours.",
+          "de": 4.36,
+          "a": 4.58
+        }
+      ]
+    },
+    "1103": {
+      "texte": "Vous pouvez aussi chercher un produit, un montant ou un numéro de reçu. Ici, nous écrivons huile.",
+      "duree": 7.266,
+      "mots": [
+        {
+          "mot": "Vous",
+          "de": 0.0,
+          "a": 0.18
+        },
+        {
+          "mot": "pouvez",
+          "de": 0.181,
+          "a": 0.48
+        },
+        {
+          "mot": "aussi",
+          "de": 0.481,
+          "a": 0.76
+        },
+        {
+          "mot": "chercher",
+          "de": 0.761,
+          "a": 1.16
+        },
+        {
+          "mot": "un",
+          "de": 1.161,
+          "a": 1.38
+        },
+        {
+          "mot": "produit,",
+          "de": 1.381,
+          "a": 1.82
+        },
+        {
+          "mot": "un",
+          "de": 2.182,
+          "a": 2.54
+        },
+        {
+          "mot": "montant",
+          "de": 2.541,
+          "a": 3.12
+        },
+        {
+          "mot": "ou",
+          "de": 3.122,
+          "a": 3.42
+        },
+        {
+          "mot": "un",
+          "de": 3.421,
+          "a": 3.62
+        },
+        {
+          "mot": "numéro",
+          "de": 3.621,
+          "a": 3.96
+        },
+        {
+          "mot": "de",
+          "de": 3.961,
+          "a": 4.12
+        },
+        {
+          "mot": "reçu.",
+          "de": 4.121,
+          "a": 4.54
+        },
+        {
+          "mot": "Ici,",
+          "de": 5.062,
+          "a": 5.66
+        },
+        {
+          "mot": "nous",
+          "de": 5.841,
+          "a": 6.06
+        },
+        {
+          "mot": "écrivons",
+          "de": 6.061,
+          "a": 6.58
+        },
+        {
+          "mot": "huile.",
+          "de": 6.661,
+          "a": 7.04
+        }
+      ]
+    },
+    "1104": {
+      "texte": "Touchez la vente pour voir le détail. Avec Starter, vous retrouvez toutes vos ventes, même les plus anciennes.",
+      "duree": 7.698,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.32
+        },
+        {
+          "mot": "la",
+          "de": 0.321,
+          "a": 0.48
+        },
+        {
+          "mot": "vente",
+          "de": 0.481,
+          "a": 0.8
+        },
+        {
+          "mot": "pour",
+          "de": 0.801,
+          "a": 1.02
+        },
+        {
+          "mot": "voir",
+          "de": 1.021,
+          "a": 1.24
+        },
+        {
+          "mot": "le",
+          "de": 1.241,
+          "a": 1.38
+        },
+        {
+          "mot": "détail.",
+          "de": 1.381,
+          "a": 1.84
+        },
+        {
+          "mot": "Avec",
+          "de": 2.222,
+          "a": 2.88
+        },
+        {
+          "mot": "Starter,",
+          "de": 2.881,
+          "a": 3.44
+        },
+        {
+          "mot": "vous",
+          "de": 3.781,
+          "a": 4.16
+        },
+        {
+          "mot": "retrouvez",
+          "de": 4.161,
+          "a": 4.82
+        },
+        {
+          "mot": "toutes",
+          "de": 4.82,
+          "a": 5.04
+        },
+        {
+          "mot": "vos",
+          "de": 5.041,
+          "a": 5.38
+        },
+        {
+          "mot": "ventes,",
+          "de": 5.381,
+          "a": 5.98
+        },
+        {
+          "mot": "même",
+          "de": 6.081,
+          "a": 6.52
+        },
+        {
+          "mot": "les",
+          "de": 6.521,
+          "a": 6.7
+        },
+        {
+          "mot": "plus",
+          "de": 6.701,
+          "a": 6.94
+        },
+        {
+          "mot": "anciennes.",
+          "de": 6.941,
+          "a": 7.52
+        }
+      ]
+    },
+    "1201": {
+      "texte": "Un client rapporte une bouteille d'eau. Cette fonction fait partie de l'abonnement Starter.",
+      "duree": 5.564,
+      "mots": [
+        {
+          "mot": "Un",
+          "de": 0.001,
+          "a": 0.2
+        },
+        {
+          "mot": "client",
+          "de": 0.201,
+          "a": 0.54
+        },
+        {
+          "mot": "rapporte",
+          "de": 0.541,
+          "a": 1.08
+        },
+        {
+          "mot": "une",
+          "de": 1.081,
+          "a": 1.3
+        },
+        {
+          "mot": "bouteille",
+          "de": 1.3,
+          "a": 1.72
+        },
+        {
+          "mot": "d'eau.",
+          "de": 1.722,
+          "a": 2.0
+        },
+        {
+          "mot": "Cette",
+          "de": 2.261,
+          "a": 2.66
+        },
+        {
+          "mot": "fonction",
+          "de": 2.661,
+          "a": 3.12
+        },
+        {
+          "mot": "fait",
+          "de": 3.121,
+          "a": 3.48
+        },
+        {
+          "mot": "partie",
+          "de": 3.481,
+          "a": 3.84
+        },
+        {
+          "mot": "de",
+          "de": 3.841,
+          "a": 4.02
+        },
+        {
+          "mot": "l'abonnement",
+          "de": 4.021,
+          "a": 4.64
+        },
+        {
+          "mot": "Starter.",
+          "de": 4.641,
+          "a": 5.36
+        }
+      ]
+    },
+    "1202": {
+      "texte": "Ouvrez la vente dans l'Historique. Descendez, puis touchez Retourner des articles.",
+      "duree": 4.705,
+      "mots": [
+        {
+          "mot": "Ouvrez",
+          "de": 0.001,
+          "a": 0.36
+        },
+        {
+          "mot": "la",
+          "de": 0.361,
+          "a": 0.5
+        },
+        {
+          "mot": "vente",
+          "de": 0.501,
+          "a": 0.84
+        },
+        {
+          "mot": "dans",
+          "de": 0.841,
+          "a": 1.06
+        },
+        {
+          "mot": "l'Historique.",
+          "de": 1.061,
+          "a": 1.68
+        },
+        {
+          "mot": "Descendez,",
+          "de": 2.341,
+          "a": 2.9
+        },
+        {
+          "mot": "puis",
+          "de": 2.9,
+          "a": 3.08
+        },
+        {
+          "mot": "touchez",
+          "de": 3.081,
+          "a": 3.48
+        },
+        {
+          "mot": "Retourner",
+          "de": 3.62,
+          "a": 3.94
+        },
+        {
+          "mot": "des",
+          "de": 3.941,
+          "a": 4.12
+        },
+        {
+          "mot": "articles.",
+          "de": 4.121,
+          "a": 4.52
+        }
+      ]
+    },
+    "1203": {
+      "texte": "Touchez plus pour indiquer une bouteille, puis touchez Continuer.",
+      "duree": 3.85,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.001,
+          "a": 0.36
+        },
+        {
+          "mot": "plus",
+          "de": 0.461,
+          "a": 0.82
+        },
+        {
+          "mot": "pour",
+          "de": 0.821,
+          "a": 1.04
+        },
+        {
+          "mot": "indiquer",
+          "de": 1.041,
+          "a": 1.44
+        },
+        {
+          "mot": "une",
+          "de": 1.441,
+          "a": 1.6
+        },
+        {
+          "mot": "bouteille,",
+          "de": 1.601,
+          "a": 2.16
+        },
+        {
+          "mot": "puis",
+          "de": 2.381,
+          "a": 2.66
+        },
+        {
+          "mot": "touchez",
+          "de": 2.661,
+          "a": 3.12
+        },
+        {
+          "mot": "Continuer.",
+          "de": 3.261,
+          "a": 3.78
+        }
+      ]
+    },
+    "1204": {
+      "texte": "Si l'article est en bon état, choisissez Revendable. Il revient dans votre stock. S'il est abîmé, choisissez Endommagé.",
+      "duree": 8.08,
+      "mots": [
+        {
+          "mot": "Si",
+          "de": 0.001,
+          "a": 0.181
+        },
+        {
+          "mot": "l'article",
+          "de": 0.184,
+          "a": 0.668
+        },
+        {
+          "mot": "est",
+          "de": 0.669,
+          "a": 0.909
+        },
+        {
+          "mot": "en",
+          "de": 0.91,
+          "a": 1.05
+        },
+        {
+          "mot": "bon",
+          "de": 1.051,
+          "a": 1.259
+        },
+        {
+          "mot": "état,",
+          "de": 1.261,
+          "a": 2.053
+        },
+        {
+          "mot": "choisissez",
+          "de": 2.054,
+          "a": 2.882
+        },
+        {
+          "mot": "Revendable.",
+          "de": 2.883,
+          "a": 3.784
+        },
+        {
+          "mot": "Il",
+          "de": 3.789,
+          "a": 4.183
+        },
+        {
+          "mot": "revient",
+          "de": 4.184,
+          "a": 4.538
+        },
+        {
+          "mot": "dans",
+          "de": 4.539,
+          "a": 4.687
+        },
+        {
+          "mot": "votre",
+          "de": 4.688,
+          "a": 4.942
+        },
+        {
+          "mot": "stock.",
+          "de": 4.944,
+          "a": 5.831
+        },
+        {
+          "mot": "S'il",
+          "de": 5.836,
+          "a": 6.028
+        },
+        {
+          "mot": "est",
+          "de": 6.029,
+          "a": 6.182
+        },
+        {
+          "mot": "abîmé,",
+          "de": 6.184,
+          "a": 6.956
+        },
+        {
+          "mot": "choisissez",
+          "de": 6.957,
+          "a": 7.558
+        },
+        {
+          "mot": "Endommagé.",
+          "de": 7.558,
+          "a": 7.94
+        }
+      ]
+    },
+    "1205": {
+      "texte": "Indiquez la raison. Ici, le client a changé d'avis. Choisissez comment vous le remboursez, puis touchez Continuer.",
+      "duree": 7.272,
+      "mots": [
+        {
+          "mot": "Indiquez",
+          "de": 0.001,
+          "a": 0.48
+        },
+        {
+          "mot": "la",
+          "de": 0.481,
+          "a": 0.58
+        },
+        {
+          "mot": "raison.",
+          "de": 0.581,
+          "a": 0.92
+        },
+        {
+          "mot": "Ici,",
+          "de": 1.182,
+          "a": 1.72
+        },
+        {
+          "mot": "le",
+          "de": 1.94,
+          "a": 2.02
+        },
+        {
+          "mot": "client",
+          "de": 2.021,
+          "a": 2.32
+        },
+        {
+          "mot": "a",
+          "de": 2.322,
+          "a": 2.52
+        },
+        {
+          "mot": "changé",
+          "de": 2.521,
+          "a": 2.84
+        },
+        {
+          "mot": "d'avis.",
+          "de": 2.841,
+          "a": 3.18
+        },
+        {
+          "mot": "Choisissez",
+          "de": 3.681,
+          "a": 4.26
+        },
+        {
+          "mot": "comment",
+          "de": 4.261,
+          "a": 4.72
+        },
+        {
+          "mot": "vous",
+          "de": 4.721,
+          "a": 4.92
+        },
+        {
+          "mot": "le",
+          "de": 4.921,
+          "a": 5.02
+        },
+        {
+          "mot": "remboursez,",
+          "de": 5.021,
+          "a": 5.6
+        },
+        {
+          "mot": "puis",
+          "de": 5.761,
+          "a": 6.14
+        },
+        {
+          "mot": "touchez",
+          "de": 6.141,
+          "a": 6.62
+        },
+        {
+          "mot": "Continuer.",
+          "de": 6.621,
+          "a": 7.2
+        }
+      ]
+    },
+    "1206": {
+      "texte": "Rendez les 400 francs au client. Cochez la case, puis touchez Enregistrer le retour.",
+      "duree": 5.985,
+      "mots": [
+        {
+          "mot": "Rendez",
+          "de": 0.001,
+          "a": 0.44
+        },
+        {
+          "mot": "les",
+          "de": 0.441,
+          "a": 0.6
+        },
+        {
+          "mot": "400",
+          "de": 0.602,
+          "a": 1.12
+        },
+        {
+          "mot": "francs",
+          "de": 1.121,
+          "a": 1.54
+        },
+        {
+          "mot": "au",
+          "de": 1.54,
+          "a": 1.62
+        },
+        {
+          "mot": "client.",
+          "de": 1.621,
+          "a": 1.98
+        },
+        {
+          "mot": "Cochez",
+          "de": 2.52,
+          "a": 2.8
+        },
+        {
+          "mot": "la",
+          "de": 2.801,
+          "a": 2.94
+        },
+        {
+          "mot": "case,",
+          "de": 2.941,
+          "a": 3.38
+        },
+        {
+          "mot": "puis",
+          "de": 3.8,
+          "a": 3.92
+        },
+        {
+          "mot": "touchez",
+          "de": 3.921,
+          "a": 4.58
+        },
+        {
+          "mot": "Enregistrer",
+          "de": 4.581,
+          "a": 5.26
+        },
+        {
+          "mot": "le",
+          "de": 5.261,
+          "a": 5.4
+        },
+        {
+          "mot": "retour.",
+          "de": 5.401,
+          "a": 5.96
+        }
+      ]
+    },
+    "1301": {
+      "texte": "Vous prenez 1 500 francs dans le tiroir pour acheter des sachets ? Notez-le, sinon le compte sera faux ce soir.",
+      "duree": 7.348,
+      "mots": [
+        {
+          "mot": "Vous",
+          "de": 0.001,
+          "a": 0.2
+        },
+        {
+          "mot": "prenez",
+          "de": 0.201,
+          "a": 0.64
+        },
+        {
+          "mot": "1",
+          "de": 0.642,
+          "a": 0.834
+        },
+        {
+          "mot": "500",
+          "de": 0.837,
+          "a": 1.42
+        },
+        {
+          "mot": "francs",
+          "de": 1.421,
+          "a": 1.98
+        },
+        {
+          "mot": "dans",
+          "de": 1.98,
+          "a": 2.06
+        },
+        {
+          "mot": "le",
+          "de": 2.061,
+          "a": 2.24
+        },
+        {
+          "mot": "tiroir",
+          "de": 2.241,
+          "a": 2.68
+        },
+        {
+          "mot": "pour",
+          "de": 2.681,
+          "a": 2.88
+        },
+        {
+          "mot": "acheter",
+          "de": 2.88,
+          "a": 3.18
+        },
+        {
+          "mot": "des",
+          "de": 3.18,
+          "a": 3.32
+        },
+        {
+          "mot": "sachets ?",
+          "de": 3.321,
+          "a": 3.74
+        },
+        {
+          "mot": "Notez-le,",
+          "de": 4.121,
+          "a": 4.92
+        },
+        {
+          "mot": "sinon",
+          "de": 5.241,
+          "a": 5.6
+        },
+        {
+          "mot": "le",
+          "de": 5.601,
+          "a": 5.78
+        },
+        {
+          "mot": "compte",
+          "de": 5.78,
+          "a": 6.0
+        },
+        {
+          "mot": "sera",
+          "de": 6.001,
+          "a": 6.3
+        },
+        {
+          "mot": "faux",
+          "de": 6.301,
+          "a": 6.62
+        },
+        {
+          "mot": "ce",
+          "de": 6.621,
+          "a": 6.84
+        },
+        {
+          "mot": "soir.",
+          "de": 6.841,
+          "a": 7.12
+        }
+      ]
+    },
+    "1302": {
+      "texte": "Sur l'accueil, touchez Entrée, sortie. Cet écran montre l'argent qui doit être dans le tiroir.",
+      "duree": 6.413,
+      "mots": [
+        {
+          "mot": "Sur",
+          "de": 0.001,
+          "a": 0.26
+        },
+        {
+          "mot": "l'accueil,",
+          "de": 0.261,
+          "a": 0.86
+        },
+        {
+          "mot": "touchez",
+          "de": 1.141,
+          "a": 1.74
+        },
+        {
+          "mot": "Entrée,",
+          "de": 1.741,
+          "a": 2.14
+        },
+        {
+          "mot": "sortie.",
+          "de": 2.481,
+          "a": 2.88
+        },
+        {
+          "mot": "Cet",
+          "de": 3.142,
+          "a": 3.6
+        },
+        {
+          "mot": "écran",
+          "de": 3.601,
+          "a": 3.92
+        },
+        {
+          "mot": "montre",
+          "de": 3.921,
+          "a": 4.26
+        },
+        {
+          "mot": "l'argent",
+          "de": 4.262,
+          "a": 4.82
+        },
+        {
+          "mot": "qui",
+          "de": 4.821,
+          "a": 5.04
+        },
+        {
+          "mot": "doit",
+          "de": 5.04,
+          "a": 5.2
+        },
+        {
+          "mot": "être",
+          "de": 5.201,
+          "a": 5.44
+        },
+        {
+          "mot": "dans",
+          "de": 5.44,
+          "a": 5.62
+        },
+        {
+          "mot": "le",
+          "de": 5.621,
+          "a": 5.76
+        },
+        {
+          "mot": "tiroir.",
+          "de": 5.761,
+          "a": 6.3
+        }
+      ]
+    },
+    "1303": {
+      "texte": "Touchez Sortie. Écrivez 1 500, choisissez Fournitures, puis touchez Retirer.",
+      "duree": 5.18,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.335
+        },
+        {
+          "mot": "Sortie.",
+          "de": 0.336,
+          "a": 0.63
+        },
+        {
+          "mot": "Écrivez",
+          "de": 0.631,
+          "a": 1.424
+        },
+        {
+          "mot": "1",
+          "de": 1.425,
+          "a": 1.529
+        },
+        {
+          "mot": "500,",
+          "de": 1.532,
+          "a": 1.928
+        },
+        {
+          "mot": "choisissez",
+          "de": 1.931,
+          "a": 2.911
+        },
+        {
+          "mot": "Fournitures,",
+          "de": 2.912,
+          "a": 4.048
+        },
+        {
+          "mot": "puis",
+          "de": 4.049,
+          "a": 4.177
+        },
+        {
+          "mot": "touchez",
+          "de": 4.179,
+          "a": 4.726
+        },
+        {
+          "mot": "Retirer.",
+          "de": 4.728,
+          "a": 5.16
+        }
+      ]
+    },
+    "1304": {
+      "texte": "Si vous ajoutez de la monnaie, faites pareil avec Entrée.",
+      "duree": 3.535,
+      "mots": [
+        {
+          "mot": "Si",
+          "de": 0.001,
+          "a": 0.22
+        },
+        {
+          "mot": "vous",
+          "de": 0.221,
+          "a": 0.42
+        },
+        {
+          "mot": "ajoutez",
+          "de": 0.421,
+          "a": 0.86
+        },
+        {
+          "mot": "de",
+          "de": 0.861,
+          "a": 1.02
+        },
+        {
+          "mot": "la",
+          "de": 1.021,
+          "a": 1.18
+        },
+        {
+          "mot": "monnaie,",
+          "de": 1.181,
+          "a": 1.7
+        },
+        {
+          "mot": "faites",
+          "de": 1.901,
+          "a": 2.34
+        },
+        {
+          "mot": "pareil",
+          "de": 2.341,
+          "a": 2.74
+        },
+        {
+          "mot": "avec",
+          "de": 2.741,
+          "a": 3.08
+        },
+        {
+          "mot": "Entrée.",
+          "de": 3.081,
+          "a": 3.44
+        }
+      ]
+    },
+    "1401": {
+      "texte": "Comment se passe votre journée ? Touchez Accueil.",
+      "duree": 3.408,
+      "mots": [
+        {
+          "mot": "Comment",
+          "de": 0.0,
+          "a": 0.28
+        },
+        {
+          "mot": "se",
+          "de": 0.281,
+          "a": 0.52
+        },
+        {
+          "mot": "passe",
+          "de": 0.521,
+          "a": 0.82
+        },
+        {
+          "mot": "votre",
+          "de": 0.821,
+          "a": 1.08
+        },
+        {
+          "mot": "journée ?",
+          "de": 1.081,
+          "a": 1.58
+        },
+        {
+          "mot": "Touchez",
+          "de": 1.981,
+          "a": 2.72
+        },
+        {
+          "mot": "Accueil.",
+          "de": 2.721,
+          "a": 3.3
+        }
+      ]
+    },
+    "1402": {
+      "texte": "En haut, vous voyez l'argent des ventes du jour, moins les remboursements.",
+      "duree": 5.045,
+      "mots": [
+        {
+          "mot": "En",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "haut,",
+          "de": 0.181,
+          "a": 0.62
+        },
+        {
+          "mot": "vous",
+          "de": 0.821,
+          "a": 1.02
+        },
+        {
+          "mot": "voyez",
+          "de": 1.021,
+          "a": 1.3
+        },
+        {
+          "mot": "l'argent",
+          "de": 1.302,
+          "a": 1.74
+        },
+        {
+          "mot": "des",
+          "de": 1.741,
+          "a": 1.96
+        },
+        {
+          "mot": "ventes",
+          "de": 1.961,
+          "a": 2.34
+        },
+        {
+          "mot": "du",
+          "de": 2.341,
+          "a": 2.48
+        },
+        {
+          "mot": "jour,",
+          "de": 2.481,
+          "a": 3.04
+        },
+        {
+          "mot": "moins",
+          "de": 3.241,
+          "a": 3.92
+        },
+        {
+          "mot": "les",
+          "de": 3.921,
+          "a": 4.2
+        },
+        {
+          "mot": "remboursements.",
+          "de": 4.201,
+          "a": 4.92
+        }
+      ]
+    },
+    "1403": {
+      "texte": "En dessous, le bénéfice estimé. C'est le prix de vente moins le prix d'achat.",
+      "duree": 5.787,
+      "mots": [
+        {
+          "mot": "En",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "dessous,",
+          "de": 0.181,
+          "a": 0.7
+        },
+        {
+          "mot": "le",
+          "de": 0.942,
+          "a": 1.34
+        },
+        {
+          "mot": "bénéfice",
+          "de": 1.341,
+          "a": 2.12
+        },
+        {
+          "mot": "estimé.",
+          "de": 2.121,
+          "a": 2.82
+        },
+        {
+          "mot": "C'est",
+          "de": 3.024,
+          "a": 3.5
+        },
+        {
+          "mot": "le",
+          "de": 3.501,
+          "a": 3.6
+        },
+        {
+          "mot": "prix",
+          "de": 3.601,
+          "a": 3.82
+        },
+        {
+          "mot": "de",
+          "de": 3.821,
+          "a": 4.02
+        },
+        {
+          "mot": "vente",
+          "de": 4.021,
+          "a": 4.38
+        },
+        {
+          "mot": "moins",
+          "de": 4.381,
+          "a": 4.84
+        },
+        {
+          "mot": "le",
+          "de": 4.841,
+          "a": 5.1
+        },
+        {
+          "mot": "prix",
+          "de": 5.101,
+          "a": 5.32
+        },
+        {
+          "mot": "d'achat.",
+          "de": 5.321,
+          "a": 5.76
+        }
+      ]
+    },
+    "1404": {
+      "texte": "Attention, votre loyer, votre transport et vos autres dépenses ne sont pas retirés.",
+      "duree": 5.561,
+      "mots": [
+        {
+          "mot": "Attention,",
+          "de": 0.0,
+          "a": 1.205
+        },
+        {
+          "mot": "votre",
+          "de": 1.206,
+          "a": 1.42
+        },
+        {
+          "mot": "loyer,",
+          "de": 1.422,
+          "a": 2.35
+        },
+        {
+          "mot": "votre",
+          "de": 2.35,
+          "a": 2.541
+        },
+        {
+          "mot": "transport",
+          "de": 2.543,
+          "a": 3.156
+        },
+        {
+          "mot": "et",
+          "de": 3.16,
+          "a": 3.437
+        },
+        {
+          "mot": "vos",
+          "de": 3.439,
+          "a": 3.638
+        },
+        {
+          "mot": "autres",
+          "de": 3.639,
+          "a": 3.866
+        },
+        {
+          "mot": "dépenses",
+          "de": 3.868,
+          "a": 4.483
+        },
+        {
+          "mot": "ne",
+          "de": 4.486,
+          "a": 4.659
+        },
+        {
+          "mot": "sont",
+          "de": 4.66,
+          "a": 4.876
+        },
+        {
+          "mot": "pas",
+          "de": 4.878,
+          "a": 5.078
+        },
+        {
+          "mot": "retirés.",
+          "de": 5.079,
+          "a": 5.54
+        }
+      ]
+    },
+    "1405": {
+      "texte": "Vous voyez aussi le nombre de ventes, et ce qui a été payé en espèces ou par mobile money.",
+      "duree": 6.633,
+      "mots": [
+        {
+          "mot": "Vous",
+          "de": 0.0,
+          "a": 0.168
+        },
+        {
+          "mot": "voyez",
+          "de": 0.169,
+          "a": 0.538
+        },
+        {
+          "mot": "aussi",
+          "de": 0.539,
+          "a": 0.919
+        },
+        {
+          "mot": "le",
+          "de": 0.921,
+          "a": 1.104
+        },
+        {
+          "mot": "nombre",
+          "de": 1.105,
+          "a": 1.487
+        },
+        {
+          "mot": "de",
+          "de": 1.49,
+          "a": 1.782
+        },
+        {
+          "mot": "ventes,",
+          "de": 1.785,
+          "a": 2.657
+        },
+        {
+          "mot": "et",
+          "de": 2.658,
+          "a": 2.851
+        },
+        {
+          "mot": "ce",
+          "de": 2.853,
+          "a": 3.011
+        },
+        {
+          "mot": "qui",
+          "de": 3.013,
+          "a": 3.303
+        },
+        {
+          "mot": "a",
+          "de": 3.305,
+          "a": 3.372
+        },
+        {
+          "mot": "été",
+          "de": 3.373,
+          "a": 3.651
+        },
+        {
+          "mot": "payé",
+          "de": 3.654,
+          "a": 4.135
+        },
+        {
+          "mot": "en",
+          "de": 4.137,
+          "a": 4.33
+        },
+        {
+          "mot": "espèces",
+          "de": 4.332,
+          "a": 5.204
+        },
+        {
+          "mot": "ou",
+          "de": 5.208,
+          "a": 5.449
+        },
+        {
+          "mot": "par",
+          "de": 5.451,
+          "a": 5.72
+        },
+        {
+          "mot": "mobile",
+          "de": 5.722,
+          "a": 6.202
+        },
+        {
+          "mot": "money.",
+          "de": 6.203,
+          "a": 6.54
+        }
+      ]
+    },
+    "1501": {
+      "texte": "Il n'y a plus internet ? Continuez à vendre normalement.",
+      "duree": 3.72,
+      "mots": [
+        {
+          "mot": "Il",
+          "de": 0.001,
+          "a": 0.14
+        },
+        {
+          "mot": "n'y",
+          "de": 0.141,
+          "a": 0.3
+        },
+        {
+          "mot": "a",
+          "de": 0.301,
+          "a": 0.36
+        },
+        {
+          "mot": "plus",
+          "de": 0.36,
+          "a": 0.5
+        },
+        {
+          "mot": "internet ?",
+          "de": 0.501,
+          "a": 0.92
+        },
+        {
+          "mot": "Continuez",
+          "de": 1.461,
+          "a": 2.5
+        },
+        {
+          "mot": "à",
+          "de": 2.502,
+          "a": 2.68
+        },
+        {
+          "mot": "vendre",
+          "de": 2.681,
+          "a": 3.02
+        },
+        {
+          "mot": "normalement.",
+          "de": 3.021,
+          "a": 3.7
+        }
+      ]
+    },
+    "1502": {
+      "texte": "La vente est enregistrée dans votre téléphone. Elle attend le retour de la connexion.",
+      "duree": 5.301,
+      "mots": [
+        {
+          "mot": "La",
+          "de": 0.001,
+          "a": 0.16
+        },
+        {
+          "mot": "vente",
+          "de": 0.161,
+          "a": 0.48
+        },
+        {
+          "mot": "est",
+          "de": 0.481,
+          "a": 0.64
+        },
+        {
+          "mot": "enregistrée",
+          "de": 0.641,
+          "a": 1.2
+        },
+        {
+          "mot": "dans",
+          "de": 1.2,
+          "a": 1.34
+        },
+        {
+          "mot": "votre",
+          "de": 1.34,
+          "a": 1.58
+        },
+        {
+          "mot": "téléphone.",
+          "de": 1.581,
+          "a": 2.16
+        },
+        {
+          "mot": "Elle",
+          "de": 2.701,
+          "a": 3.26
+        },
+        {
+          "mot": "attend",
+          "de": 3.261,
+          "a": 3.66
+        },
+        {
+          "mot": "le",
+          "de": 3.661,
+          "a": 3.9
+        },
+        {
+          "mot": "retour",
+          "de": 3.901,
+          "a": 4.28
+        },
+        {
+          "mot": "de",
+          "de": 4.281,
+          "a": 4.46
+        },
+        {
+          "mot": "la",
+          "de": 4.461,
+          "a": 4.58
+        },
+        {
+          "mot": "connexion.",
+          "de": 4.581,
+          "a": 5.12
+        }
+      ]
+    },
+    "1503": {
+      "texte": "Dès que la connexion revient, la vente part toute seule et reçoit son numéro. Rien n'est perdu.",
+      "duree": 7.27,
+      "mots": [
+        {
+          "mot": "Dès",
+          "de": 0.001,
+          "a": 0.38
+        },
+        {
+          "mot": "que",
+          "de": 0.381,
+          "a": 0.58
+        },
+        {
+          "mot": "la",
+          "de": 0.581,
+          "a": 0.76
+        },
+        {
+          "mot": "connexion",
+          "de": 0.761,
+          "a": 1.24
+        },
+        {
+          "mot": "revient,",
+          "de": 1.241,
+          "a": 1.74
+        },
+        {
+          "mot": "la",
+          "de": 2.103,
+          "a": 2.62
+        },
+        {
+          "mot": "vente",
+          "de": 2.621,
+          "a": 2.94
+        },
+        {
+          "mot": "part",
+          "de": 2.941,
+          "a": 3.22
+        },
+        {
+          "mot": "toute",
+          "de": 3.22,
+          "a": 3.46
+        },
+        {
+          "mot": "seule",
+          "de": 3.461,
+          "a": 3.9
+        },
+        {
+          "mot": "et",
+          "de": 3.902,
+          "a": 4.38
+        },
+        {
+          "mot": "reçoit",
+          "de": 4.381,
+          "a": 4.82
+        },
+        {
+          "mot": "son",
+          "de": 4.821,
+          "a": 5.02
+        },
+        {
+          "mot": "numéro.",
+          "de": 5.021,
+          "a": 5.36
+        },
+        {
+          "mot": "Rien",
+          "de": 5.922,
+          "a": 6.6
+        },
+        {
+          "mot": "n'est",
+          "de": 6.601,
+          "a": 6.82
+        },
+        {
+          "mot": "perdu.",
+          "de": 6.821,
+          "a": 7.1
+        }
+      ]
+    },
+    "1504": {
+      "texte": "Un conseil : connectez votre téléphone au moins une fois par semaine. Et ne vous déconnectez pas du compte tant qu'une vente attend.",
+      "duree": 8.68,
+      "mots": [
+        {
+          "mot": "Un",
+          "de": 0.001,
+          "a": 0.16
+        },
+        {
+          "mot": "conseil :",
+          "de": 0.161,
+          "a": 1.08
+        },
+        {
+          "mot": "connectez",
+          "de": 1.081,
+          "a": 1.92
+        },
+        {
+          "mot": "votre",
+          "de": 1.92,
+          "a": 2.14
+        },
+        {
+          "mot": "téléphone",
+          "de": 2.141,
+          "a": 2.7
+        },
+        {
+          "mot": "au",
+          "de": 2.701,
+          "a": 2.9
+        },
+        {
+          "mot": "moins",
+          "de": 2.9,
+          "a": 3.12
+        },
+        {
+          "mot": "une",
+          "de": 3.121,
+          "a": 3.44
+        },
+        {
+          "mot": "fois",
+          "de": 3.441,
+          "a": 3.64
+        },
+        {
+          "mot": "par",
+          "de": 3.641,
+          "a": 3.84
+        },
+        {
+          "mot": "semaine.",
+          "de": 3.841,
+          "a": 4.32
+        },
+        {
+          "mot": "Et",
+          "de": 4.722,
+          "a": 5.16
+        },
+        {
+          "mot": "ne",
+          "de": 5.161,
+          "a": 5.3
+        },
+        {
+          "mot": "vous",
+          "de": 5.3,
+          "a": 5.48
+        },
+        {
+          "mot": "déconnectez",
+          "de": 5.481,
+          "a": 6.18
+        },
+        {
+          "mot": "pas",
+          "de": 6.181,
+          "a": 6.4
+        },
+        {
+          "mot": "du",
+          "de": 6.401,
+          "a": 6.58
+        },
+        {
+          "mot": "compte",
+          "de": 6.581,
+          "a": 7.02
+        },
+        {
+          "mot": "tant",
+          "de": 7.021,
+          "a": 7.52
+        },
+        {
+          "mot": "qu'une",
+          "de": 7.521,
+          "a": 7.88
+        },
+        {
+          "mot": "vente",
+          "de": 7.881,
+          "a": 8.2
+        },
+        {
+          "mot": "attend.",
+          "de": 8.201,
+          "a": 8.52
+        }
+      ]
+    },
+    "1601": {
+      "texte": "Le soir, vérifiez votre argent. Sur l'accueil, touchez Clôturer.",
+      "duree": 4.14,
+      "mots": [
+        {
+          "mot": "Le",
+          "de": 0.001,
+          "a": 0.18
+        },
+        {
+          "mot": "soir,",
+          "de": 0.181,
+          "a": 0.54
+        },
+        {
+          "mot": "vérifiez",
+          "de": 0.881,
+          "a": 1.42
+        },
+        {
+          "mot": "votre",
+          "de": 1.42,
+          "a": 1.6
+        },
+        {
+          "mot": "argent.",
+          "de": 1.601,
+          "a": 1.96
+        },
+        {
+          "mot": "Sur",
+          "de": 2.201,
+          "a": 2.64
+        },
+        {
+          "mot": "l'accueil,",
+          "de": 2.641,
+          "a": 3.08
+        },
+        {
+          "mot": "touchez",
+          "de": 3.36,
+          "a": 3.58
+        },
+        {
+          "mot": "Clôturer.",
+          "de": 3.581,
+          "a": 3.98
+        }
+      ]
+    },
+    "1602": {
+      "texte": "Comptez les billets et les pièces du tiroir, puis touchez Continuer.",
+      "duree": 4.462,
+      "mots": [
+        {
+          "mot": "Comptez",
+          "de": 0.001,
+          "a": 0.38
+        },
+        {
+          "mot": "les",
+          "de": 0.381,
+          "a": 0.56
+        },
+        {
+          "mot": "billets",
+          "de": 0.561,
+          "a": 0.96
+        },
+        {
+          "mot": "et",
+          "de": 0.961,
+          "a": 1.18
+        },
+        {
+          "mot": "les",
+          "de": 1.18,
+          "a": 1.32
+        },
+        {
+          "mot": "pièces",
+          "de": 1.321,
+          "a": 1.64
+        },
+        {
+          "mot": "du",
+          "de": 1.641,
+          "a": 1.8
+        },
+        {
+          "mot": "tiroir,",
+          "de": 1.801,
+          "a": 2.52
+        },
+        {
+          "mot": "puis",
+          "de": 2.701,
+          "a": 3.04
+        },
+        {
+          "mot": "touchez",
+          "de": 3.041,
+          "a": 3.5
+        },
+        {
+          "mot": "Continuer.",
+          "de": 3.501,
+          "a": 4.26
+        }
+      ]
+    },
+    "1603": {
+      "texte": "Ici, l'application signale qu'il manque 500 francs. Pas de panique. Recomptez.",
+      "duree": 5.21,
+      "mots": [
+        {
+          "mot": "Ici,",
+          "de": 0.001,
+          "a": 0.32
+        },
+        {
+          "mot": "l'application",
+          "de": 0.582,
+          "a": 1.3
+        },
+        {
+          "mot": "signale",
+          "de": 1.301,
+          "a": 1.78
+        },
+        {
+          "mot": "qu'il",
+          "de": 1.781,
+          "a": 1.98
+        },
+        {
+          "mot": "manque",
+          "de": 1.98,
+          "a": 2.24
+        },
+        {
+          "mot": "500",
+          "de": 2.242,
+          "a": 2.76
+        },
+        {
+          "mot": "francs.",
+          "de": 2.761,
+          "a": 3.3
+        },
+        {
+          "mot": "Pas",
+          "de": 3.301,
+          "a": 3.5
+        },
+        {
+          "mot": "de",
+          "de": 3.501,
+          "a": 3.62
+        },
+        {
+          "mot": "panique.",
+          "de": 3.621,
+          "a": 4.0
+        },
+        {
+          "mot": "Recomptez.",
+          "de": 4.561,
+          "a": 5.18
+        }
+      ]
+    },
+    "1604": {
+      "texte": "Nous avions oublié une pièce de 500 francs. Touchez Modifier, ajoutez la pièce, puis touchez Continuer.",
+      "duree": 6.847,
+      "mots": [
+        {
+          "mot": "Nous",
+          "de": 0.0,
+          "a": 0.14
+        },
+        {
+          "mot": "avions",
+          "de": 0.141,
+          "a": 0.46
+        },
+        {
+          "mot": "oublié",
+          "de": 0.461,
+          "a": 0.98
+        },
+        {
+          "mot": "une",
+          "de": 0.981,
+          "a": 1.18
+        },
+        {
+          "mot": "pièce",
+          "de": 1.181,
+          "a": 1.52
+        },
+        {
+          "mot": "de",
+          "de": 1.521,
+          "a": 1.66
+        },
+        {
+          "mot": "500",
+          "de": 1.661,
+          "a": 2.06
+        },
+        {
+          "mot": "francs.",
+          "de": 2.061,
+          "a": 2.76
+        },
+        {
+          "mot": "Touchez",
+          "de": 2.761,
+          "a": 3.44
+        },
+        {
+          "mot": "Modifier,",
+          "de": 3.441,
+          "a": 4.32
+        },
+        {
+          "mot": "ajoutez",
+          "de": 4.321,
+          "a": 4.84
+        },
+        {
+          "mot": "la",
+          "de": 4.841,
+          "a": 5.0
+        },
+        {
+          "mot": "pièce,",
+          "de": 5.001,
+          "a": 5.46
+        },
+        {
+          "mot": "puis",
+          "de": 5.74,
+          "a": 5.84
+        },
+        {
+          "mot": "touchez",
+          "de": 5.841,
+          "a": 6.22
+        },
+        {
+          "mot": "Continuer.",
+          "de": 6.34,
+          "a": 6.78
+        }
+      ]
+    },
+    "1605": {
+      "texte": "Cette fois, la caisse est équilibrée. Si une différence reste, expliquez-la dans la case prévue.",
+      "duree": 6.413,
+      "mots": [
+        {
+          "mot": "Cette",
+          "de": 0.001,
+          "a": 0.58
+        },
+        {
+          "mot": "fois,",
+          "de": 0.581,
+          "a": 0.86
+        },
+        {
+          "mot": "la",
+          "de": 1.281,
+          "a": 1.46
+        },
+        {
+          "mot": "caisse",
+          "de": 1.461,
+          "a": 1.88
+        },
+        {
+          "mot": "est",
+          "de": 1.881,
+          "a": 2.16
+        },
+        {
+          "mot": "équilibrée.",
+          "de": 2.161,
+          "a": 2.78
+        },
+        {
+          "mot": "Si",
+          "de": 2.943,
+          "a": 3.46
+        },
+        {
+          "mot": "une",
+          "de": 3.461,
+          "a": 3.62
+        },
+        {
+          "mot": "différence",
+          "de": 3.62,
+          "a": 4.02
+        },
+        {
+          "mot": "reste,",
+          "de": 4.021,
+          "a": 4.48
+        },
+        {
+          "mot": "expliquez-la",
+          "de": 4.721,
+          "a": 5.38
+        },
+        {
+          "mot": "dans",
+          "de": 5.38,
+          "a": 5.54
+        },
+        {
+          "mot": "la",
+          "de": 5.541,
+          "a": 5.7
+        },
+        {
+          "mot": "case",
+          "de": 5.7,
+          "a": 5.86
+        },
+        {
+          "mot": "prévue.",
+          "de": 5.861,
+          "a": 6.24
+        }
+      ]
+    },
+    "1606": {
+      "texte": "Touchez Clôturer la caisse, puis confirmez. Votre journée est terminée.",
+      "duree": 4.62,
+      "mots": [
+        {
+          "mot": "Touchez",
+          "de": 0.0,
+          "a": 0.3
+        },
+        {
+          "mot": "Clôturer",
+          "de": 0.301,
+          "a": 0.72
+        },
+        {
+          "mot": "la",
+          "de": 0.721,
+          "a": 0.86
+        },
+        {
+          "mot": "caisse,",
+          "de": 0.861,
+          "a": 1.26
+        },
+        {
+          "mot": "puis",
+          "de": 1.401,
+          "a": 1.82
+        },
+        {
+          "mot": "confirmez.",
+          "de": 1.821,
+          "a": 2.38
+        },
+        {
+          "mot": "Votre",
+          "de": 2.761,
+          "a": 3.42
+        },
+        {
+          "mot": "journée",
+          "de": 3.42,
+          "a": 3.7
+        },
+        {
+          "mot": "est",
+          "de": 3.701,
+          "a": 4.06
+        },
+        {
+          "mot": "terminée.",
+          "de": 4.061,
+          "a": 4.54
+        }
+      ]
+    },
+    "1701": {
+      "texte": "Pour voir votre abonnement, touchez Paramètres, puis Mon abonnement. Vous y trouvez la date de fin.",
+      "duree": 6.807,
+      "mots": [
+        {
+          "mot": "Pour",
+          "de": 0.001,
+          "a": 0.2
+        },
+        {
+          "mot": "voir",
+          "de": 0.201,
+          "a": 0.56
+        },
+        {
+          "mot": "votre",
+          "de": 0.561,
+          "a": 0.86
+        },
+        {
+          "mot": "abonnement,",
+          "de": 0.861,
+          "a": 1.52
+        },
+        {
+          "mot": "touchez",
+          "de": 1.8,
+          "a": 2.14
+        },
+        {
+          "mot": "Paramètres,",
+          "de": 2.141,
+          "a": 2.78
+        },
+        {
+          "mot": "puis",
+          "de": 3.141,
+          "a": 3.42
+        },
+        {
+          "mot": "Mon",
+          "de": 3.422,
+          "a": 3.92
+        },
+        {
+          "mot": "abonnement.",
+          "de": 3.921,
+          "a": 4.48
+        },
+        {
+          "mot": "Vous",
+          "de": 4.701,
+          "a": 5.26
+        },
+        {
+          "mot": "y",
+          "de": 5.262,
+          "a": 5.42
+        },
+        {
+          "mot": "trouvez",
+          "de": 5.42,
+          "a": 5.76
+        },
+        {
+          "mot": "la",
+          "de": 5.761,
+          "a": 5.92
+        },
+        {
+          "mot": "date",
+          "de": 5.921,
+          "a": 6.16
+        },
+        {
+          "mot": "de",
+          "de": 6.162,
+          "a": 6.5
+        },
+        {
+          "mot": "fin.",
+          "de": 6.501,
+          "a": 6.72
+        }
+      ]
+    },
+    "1702": {
+      "texte": "Starter coûte 2 000 francs par mois. Il ajoute quatre choses à la formule gratuite.",
+      "duree": 5.974,
+      "mots": [
+        {
+          "mot": "Starter",
+          "de": 0.001,
+          "a": 0.648
+        },
+        {
+          "mot": "coûte",
+          "de": 0.65,
+          "a": 1.077
+        },
+        {
+          "mot": "2",
+          "de": 1.079,
+          "a": 1.162
+        },
+        {
+          "mot": "000",
+          "de": 1.164,
+          "a": 1.44
+        },
+        {
+          "mot": "francs",
+          "de": 1.442,
+          "a": 1.908
+        },
+        {
+          "mot": "par",
+          "de": 1.91,
+          "a": 2.085
+        },
+        {
+          "mot": "mois.",
+          "de": 2.086,
+          "a": 2.306
+        },
+        {
+          "mot": "Il",
+          "de": 2.308,
+          "a": 2.455
+        },
+        {
+          "mot": "ajoute",
+          "de": 2.456,
+          "a": 3.276
+        },
+        {
+          "mot": "quatre",
+          "de": 3.277,
+          "a": 4.001
+        },
+        {
+          "mot": "choses",
+          "de": 4.002,
+          "a": 4.683
+        },
+        {
+          "mot": "à",
+          "de": 4.685,
+          "a": 4.749
+        },
+        {
+          "mot": "la",
+          "de": 4.75,
+          "a": 4.873
+        },
+        {
+          "mot": "formule",
+          "de": 4.874,
+          "a": 5.303
+        },
+        {
+          "mot": "gratuite.",
+          "de": 5.304,
+          "a": 5.84
+        }
+      ]
+    },
+    "1703": {
+      "texte": "Toutes vos anciennes ventes. Les retours des clients. L'argent qui entre et qui sort. Et le comptage par billets et pièces.",
+      "duree": 8.973,
+      "mots": [
+        {
+          "mot": "Toutes",
+          "de": 0.0,
+          "a": 0.18
+        },
+        {
+          "mot": "vos",
+          "de": 0.181,
+          "a": 0.46
+        },
+        {
+          "mot": "anciennes",
+          "de": 0.461,
+          "a": 0.92
+        },
+        {
+          "mot": "ventes.",
+          "de": 0.921,
+          "a": 1.5
+        },
+        {
+          "mot": "Les",
+          "de": 1.682,
+          "a": 2.2
+        },
+        {
+          "mot": "retours",
+          "de": 2.201,
+          "a": 2.62
+        },
+        {
+          "mot": "des",
+          "de": 2.62,
+          "a": 2.76
+        },
+        {
+          "mot": "clients.",
+          "de": 2.761,
+          "a": 3.14
+        },
+        {
+          "mot": "L'argent",
+          "de": 3.603,
+          "a": 4.3
+        },
+        {
+          "mot": "qui",
+          "de": 4.301,
+          "a": 4.52
+        },
+        {
+          "mot": "entre",
+          "de": 4.521,
+          "a": 5.0
+        },
+        {
+          "mot": "et",
+          "de": 5.001,
+          "a": 5.24
+        },
+        {
+          "mot": "qui",
+          "de": 5.241,
+          "a": 5.4
+        },
+        {
+          "mot": "sort.",
+          "de": 5.401,
+          "a": 5.84
+        },
+        {
+          "mot": "Et",
+          "de": 6.123,
+          "a": 6.68
+        },
+        {
+          "mot": "le",
+          "de": 6.681,
+          "a": 6.84
+        },
+        {
+          "mot": "comptage",
+          "de": 6.841,
+          "a": 7.44
+        },
+        {
+          "mot": "par",
+          "de": 7.441,
+          "a": 7.7
+        },
+        {
+          "mot": "billets",
+          "de": 7.701,
+          "a": 8.16
+        },
+        {
+          "mot": "et",
+          "de": 8.161,
+          "a": 8.4
+        },
+        {
+          "mot": "pièces.",
+          "de": 8.401,
+          "a": 8.84
+        }
+      ]
+    },
+    "1704": {
+      "texte": "Si vous ne renouvelez pas, vous revenez à la formule gratuite. Vos données restent là.",
+      "duree": 5.869,
+      "mots": [
+        {
+          "mot": "Si",
+          "de": 0.001,
+          "a": 0.22
+        },
+        {
+          "mot": "vous",
+          "de": 0.22,
+          "a": 0.4
+        },
+        {
+          "mot": "ne",
+          "de": 0.401,
+          "a": 0.54
+        },
+        {
+          "mot": "renouvelez",
+          "de": 0.54,
+          "a": 1.0
+        },
+        {
+          "mot": "pas,",
+          "de": 1.001,
+          "a": 1.24
+        },
+        {
+          "mot": "vous",
+          "de": 1.501,
+          "a": 1.94
+        },
+        {
+          "mot": "revenez",
+          "de": 1.941,
+          "a": 2.48
+        },
+        {
+          "mot": "à",
+          "de": 2.481,
+          "a": 2.6
+        },
+        {
+          "mot": "la",
+          "de": 2.601,
+          "a": 2.72
+        },
+        {
+          "mot": "formule",
+          "de": 2.721,
+          "a": 3.14
+        },
+        {
+          "mot": "gratuite.",
+          "de": 3.141,
+          "a": 3.78
+        },
+        {
+          "mot": "Vos",
+          "de": 4.182,
+          "a": 4.68
+        },
+        {
+          "mot": "données",
+          "de": 4.68,
+          "a": 4.98
+        },
+        {
+          "mot": "restent",
+          "de": 4.981,
+          "a": 5.58
+        },
+        {
+          "mot": "là.",
+          "de": 5.581,
+          "a": 5.72
+        }
+      ]
+    },
+    "1705": {
+      "texte": "Voilà, vous savez utiliser Ma Caisse. Téléchargez l'application, et faites votre première vente dès aujourd'hui.",
+      "duree": 6.418,
+      "mots": [
+        {
+          "mot": "Voilà,",
+          "de": 0.001,
+          "a": 0.38
+        },
+        {
+          "mot": "vous",
+          "de": 0.681,
+          "a": 0.88
+        },
+        {
+          "mot": "savez",
+          "de": 0.88,
+          "a": 1.12
+        },
+        {
+          "mot": "utiliser",
+          "de": 1.121,
+          "a": 1.58
+        },
+        {
+          "mot": "Ma",
+          "de": 1.581,
+          "a": 1.78
+        },
+        {
+          "mot": "Caisse.",
+          "de": 1.781,
+          "a": 2.16
+        },
+        {
+          "mot": "Téléchargez",
+          "de": 2.521,
+          "a": 3.12
+        },
+        {
+          "mot": "l'application,",
+          "de": 3.121,
+          "a": 3.8
+        },
+        {
+          "mot": "et",
+          "de": 3.802,
+          "a": 4.18
+        },
+        {
+          "mot": "faites",
+          "de": 4.18,
+          "a": 4.4
+        },
+        {
+          "mot": "votre",
+          "de": 4.4,
+          "a": 4.64
+        },
+        {
+          "mot": "première",
+          "de": 4.641,
+          "a": 5.18
+        },
+        {
+          "mot": "vente",
+          "de": 5.181,
+          "a": 5.54
+        },
+        {
+          "mot": "dès",
+          "de": 5.541,
+          "a": 5.82
+        },
+        {
+          "mot": "aujourd'hui.",
+          "de": 5.82,
+          "a": 6.38
+        }
+      ]
+    }
+  }
+}

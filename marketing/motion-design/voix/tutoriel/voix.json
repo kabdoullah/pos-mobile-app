@@ -1,0 +1,484 @@
+{
+ "script": "../../docs/tutoriel/NARRATION.md",
+ "moteur": "qwen",
+ "prises": 2,
+ "qwen": {
+  "reference": "awa-reference.wav",
+  "texte": "Avec Ma Caisse, votre commerce continue. Enregistrez vos ventes, suivez votre stock et remettez vos reçus, même hors ligne."
+ },
+ "sorties": {
+  "audio": "public/audio/tutoriel/voix",
+  "code": "src/tutoriel/voix.json",
+  "srt": "out/tutoriel/brouillon/{montage}.srt"
+ },
+ "montages": {
+  "01": [
+   {
+    "phrase": 101,
+    "debut": 0.0,
+    "fin": 14.86
+   },
+   {
+    "phrase": 102,
+    "debut": 14.96,
+    "fin": 29.82
+   },
+   {
+    "phrase": 103,
+    "debut": 29.92,
+    "fin": 43.88
+   },
+   {
+    "phrase": 104,
+    "debut": 43.98,
+    "fin": 59.74
+   }
+  ],
+  "02": [
+   {
+    "phrase": 201,
+    "debut": 0.0,
+    "fin": 12.16
+   },
+   {
+    "phrase": 202,
+    "debut": 12.26,
+    "fin": 28.74
+   },
+   {
+    "phrase": 203,
+    "debut": 28.84,
+    "fin": 42.8
+   },
+   {
+    "phrase": 204,
+    "debut": 42.9,
+    "fin": 56.86
+   },
+   {
+    "phrase": 205,
+    "debut": 56.96,
+    "fin": 73.44
+   },
+   {
+    "phrase": 206,
+    "debut": 73.54,
+    "fin": 77.96
+   }
+  ],
+  "03": [
+   {
+    "phrase": 301,
+    "debut": 0.0,
+    "fin": 9.64
+   },
+   {
+    "phrase": 302,
+    "debut": 9.74,
+    "fin": 19.38
+   },
+   {
+    "phrase": 303,
+    "debut": 19.48,
+    "fin": 29.12
+   },
+   {
+    "phrase": 304,
+    "debut": 29.22,
+    "fin": 42.28
+   }
+  ],
+  "04": [
+   {
+    "phrase": 401,
+    "debut": 0.0,
+    "fin": 10.54
+   },
+   {
+    "phrase": 402,
+    "debut": 10.64,
+    "fin": 22.8
+   },
+   {
+    "phrase": 403,
+    "debut": 22.9,
+    "fin": 31.64
+   },
+   {
+    "phrase": 404,
+    "debut": 31.74,
+    "fin": 42.28
+   }
+  ],
+  "05": [
+   {
+    "phrase": 501,
+    "debut": 0.0,
+    "fin": 10.54
+   },
+   {
+    "phrase": 502,
+    "debut": 10.64,
+    "fin": 26.4
+   },
+   {
+    "phrase": 503,
+    "debut": 26.5,
+    "fin": 38.66
+   },
+   {
+    "phrase": 504,
+    "debut": 38.76,
+    "fin": 58.84
+   },
+   {
+    "phrase": 505,
+    "debut": 58.94,
+    "fin": 73.8
+   },
+   {
+    "phrase": 506,
+    "debut": 73.9,
+    "fin": 91.28
+   },
+   {
+    "phrase": 507,
+    "debut": 91.38,
+    "fin": 97.6
+   },
+   {
+    "phrase": 508,
+    "debut": 97.7,
+    "fin": 112.56
+   }
+  ],
+  "06": [
+   {
+    "phrase": 601,
+    "debut": 0.0,
+    "fin": 12.16
+   },
+   {
+    "phrase": 602,
+    "debut": 12.26,
+    "fin": 27.12
+   },
+   {
+    "phrase": 603,
+    "debut": 27.22,
+    "fin": 42.98
+   },
+   {
+    "phrase": 604,
+    "debut": 43.08,
+    "fin": 53.62
+   },
+   {
+    "phrase": 605,
+    "debut": 53.72,
+    "fin": 63.36
+   },
+   {
+    "phrase": 606,
+    "debut": 63.46,
+    "fin": 79.94
+   }
+  ],
+  "07": [
+   {
+    "phrase": 701,
+    "debut": 0.0,
+    "fin": 15.76
+   },
+   {
+    "phrase": 702,
+    "debut": 15.86,
+    "fin": 31.62
+   },
+   {
+    "phrase": 703,
+    "debut": 31.72,
+    "fin": 45.68
+   },
+   {
+    "phrase": 704,
+    "debut": 45.78,
+    "fin": 57.94
+   }
+  ],
+  "08": [
+   {
+    "phrase": 801,
+    "debut": 0.0,
+    "fin": 5.32
+   },
+   {
+    "phrase": 802,
+    "debut": 5.42,
+    "fin": 22.8
+   },
+   {
+    "phrase": 803,
+    "debut": 22.9,
+    "fin": 36.86
+   },
+   {
+    "phrase": 804,
+    "debut": 36.96,
+    "fin": 51.82
+   },
+   {
+    "phrase": 805,
+    "debut": 51.92,
+    "fin": 65.88
+   },
+   {
+    "phrase": 806,
+    "debut": 65.98,
+    "fin": 73.82
+   }
+  ],
+  "09": [
+   {
+    "phrase": 901,
+    "debut": 0.0,
+    "fin": 7.84
+   },
+   {
+    "phrase": 902,
+    "debut": 7.94,
+    "fin": 21.9
+   },
+   {
+    "phrase": 903,
+    "debut": 22.0,
+    "fin": 34.16
+   },
+   {
+    "phrase": 904,
+    "debut": 34.26,
+    "fin": 45.7
+   },
+   {
+    "phrase": 905,
+    "debut": 45.8,
+    "fin": 57.24
+   },
+   {
+    "phrase": 906,
+    "debut": 57.34,
+    "fin": 72.2
+   }
+  ],
+  "10": [
+   {
+    "phrase": 1001,
+    "debut": 0.0,
+    "fin": 12.16
+   },
+   {
+    "phrase": 1002,
+    "debut": 12.26,
+    "fin": 28.02
+   },
+   {
+    "phrase": 1003,
+    "debut": 28.12,
+    "fin": 35.96
+   },
+   {
+    "phrase": 1004,
+    "debut": 36.06,
+    "fin": 51.82
+   }
+  ],
+  "11": [
+   {
+    "phrase": 1101,
+    "debut": 0.0,
+    "fin": 10.54
+   },
+   {
+    "phrase": 1102,
+    "debut": 10.64,
+    "fin": 21.18
+   },
+   {
+    "phrase": 1103,
+    "debut": 21.28,
+    "fin": 37.04
+   },
+   {
+    "phrase": 1104,
+    "debut": 37.14,
+    "fin": 53.62
+   }
+  ],
+  "12": [
+   {
+    "phrase": 1201,
+    "debut": 0.0,
+    "fin": 12.16
+   },
+   {
+    "phrase": 1202,
+    "debut": 12.26,
+    "fin": 22.8
+   },
+   {
+    "phrase": 1203,
+    "debut": 22.9,
+    "fin": 31.64
+   },
+   {
+    "phrase": 1204,
+    "debut": 31.74,
+    "fin": 48.22
+   },
+   {
+    "phrase": 1205,
+    "debut": 48.32,
+    "fin": 64.08
+   },
+   {
+    "phrase": 1206,
+    "debut": 64.18,
+    "fin": 77.24
+   }
+  ],
+  "13": [
+   {
+    "phrase": 1301,
+    "debut": 0.0,
+    "fin": 18.28
+   },
+   {
+    "phrase": 1302,
+    "debut": 18.38,
+    "fin": 32.34
+   },
+   {
+    "phrase": 1303,
+    "debut": 32.44,
+    "fin": 41.18
+   },
+   {
+    "phrase": 1304,
+    "debut": 41.28,
+    "fin": 50.92
+   }
+  ],
+  "14": [
+   {
+    "phrase": 1401,
+    "debut": 0.0,
+    "fin": 7.84
+   },
+   {
+    "phrase": 1402,
+    "debut": 7.94,
+    "fin": 19.38
+   },
+   {
+    "phrase": 1403,
+    "debut": 19.48,
+    "fin": 32.54
+   },
+   {
+    "phrase": 1404,
+    "debut": 32.64,
+    "fin": 44.8
+   },
+   {
+    "phrase": 1405,
+    "debut": 44.9,
+    "fin": 62.28
+   }
+  ],
+  "15": [
+   {
+    "phrase": 1501,
+    "debut": 0.0,
+    "fin": 9.64
+   },
+   {
+    "phrase": 1502,
+    "debut": 9.74,
+    "fin": 22.8
+   },
+   {
+    "phrase": 1503,
+    "debut": 22.9,
+    "fin": 38.66
+   },
+   {
+    "phrase": 1504,
+    "debut": 38.76,
+    "fin": 59.56
+   }
+  ],
+  "16": [
+   {
+    "phrase": 1601,
+    "debut": 0.0,
+    "fin": 8.74
+   },
+   {
+    "phrase": 1602,
+    "debut": 8.84,
+    "fin": 19.38
+   },
+   {
+    "phrase": 1603,
+    "debut": 19.48,
+    "fin": 30.02
+   },
+   {
+    "phrase": 1604,
+    "debut": 30.12,
+    "fin": 44.98
+   },
+   {
+    "phrase": 1605,
+    "debut": 45.08,
+    "fin": 59.04
+   },
+   {
+    "phrase": 1606,
+    "debut": 59.14,
+    "fin": 68.78
+   }
+  ],
+  "17": [
+   {
+    "phrase": 1701,
+    "debut": 0.0,
+    "fin": 14.86
+   },
+   {
+    "phrase": 1702,
+    "debut": 14.96,
+    "fin": 28.02
+   },
+   {
+    "phrase": 1703,
+    "debut": 28.12,
+    "fin": 47.3
+   },
+   {
+    "phrase": 1704,
+    "debut": 47.4,
+    "fin": 61.36
+   },
+   {
+    "phrase": 1705,
+    "debut": 61.46,
+    "fin": 75.42
+   }
+  ]
+ },
+ "debit": 140,
+ "prises_par": {
+  "1405": 6
+ }
+}

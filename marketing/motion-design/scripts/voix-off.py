@@ -55,7 +55,7 @@ def moteur_qwen(cfg, phrase, dossier: Path):
     ref = cfg["dossier"] / q["reference"]
     cle = hashlib.sha1((phrase["texte"] + q["texte"] + QWEN).encode() + ref.read_bytes()).hexdigest()[:10]
     prises = []
-    for graine in range(1, cfg.get("prises", 4) + 1):
+    for graine in range(1, cfg.get("prises_par", {}).get(str(phrase["n"]), cfg.get("prises", 4)) + 1):
         f = dossier / f"{phrase['n']}-{cle}-{graine}.wav"
         if cfg["refaire"] or not f.exists():
             if _qwen is None:
@@ -105,7 +105,7 @@ def couper(a: np.ndarray) -> np.ndarray:
 
 def finir(a: np.ndarray, vitesse: float, sortie: Path) -> None:
     """Compression douce, niveau commun à toutes les phrases (−19 dBFS sur les passages parlés), limiteur."""
-    filtres = ["acompressor=threshold=-22dB:ratio=2.5:attack=8:release=120"] + ([f"atempo={vitesse:.4f}"] if vitesse > 1.001 else [])
+    filtres = ["acompressor=threshold=-22dB:ratio=2.5:attack=8:release=120"] + ([f"atempo={vitesse:.4f}"] if abs(vitesse - 1) > 0.001 else [])
     r = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", ",".join(filtres), "-f", "f32le", "-"], input=a.astype(np.float32).tobytes(), capture_output=True, check=True)
     b = np.frombuffer(r.stdout, np.float32)
     e = niveaux(b)
@@ -120,6 +120,12 @@ def finir(a: np.ndarray, vitesse: float, sortie: Path) -> None:
 def lettres(s: str) -> str:
     s = "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]", "", s)
+
+
+def chiffres(s: str) -> str:
+    """Petits nombres en chiffres : la transcription écrit « 4 » pour « quatre »."""
+    noms = {"deux": "2", "trois": "3", "quatre": "4", "cinq": "5", "six": "6", "sept": "7", "huit": "8"}
+    return re.sub(r"\b(" + "|".join(noms) + r")\b", lambda m: noms[m[0].lower()], s, flags=re.I)
 
 
 def transcrire(f: Path, memoire: Path) -> list[dict]:
@@ -237,7 +243,7 @@ def main() -> None:
             essai = travail / "essai.wav"
             sf.write(essai, son, SR)
             entendu = "".join(w["mot"] for w in transcrire(essai, memoire)).strip()
-            fidele = difflib.SequenceMatcher(None, lettres(ph["texte"]), lettres(entendu), autojunk=False).ratio()
+            fidele = difflib.SequenceMatcher(None, lettres(chiffres(ph["texte"])), lettres(chiffres(entendu)), autojunk=False).ratio()
             d = len(son) / SR
             vitesse = max(1.0, d / place)
             note = fidele * 10 - abs(d - ph["duree"]) / ph["duree"] - (vitesse - 1) * 5
@@ -249,6 +255,9 @@ def main() -> None:
         if vitesse > ACCELERATION_MAX:
             erreurs.append(f"phrase {n} : {d:.2f} s pour {place:.2f} s de place")
             continue
+        if cfg.get("debit") and vitesse == 1:
+            # Débit maximal en mots par minute (facultatif) : ralentit de 18 % au plus, sans changer la hauteur.
+            vitesse = min(1.0, max(0.82, cfg["debit"] * d / 60 / len(ph["texte"].split())))
         sortie = audio / f"{n}.wav"
         finir(son, vitesse, sortie)
         duree = sf.info(sortie).duration

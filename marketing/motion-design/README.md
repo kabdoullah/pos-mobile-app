@@ -247,3 +247,19 @@ Premier lancement : environ 4,5 Go de modèles à télécharger, puis tout fonct
 | ElevenLabs Starter | À tester (Voice Design) | Oui | 6 $ par mois |
 
 Avec un service en ligne : déposer ses fichiers dans `prises/` et utiliser le moteur `fichiers`, ou ajouter une fonction dans `MOTEURS`, avec la clé dans une variable d'environnement, jamais dans le projet.
+
+## Tutoriel vidéo
+
+Captures réelles de l'app commentées par une voix de synthèse. Textes et scénario : `docs/tutoriel/`.
+
+| Étape | Commande |
+| --- | --- |
+| Copies de montage des captures | `scripts/tutoriel-ecrans.sh` |
+| Voix (`HF_HOME` et `UV_CACHE_DIR` dans `out/modeles`) | `uv run scripts/voix-off.py tutoriel` |
+| Montage calé sur la voix | `python3 scripts/tutoriel-montage.py` |
+| Une image par phrase, pour contrôle | `node scripts/tutoriel-controle.mjs <dossier>` |
+| Toutes les vidéos, sous-titres et textes | `caffeinate -is scripts/tutoriel-livrables.sh` |
+
+- Les captures brutes (`out/tutoriel/captures-brutes`) et les vidéos ne sont pas dans git : les sauvegarder à part. Celles du chapitre 2 montrent une adresse e-mail.
+- Après une nouvelle voix, refaire les fichiers `voix/tutoriel/flac` à partir de `public/audio/tutoriel/voix`.
+- Modifier `docs/tutoriel/NARRATION.md` pour changer une phrase, `scripts/tutoriel-montage.py` pour changer une image.
