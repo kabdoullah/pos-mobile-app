@@ -121,3 +121,57 @@ final class SavedPrinterRepositoryProvider
 
 String _$savedPrinterRepositoryHash() =>
     r'08c1bdda2a17051fbc2c6312fed9fd6a36f68361';
+
+/// Fournit la mémoire du dernier refus de l'autorisation Bluetooth.
+
+@ProviderFor(bluetoothRefusalRepository)
+final bluetoothRefusalRepositoryProvider =
+    BluetoothRefusalRepositoryProvider._();
+
+/// Fournit la mémoire du dernier refus de l'autorisation Bluetooth.
+
+final class BluetoothRefusalRepositoryProvider
+    extends
+        $FunctionalProvider<
+          BluetoothRefusalRepository,
+          BluetoothRefusalRepository,
+          BluetoothRefusalRepository
+        >
+    with $Provider<BluetoothRefusalRepository> {
+  /// Fournit la mémoire du dernier refus de l'autorisation Bluetooth.
+  BluetoothRefusalRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bluetoothRefusalRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bluetoothRefusalRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<BluetoothRefusalRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BluetoothRefusalRepository create(Ref ref) {
+    return bluetoothRefusalRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BluetoothRefusalRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BluetoothRefusalRepository>(value),
+    );
+  }
+}
+
+String _$bluetoothRefusalRepositoryHash() =>
+    r'0c04ba978a9ee27d498f6681159f278474dd3c80';
