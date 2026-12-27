@@ -110,7 +110,7 @@ flutter build ipa --release -t lib/main_prod.dart
 ```
 
 - Pas de flavor sur iOS : un seul schéma `Runner`, bundle `ci.pos.macaisse`. `make run` (`--flavor dev`) ne fonctionne donc que sur Android.
-- iOS 15.0 minimum, iPhone uniquement. Dépendances iOS via Swift Package Manager (`Package.resolved` versionné, pas de Podfile).
+- iOS 15.0 minimum, iPhone et iPad (`TARGETED_DEVICE_FAMILY = "1,2"`). Dépendances iOS via Swift Package Manager (`Package.resolved` versionné, pas de Podfile).
 - `Info.plist` déclare la caméra, la photothèque et le Bluetooth (`NSBluetoothAlwaysUsageDescription`), et `ITSAppUsesNonExemptEncryption = false` (HTTPS standard uniquement).
 - **Impression** : sur iOS, `print_bluetooth_thermal` ne parle qu'en Bluetooth basse consommation (BLE). Une imprimante en Bluetooth classique uniquement n'apparaîtra pas : tester l'imprimante réelle sur iPhone.
 - **Examen Apple** : fournir un compte de démo (téléphone, mot de passe, PIN) avant l'examen.

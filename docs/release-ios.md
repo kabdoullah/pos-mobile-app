@@ -41,6 +41,14 @@ Première soumission : version 1.7.0 (build 14), le 15 novembre 2026.
 
 Flutter réécrit parfois `ios/Runner.xcodeproj/project.pbxproj` (`objectVersion`) et supprime les `Package.resolved` du projet iOS pendant un build : restaurer ces derniers avec `git checkout --` avant de commiter.
 
+## iPad
+
+L'app est déclarée pour iPhone et iPad (`TARGETED_DEVICE_FAMILY = "1,2"`).
+
+- **Sans retour** : une fois une version iPad publiée, l'app ne peut plus redevenir « iPhone uniquement ».
+- Apple teste aussi l'app sur iPad, et demande des captures iPad 13".
+- **Clients ayant déjà l'ancienne version** : iPadOS garde leur fenêtre étroite après la mise à jour. Un double appui sur le bandeau du haut la met en plein écran, et l'iPad le retient. À écrire dans « What's New ».
+
 ## Chiffrement (export compliance)
 
 `Info.plist` déclare `ITSAppUsesNonExemptEncryption = false` (HTTPS uniquement) : App Store Connect ne pose pas la question à chaque build.
@@ -53,6 +61,7 @@ Dans `store-assets/screenshots/ios/` :
 |---|---|---|
 | `0*.png`, `appstore-*.png` | 1320 × 2868 | iPhone grand écran (6,9") |
 | `6.3/*.png` | 1206 × 2622 | iPhone with Dynamic Island (medium display) |
+| iPad : à créer avant la première version iPad | 2064 × 2752 | iPad 13" (obligatoire) |
 | `appstore-icone-1024.png` | 1024 × 1024 | Icône |
 
 Un fichier déposé dans le mauvais emplacement donne « File dimensions are invalid ». Les captures de l'app se prennent sur le simulateur iPhone Pro Max (`xcrun simctl io <id> screenshot`), et se redimensionnent en 6,3" avec `sips -z 2622 1206`.
