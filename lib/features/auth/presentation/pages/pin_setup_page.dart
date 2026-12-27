@@ -8,7 +8,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/widgets/index.dart';
-import '../../../devices/presentation/providers/devices_providers.dart';
 import '../../../devices/presentation/widgets/step_up_sheet.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/usecases/pin_policy.dart';
@@ -24,7 +23,7 @@ import '../widgets/registration_stepper.dart';
 /// Étape 0 : l'utilisateur saisit un nouveau PIN (les PIN prévisibles sont
 /// refusés avant l'envoi, mêmes règles que le serveur). Étape 1 : il le
 /// confirme ; s'ils correspondent, [Auth.setupPin] l'enregistre sur le
-/// serveur (mot de passe redemandé si le step-up a expiré) et le routeur
+/// serveur (mot de passe redemandé si rien ne l'autorise plus) et le routeur
 /// ouvre l'accueil.
 ///
 /// Trois cas : inscription (indicateur d'étapes, retour vers la boutique),
@@ -122,13 +121,11 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
     }
   }
 
-  /// [Auth.setupPin] avec le step-up en mémoire ; s'il manque ou a expiré,
-  /// le mot de passe est demandé, puis l'enregistrement repris une fois.
+  /// [Auth.setupPin] ; si rien ne l'autorise plus (24 h après la connexion,
+  /// PIN à remplacer), le mot de passe est demandé, puis l'enregistrement
+  /// repris une fois.
   Future<void> _save(String pin) async {
     final auth = ref.read(authProvider.notifier);
-    if (ref.read(stepUpSessionProvider.notifier).validToken == null) {
-      await _askPassword();
-    }
     try {
       await auth.setupPin(pin);
     } on StepUpRequiredException {

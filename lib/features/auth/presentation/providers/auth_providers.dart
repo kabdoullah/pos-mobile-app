@@ -481,11 +481,13 @@ class Auth extends _$Auth {
     }
   }
 
-  /// Le mot de passe qui vient d'être tapé donne le step-up qui autorisera
-  /// le premier PIN (5 minutes). Sans réponse, la feuille de mot de passe le
-  /// redemandera.
-  Future<void> _prepareStepUp(String password) async {
+  /// Le premier PIN est autorisé par la connexion elle-même. Avec un serveur
+  /// qui ne donne pas encore cette autorisation, le mot de passe qui vient
+  /// d'être tapé donne un step-up (5 minutes) ; sans réponse, la feuille de
+  /// mot de passe le redemandera.
+  Future<void> _prepareFirstPin(String password) async {
     try {
+      if (await ref.read(authRepositoryProvider).canCreateFirstPin()) return;
       await ref.read(stepUpSessionProvider.notifier).confirm(password);
     } catch (e) {
       _logger.w('[Auth] Step-up postponed: ${e.runtimeType}');
@@ -525,7 +527,7 @@ class Auth extends _$Auth {
           repo,
           member: await _freshMember(repo),
         );
-        if (status is AuthPinSetupRequired) await _prepareStepUp(password);
+        if (status is AuthPinSetupRequired) await _prepareFirstPin(password);
         _logger.i('[Auth.login] Transitioning to $status');
         return status;
       } on StoreSuspendedException catch (e) {
@@ -570,7 +572,7 @@ class Auth extends _$Auth {
         );
         _logger.i('[Auth.register] Backend registration succeeded');
         await _resetStoreCache();
-        await _prepareStepUp(password);
+        await _prepareFirstPin(password);
         return const AuthStoreSetupRequired();
       } catch (e) {
         final msg = errorToFrench(e);
@@ -821,23 +823,20 @@ class Auth extends _$Auth {
 
   /// Choisit le PIN à 6 chiffres du propriétaire : premier PIN (connexion,
   /// inscription, migration de l'ancien PIN) ou remplacement après « Code
-  /// PIN oublié ». Autorisé par le step-up en mémoire ([StepUpSession]).
+  /// PIN oublié ». Autorisé par la connexion (premier PIN) ou par le step-up
+  /// en mémoire ([StepUpSession]).
   ///
   /// L'état ne passe ni par le chargement ni par l'erreur (l'écran gère les
   /// siens) : succès → `Authenticated`. PIN déjà choisi ailleurs → saisie de
-  /// ce PIN. Lève [StepUpRequiredException] sans step-up valable (l'écran
+  /// ce PIN. Lève [StepUpRequiredException] sans preuve valable (l'écran
   /// redemande le mot de passe), [PinTooWeak], ou le message d'une autre
   /// erreur (réseau…).
   Future<void> setupPin(String pin) async {
     final stepUp = ref.read(stepUpSessionProvider.notifier);
-    final token = stepUp.validToken;
-    if (token == null) {
-      throw StepUpRequiredException(detail: 'Step-up authentication required.');
-    }
     final repo = ref.read(authRepositoryProvider);
     final Member member;
     try {
-      member = await repo.setNewPin(pin, stepUpToken: token);
+      member = await repo.setNewPin(pin, stepUpToken: stepUp.validToken);
     } on StepUpRequiredException {
       stepUp.forget();
       rethrow;

@@ -332,12 +332,17 @@ class _AuthRemoteDataSource implements AuthRemoteDataSource {
 
   @override
   Future<OperatorTokenDto> initializePin(
-    PinInitializeRequestDto request,
-    String stepUpToken,
-  ) async {
+    PinInitializeRequestDto request, {
+    String? firstPinToken,
+    String? stepUpToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{r'X-Step-Up-Token': stepUpToken};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{
+      r'X-First-Pin-Token': firstPinToken,
+      r'X-Step-Up-Token': stepUpToken,
+    };
     _headers.removeWhere((k, v) => v == null);
     final _data = <String, dynamic>{};
     _data.addAll(request.toJson());

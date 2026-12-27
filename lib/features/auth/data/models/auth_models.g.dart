@@ -59,6 +59,7 @@ _TokenResponseDto _$TokenResponseDtoFromJson(Map<String, dynamic> json) =>
       refreshToken: json['refresh_token'] as String?,
       deviceId: json['device_id'] as String?,
       deviceRefresh: json['device_refresh'] as String?,
+      firstPinToken: json['first_pin_token'] as String?,
     );
 
 Map<String, dynamic> _$TokenResponseDtoToJson(_TokenResponseDto instance) =>
@@ -69,6 +70,7 @@ Map<String, dynamic> _$TokenResponseDtoToJson(_TokenResponseDto instance) =>
       'refresh_token': instance.refreshToken,
       'device_id': instance.deviceId,
       'device_refresh': instance.deviceRefresh,
+      'first_pin_token': instance.firstPinToken,
     };
 
 _MemberDto _$MemberDtoFromJson(Map<String, dynamic> json) => _MemberDto(

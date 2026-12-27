@@ -65,6 +65,7 @@ class _FakeDevices extends Fake implements DeviceRepository {
 
   @override
   Future<StepUpToken> stepUp(String password) async {
+    _device.passwordChecks++;
     if (_device.offline) throw ConnectionException();
     if (password != 'secret123') {
       throw ApiException(
@@ -111,13 +112,17 @@ String _jwt(String userId, {String? storeId = 'store-1'}) {
   return 'header.$payload.signature';
 }
 
-TokenResponseDto _tokens(String userId, {String? storeId = 'store-1'}) =>
-    TokenResponseDto(
-      accessToken: _jwt(userId, storeId: storeId),
-      refreshToken: 'refresh-$userId',
-      tokenType: 'bearer',
-      expiresIn: 900,
-    );
+TokenResponseDto _tokens(
+  String userId, {
+  String? storeId = 'store-1',
+  String? firstPinToken,
+}) => TokenResponseDto(
+  accessToken: _jwt(userId, storeId: storeId),
+  refreshToken: 'refresh-$userId',
+  tokenType: 'bearer',
+  expiresIn: 900,
+  firstPinToken: firstPinToken,
+);
 
 /// Un « appareil » : le secure storage survit aux redémarrages de l'app,
 /// chaque [launch] recrée un conteneur Riverpod (= relance de l'app).
@@ -135,7 +140,10 @@ class _Device {
           ),
         );
       }
-      return _tokens(_userIds[dto.phoneNumber]!);
+      return _tokens(
+        _userIds[dto.phoneNumber]!,
+        firstPinToken: memberPinSet ? null : firstPinToken,
+      );
     });
     when(() => remote.register(any())).thenAnswer((inv) async {
       final dto = inv.positionalArguments.first as RegisterRequestDto;
@@ -175,9 +183,17 @@ class _Device {
       pinFailures = 0;
       return operatorToken;
     });
-    when(() => remote.initializePin(any(), any())).thenAnswer((inv) async {
+    when(
+      () => remote.initializePin(
+        any(),
+        firstPinToken: any(named: 'firstPinToken'),
+        stepUpToken: any(named: 'stepUpToken'),
+      ),
+    ).thenAnswer((inv) async {
       _requireNetwork();
-      if (inv.positionalArguments[1] != 'step-up') {
+      final firstPin = inv.namedArguments[#firstPinToken];
+      if (inv.namedArguments[#stepUpToken] != 'step-up' &&
+          (firstPin == null || firstPin != acceptedFirstPinToken)) {
         throw _apiError(403, 'STEP_UP_REQUIRED');
       }
       if (memberPinSet) throw _apiError(409, 'PIN_ALREADY_SET');
@@ -200,6 +216,16 @@ class _Device {
 
   /// Réseau coupé : toute requête échoue sans réponse.
   bool offline = false;
+
+  /// Autorisation du premier PIN donnée à la connexion ; null = serveur
+  /// d'avant l'ADR-0022.
+  String? firstPinToken;
+
+  /// Autorisation encore acceptée par le serveur (null : expirée, refusée).
+  String? acceptedFirstPinToken;
+
+  /// Mots de passe revérifiés par le serveur (step-up).
+  int passwordChecks = 0;
 
   /// Autres membres (employés) : leur PIN et la réponse du serveur.
   final otherMembers = <String, (String, OperatorTokenDto)>{};
@@ -449,6 +475,149 @@ void main() {
     expect((status! as AuthPinSetupRequired).canReturnToStoreSetup, isFalse);
     // L'inscription n'est pas finie : Retour demande confirmation (UX-03).
     expect((status as AuthPinSetupRequired).isFirstPin, isTrue);
+  });
+
+  group('premier PIN sans retaper le mot de passe (UX-01)', () {
+    /// Serveur qui donne l'autorisation à la connexion (ADR-0022).
+    _Device newDevice() => _Device()
+      ..firstPinToken = 'premier-pin'
+      ..acceptedFirstPinToken = 'premier-pin';
+
+    Future<String?> stored(_Device device) =>
+        device.storage.read(key: 'first_pin_token');
+
+    test('inscription interrompue deux fois : le mot de passe n’est jamais '
+        'redemandé', () async {
+      final device = newDevice();
+      final first = await device.launch();
+      await first
+          .read(authProvider.notifier)
+          .register(phone, 'secret123', email: 'awa@example.com');
+      first.dispose();
+
+      final second = await device.launch();
+      await second.read(authProvider.notifier).proceedToPinSetup();
+      second.dispose();
+
+      final third = await device.launch();
+      expect(_status(third), isA<AuthPinSetupRequired>());
+      await third.read(authProvider.notifier).setupPin('482915');
+
+      expect(_status(third), isA<AuthAuthenticated>());
+      expect(device.passwordChecks, 0);
+      expect(await stored(device), isNull, reason: 'effacée une fois servie');
+    });
+
+    test(
+      'autorisation expirée : effacée, puis le mot de passe suffit',
+      () async {
+        final device = newDevice();
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+        device.acceptedFirstPinToken = null;
+
+        await expectLater(
+          auth.setupPin('482915'),
+          throwsA(isA<StepUpRequiredException>()),
+        );
+        expect(await stored(device), isNull);
+        expect(_status(app), isA<AuthPinSetupRequired>());
+
+        await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+        await auth.setupPin('482915');
+        expect(_status(app), isA<AuthAuthenticated>());
+      },
+    );
+
+    test(
+      'panne de réseau : autorisation gardée pour le nouvel essai',
+      () async {
+        final device = newDevice();
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+
+        device.offline = true;
+        await expectLater(auth.setupPin('482915'), throwsA(isA<String>()));
+        expect(await stored(device), 'premier-pin');
+
+        device.offline = false;
+        await auth.setupPin('482915');
+        expect(_status(app), isA<AuthAuthenticated>());
+        expect(device.passwordChecks, 0);
+      },
+    );
+
+    test('PIN choisi entre-temps sur un autre appareil : saisie de ce PIN, '
+        'autorisation effacée', () async {
+      final device = newDevice();
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      device
+        ..memberPinSet = true
+        ..serverPin = '731604';
+
+      await auth.setupPin('482915');
+
+      expect(_status(app), isA<AuthPinRequired>());
+      expect(await stored(device), isNull);
+    });
+
+    test('effacée à la déconnexion et au retrait de l’appareil', () async {
+      final device = newDevice();
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      expect(await stored(device), 'premier-pin');
+      await auth.logout();
+      expect(await stored(device), isNull);
+
+      await auth.login(phone, 'secret123');
+      app
+          .read(authExpiredControllerProvider)
+          .add(SessionEndReason.deviceRevoked);
+      await pumpEventQueue();
+      expect(await stored(device), isNull);
+    });
+
+    test(
+      'nouvelle connexion sans autorisation : l’ancienne est oubliée',
+      () async {
+        final device = newDevice();
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+
+        device.firstPinToken = null;
+        await auth.login('+2250700000002', 'secret123');
+        expect(await stored(device), isNull);
+      },
+    );
+
+    test(
+      'remplacer un PIN existant demande toujours le mot de passe',
+      () async {
+        final device = newDevice();
+        final app = await device.launch();
+        final auth = app.read(authProvider.notifier);
+        await auth.login(phone, 'secret123');
+        await auth.setupPin('482915');
+        auth.lock();
+
+        await expectLater(
+          auth.setupPin('731604'),
+          throwsA(isA<StepUpRequiredException>()),
+        );
+        expect(device.serverPin, '482915');
+
+        await auth.recoverPin('secret123');
+        expect(device.passwordChecks, 1);
+        await auth.setupPin('731604');
+        expect(device.serverPin, '731604');
+      },
+    );
   });
 
   test('email déjà utilisé : erreur rattachée au champ email', () async {
@@ -1151,7 +1320,13 @@ void main() {
       'PIN trop simple refusé par le serveur → PinTooWeak avec le motif',
       () async {
         final device = _Device();
-        when(() => device.remote.initializePin(any(), any())).thenThrow(
+        when(
+          () => device.remote.initializePin(
+            any(),
+            firstPinToken: any(named: 'firstPinToken'),
+            stepUpToken: any(named: 'stepUpToken'),
+          ),
+        ).thenThrow(
           _apiError(422, 'PIN_TOO_WEAK', details: {'reason': 'common'}),
         );
         final app = await device.launch();

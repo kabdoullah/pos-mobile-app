@@ -24,6 +24,9 @@ abstract class _TokenStorageKeys {
   /// Jeton de la session d'opérateur (ADR-0020 du backend).
   static const String operatorToken = 'operator_token';
 
+  /// Autorisation de créer le premier PIN (ADR-0022 du backend).
+  static const String firstPinToken = 'first_pin_token';
+
   /// ID utilisateur extrait du payload JWT.
   static const String userId = 'user_id';
 
@@ -177,6 +180,7 @@ class SecureTokenStorage implements TokenStorage {
     _storage.delete(key: _TokenStorageKeys.deviceRefresh),
     _storage.delete(key: _TokenStorageKeys.deviceId),
     _storage.delete(key: _TokenStorageKeys.operatorToken),
+    _storage.delete(key: _TokenStorageKeys.firstPinToken),
     _storage.delete(key: _TokenStorageKeys.userId),
     _storage.delete(key: _TokenStorageKeys.storeId),
     _storage.delete(key: _TokenStorageKeys.phoneNumber),
@@ -191,6 +195,19 @@ class SecureTokenStorage implements TokenStorage {
   /// Récupère l'ID de boutique enregistré.
   @override
   Future<String?> getStoreId() => _storage.read(key: _TokenStorageKeys.storeId);
+
+  /// Autorisation de créer le premier PIN sans retaper le mot de passe,
+  /// donnée à la connexion (24 h, vérifiées par le serveur), ou null.
+  Future<String?> getFirstPinToken() =>
+      _storage.read(key: _TokenStorageKeys.firstPinToken);
+
+  /// Enregistre l'autorisation de créer le premier PIN.
+  Future<void> saveFirstPinToken(String token) =>
+      _storage.write(key: _TokenStorageKeys.firstPinToken, value: token);
+
+  /// Efface l'autorisation (PIN créé, ou refusée par le serveur).
+  Future<void> clearFirstPinToken() =>
+      _storage.delete(key: _TokenStorageKeys.firstPinToken);
 
   /// Enregistre le numéro de téléphone de l'utilisateur (appelé après une
   /// connexion/inscription réussie).

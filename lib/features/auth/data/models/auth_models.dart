@@ -62,6 +62,8 @@ sealed class TokenResponseDto with _$TokenResponseDto {
     @JsonKey(name: 'refresh_token') String? refreshToken,
     @JsonKey(name: 'device_id') String? deviceId,
     @JsonKey(name: 'device_refresh') String? deviceRefresh,
+    // Connexion d'un propriétaire sans PIN : autorise le premier PIN (24 h).
+    @JsonKey(name: 'first_pin_token') String? firstPinToken,
   }) = _TokenResponseDto;
 
   factory TokenResponseDto.fromJson(Map<String, dynamic> json) =>
