@@ -160,6 +160,12 @@ class AuthRepositoryImpl implements AuthRepository {
         detail: 'Réponse serveur invalide.',
       );
     }
+    // Absente avec un ancien serveur, ou si le propriétaire a déjà un PIN :
+    // celle d'une connexion précédente ne vaut plus.
+    final firstPinToken = tokenRes.firstPinToken;
+    await (firstPinToken == null
+        ? tokenStorage.clearFirstPinToken()
+        : tokenStorage.saveFirstPinToken(firstPinToken));
     await tokenStorage.savePhone(phoneNumber);
   }
 
@@ -288,22 +294,39 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Member> setNewPin(String pin, {required String stepUpToken}) async {
+  Future<bool> canCreateFirstPin() async =>
+      await tokenStorage.getFirstPinToken() != null;
+
+  @override
+  Future<Member> setNewPin(String pin, {String? stepUpToken}) async {
+    final firstPinToken = await tokenStorage.getFirstPinToken();
+    if (stepUpToken == null && firstPinToken == null) {
+      throw StepUpRequiredException(detail: 'Step-up authentication required.');
+    }
     await tokenStorage.clearOperatorToken();
-    final pinSet = (await cachedMember())?.pinSet ?? false;
+    // L'autorisation n'est donnée qu'à un propriétaire sans PIN, et effacée
+    // dès qu'un PIN est connu ([_remember]).
+    final replaces =
+        firstPinToken == null && ((await cachedMember())?.pinSet ?? false);
     final OperatorTokenDto response;
     try {
-      response = pinSet
+      response = replaces
           ? await dataSource.changePin(
               PinChangeRequestDto(newPin: pin),
-              stepUpToken,
+              stepUpToken!,
             )
           : await dataSource.initializePin(
               PinInitializeRequestDto(pin: pin),
-              stepUpToken,
+              firstPinToken: firstPinToken,
+              stepUpToken: stepUpToken,
             );
     } on DioException catch (e) {
-      throw switch (_networkError(e)) {
+      final error = _networkError(e);
+      // Expirée, refusée, ou PIN déjà choisi ailleurs : plus d'usage.
+      if (error is StepUpRequiredException || error is ConflictException) {
+        await tokenStorage.clearFirstPinToken();
+      }
+      throw switch (error) {
         PinTooWeakException(:final reason) => PinTooWeak(
           PinWeakness.fromReason(reason),
         ),
@@ -376,7 +399,10 @@ class AuthRepositoryImpl implements AuthRepository {
     final json = jsonEncode(dto.toJson());
     await verifiers.writeDeviceMember(json);
     await verifiers.writeProfile(dto.id, json);
-    if (dto.pinSet) await pinStorage.clearPin();
+    if (dto.pinSet) {
+      await pinStorage.clearPin();
+      await tokenStorage.clearFirstPinToken();
+    }
     return _toMember(dto);
   }
 

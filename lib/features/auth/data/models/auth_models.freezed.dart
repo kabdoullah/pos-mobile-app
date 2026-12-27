@@ -822,7 +822,7 @@ as Map<String, Object>?,
 /// @nodoc
 mixin _$TokenResponseDto {
 
-@JsonKey(name: 'access_token') String get accessToken;@JsonKey(name: 'token_type') String get tokenType;@JsonKey(name: 'expires_in') int get expiresIn;@JsonKey(name: 'refresh_token') String? get refreshToken;@JsonKey(name: 'device_id') String? get deviceId;@JsonKey(name: 'device_refresh') String? get deviceRefresh;
+@JsonKey(name: 'access_token') String get accessToken;@JsonKey(name: 'token_type') String get tokenType;@JsonKey(name: 'expires_in') int get expiresIn;@JsonKey(name: 'refresh_token') String? get refreshToken;@JsonKey(name: 'device_id') String? get deviceId;@JsonKey(name: 'device_refresh') String? get deviceRefresh;@JsonKey(name: 'first_pin_token') String? get firstPinToken;
 /// Create a copy of TokenResponseDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -835,16 +835,16 @@ $TokenResponseDtoCopyWith<TokenResponseDto> get copyWith => _$TokenResponseDtoCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TokenResponseDto&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.tokenType, tokenType) || other.tokenType == tokenType)&&(identical(other.expiresIn, expiresIn) || other.expiresIn == expiresIn)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceRefresh, deviceRefresh) || other.deviceRefresh == deviceRefresh));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TokenResponseDto&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.tokenType, tokenType) || other.tokenType == tokenType)&&(identical(other.expiresIn, expiresIn) || other.expiresIn == expiresIn)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceRefresh, deviceRefresh) || other.deviceRefresh == deviceRefresh)&&(identical(other.firstPinToken, firstPinToken) || other.firstPinToken == firstPinToken));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,accessToken,tokenType,expiresIn,refreshToken,deviceId,deviceRefresh);
+int get hashCode => Object.hash(runtimeType,accessToken,tokenType,expiresIn,refreshToken,deviceId,deviceRefresh,firstPinToken);
 
 @override
 String toString() {
-  return 'TokenResponseDto(accessToken: $accessToken, tokenType: $tokenType, expiresIn: $expiresIn, refreshToken: $refreshToken, deviceId: $deviceId, deviceRefresh: $deviceRefresh)';
+  return 'TokenResponseDto(accessToken: $accessToken, tokenType: $tokenType, expiresIn: $expiresIn, refreshToken: $refreshToken, deviceId: $deviceId, deviceRefresh: $deviceRefresh, firstPinToken: $firstPinToken)';
 }
 
 
@@ -855,7 +855,7 @@ abstract mixin class $TokenResponseDtoCopyWith<$Res>  {
   factory $TokenResponseDtoCopyWith(TokenResponseDto value, $Res Function(TokenResponseDto) _then) = _$TokenResponseDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'access_token') String accessToken,@JsonKey(name: 'token_type') String tokenType,@JsonKey(name: 'expires_in') int expiresIn,@JsonKey(name: 'refresh_token') String? refreshToken,@JsonKey(name: 'device_id') String? deviceId,@JsonKey(name: 'device_refresh') String? deviceRefresh
+@JsonKey(name: 'access_token') String accessToken,@JsonKey(name: 'token_type') String tokenType,@JsonKey(name: 'expires_in') int expiresIn,@JsonKey(name: 'refresh_token') String? refreshToken,@JsonKey(name: 'device_id') String? deviceId,@JsonKey(name: 'device_refresh') String? deviceRefresh,@JsonKey(name: 'first_pin_token') String? firstPinToken
 });
 
 
@@ -872,7 +872,7 @@ class _$TokenResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of TokenResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? tokenType = null,Object? expiresIn = null,Object? refreshToken = freezed,Object? deviceId = freezed,Object? deviceRefresh = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? tokenType = null,Object? expiresIn = null,Object? refreshToken = freezed,Object? deviceId = freezed,Object? deviceRefresh = freezed,Object? firstPinToken = freezed,}) {
   return _then(TokenResponseDto(
 accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as String,tokenType: null == tokenType ? _self.tokenType : tokenType // ignore: cast_nullable_to_non_nullable
@@ -880,6 +880,7 @@ as String,expiresIn: null == expiresIn ? _self.expiresIn : expiresIn // ignore: 
 as int,refreshToken: freezed == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String?,deviceId: freezed == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String?,deviceRefresh: freezed == deviceRefresh ? _self.deviceRefresh : deviceRefresh // ignore: cast_nullable_to_non_nullable
+as String?,firstPinToken: freezed == firstPinToken ? _self.firstPinToken : firstPinToken // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -962,10 +963,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'access_token')  String accessToken, @JsonKey(name: 'token_type')  String tokenType, @JsonKey(name: 'expires_in')  int expiresIn, @JsonKey(name: 'refresh_token')  String? refreshToken, @JsonKey(name: 'device_id')  String? deviceId, @JsonKey(name: 'device_refresh')  String? deviceRefresh)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'access_token')  String accessToken, @JsonKey(name: 'token_type')  String tokenType, @JsonKey(name: 'expires_in')  int expiresIn, @JsonKey(name: 'refresh_token')  String? refreshToken, @JsonKey(name: 'device_id')  String? deviceId, @JsonKey(name: 'device_refresh')  String? deviceRefresh, @JsonKey(name: 'first_pin_token')  String? firstPinToken)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TokenResponseDto() when $default != null:
-return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshToken,_that.deviceId,_that.deviceRefresh);case _:
+return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshToken,_that.deviceId,_that.deviceRefresh,_that.firstPinToken);case _:
   return orElse();
 
 }
@@ -983,10 +984,10 @@ return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshT
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'access_token')  String accessToken, @JsonKey(name: 'token_type')  String tokenType, @JsonKey(name: 'expires_in')  int expiresIn, @JsonKey(name: 'refresh_token')  String? refreshToken, @JsonKey(name: 'device_id')  String? deviceId, @JsonKey(name: 'device_refresh')  String? deviceRefresh)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'access_token')  String accessToken, @JsonKey(name: 'token_type')  String tokenType, @JsonKey(name: 'expires_in')  int expiresIn, @JsonKey(name: 'refresh_token')  String? refreshToken, @JsonKey(name: 'device_id')  String? deviceId, @JsonKey(name: 'device_refresh')  String? deviceRefresh, @JsonKey(name: 'first_pin_token')  String? firstPinToken)  $default,) {final _that = this;
 switch (_that) {
 case _TokenResponseDto():
-return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshToken,_that.deviceId,_that.deviceRefresh);}
+return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshToken,_that.deviceId,_that.deviceRefresh,_that.firstPinToken);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -1000,10 +1001,10 @@ return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshT
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'access_token')  String accessToken, @JsonKey(name: 'token_type')  String tokenType, @JsonKey(name: 'expires_in')  int expiresIn, @JsonKey(name: 'refresh_token')  String? refreshToken, @JsonKey(name: 'device_id')  String? deviceId, @JsonKey(name: 'device_refresh')  String? deviceRefresh)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'access_token')  String accessToken, @JsonKey(name: 'token_type')  String tokenType, @JsonKey(name: 'expires_in')  int expiresIn, @JsonKey(name: 'refresh_token')  String? refreshToken, @JsonKey(name: 'device_id')  String? deviceId, @JsonKey(name: 'device_refresh')  String? deviceRefresh, @JsonKey(name: 'first_pin_token')  String? firstPinToken)?  $default,) {final _that = this;
 switch (_that) {
 case _TokenResponseDto() when $default != null:
-return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshToken,_that.deviceId,_that.deviceRefresh);case _:
+return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshToken,_that.deviceId,_that.deviceRefresh,_that.firstPinToken);case _:
   return null;
 
 }
@@ -1015,7 +1016,7 @@ return $default(_that.accessToken,_that.tokenType,_that.expiresIn,_that.refreshT
 @JsonSerializable()
 
 class _TokenResponseDto implements TokenResponseDto {
-  const _TokenResponseDto({@JsonKey(name: 'access_token') required this.accessToken, @JsonKey(name: 'token_type') required this.tokenType, @JsonKey(name: 'expires_in') required this.expiresIn, @JsonKey(name: 'refresh_token') this.refreshToken, @JsonKey(name: 'device_id') this.deviceId, @JsonKey(name: 'device_refresh') this.deviceRefresh});
+  const _TokenResponseDto({@JsonKey(name: 'access_token') required this.accessToken, @JsonKey(name: 'token_type') required this.tokenType, @JsonKey(name: 'expires_in') required this.expiresIn, @JsonKey(name: 'refresh_token') this.refreshToken, @JsonKey(name: 'device_id') this.deviceId, @JsonKey(name: 'device_refresh') this.deviceRefresh, @JsonKey(name: 'first_pin_token') this.firstPinToken});
   factory _TokenResponseDto.fromJson(Map<String, dynamic> json) => _$TokenResponseDtoFromJson(json);
 
 @override@JsonKey(name: 'access_token') final  String accessToken;
@@ -1024,6 +1025,7 @@ class _TokenResponseDto implements TokenResponseDto {
 @override@JsonKey(name: 'refresh_token') final  String? refreshToken;
 @override@JsonKey(name: 'device_id') final  String? deviceId;
 @override@JsonKey(name: 'device_refresh') final  String? deviceRefresh;
+@override@JsonKey(name: 'first_pin_token') final  String? firstPinToken;
 
 /// Create a copy of TokenResponseDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1038,16 +1040,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TokenResponseDto&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.tokenType, tokenType) || other.tokenType == tokenType)&&(identical(other.expiresIn, expiresIn) || other.expiresIn == expiresIn)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceRefresh, deviceRefresh) || other.deviceRefresh == deviceRefresh));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TokenResponseDto&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.tokenType, tokenType) || other.tokenType == tokenType)&&(identical(other.expiresIn, expiresIn) || other.expiresIn == expiresIn)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceRefresh, deviceRefresh) || other.deviceRefresh == deviceRefresh)&&(identical(other.firstPinToken, firstPinToken) || other.firstPinToken == firstPinToken));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,accessToken,tokenType,expiresIn,refreshToken,deviceId,deviceRefresh);
+int get hashCode => Object.hash(runtimeType,accessToken,tokenType,expiresIn,refreshToken,deviceId,deviceRefresh,firstPinToken);
 
 @override
 String toString() {
-  return 'TokenResponseDto(accessToken: $accessToken, tokenType: $tokenType, expiresIn: $expiresIn, refreshToken: $refreshToken, deviceId: $deviceId, deviceRefresh: $deviceRefresh)';
+  return 'TokenResponseDto(accessToken: $accessToken, tokenType: $tokenType, expiresIn: $expiresIn, refreshToken: $refreshToken, deviceId: $deviceId, deviceRefresh: $deviceRefresh, firstPinToken: $firstPinToken)';
 }
 
 
@@ -1058,7 +1060,7 @@ abstract mixin class _$TokenResponseDtoCopyWith<$Res> implements $TokenResponseD
   factory _$TokenResponseDtoCopyWith(_TokenResponseDto value, $Res Function(_TokenResponseDto) _then) = __$TokenResponseDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'access_token') String accessToken,@JsonKey(name: 'token_type') String tokenType,@JsonKey(name: 'expires_in') int expiresIn,@JsonKey(name: 'refresh_token') String? refreshToken,@JsonKey(name: 'device_id') String? deviceId,@JsonKey(name: 'device_refresh') String? deviceRefresh
+@JsonKey(name: 'access_token') String accessToken,@JsonKey(name: 'token_type') String tokenType,@JsonKey(name: 'expires_in') int expiresIn,@JsonKey(name: 'refresh_token') String? refreshToken,@JsonKey(name: 'device_id') String? deviceId,@JsonKey(name: 'device_refresh') String? deviceRefresh,@JsonKey(name: 'first_pin_token') String? firstPinToken
 });
 
 
@@ -1075,7 +1077,7 @@ class __$TokenResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of TokenResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = null,Object? tokenType = null,Object? expiresIn = null,Object? refreshToken = freezed,Object? deviceId = freezed,Object? deviceRefresh = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = null,Object? tokenType = null,Object? expiresIn = null,Object? refreshToken = freezed,Object? deviceId = freezed,Object? deviceRefresh = freezed,Object? firstPinToken = freezed,}) {
   return _then(_TokenResponseDto(
 accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as String,tokenType: null == tokenType ? _self.tokenType : tokenType // ignore: cast_nullable_to_non_nullable
@@ -1083,6 +1085,7 @@ as String,expiresIn: null == expiresIn ? _self.expiresIn : expiresIn // ignore: 
 as int,refreshToken: freezed == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String?,deviceId: freezed == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String?,deviceRefresh: freezed == deviceRefresh ? _self.deviceRefresh : deviceRefresh // ignore: cast_nullable_to_non_nullable
+as String?,firstPinToken: freezed == firstPinToken ? _self.firstPinToken : firstPinToken // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

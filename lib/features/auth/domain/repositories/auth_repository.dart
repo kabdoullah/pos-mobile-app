@@ -55,15 +55,22 @@ abstract class AuthRepository {
   /// le serveur n'a pas de PIN pour ce membre.
   Future<Member> openOperatorSession(Member member, String pin);
 
-  /// Nouveau PIN à 6 chiffres du propriétaire, autorisé par [stepUpToken]
-  /// (mot de passe revérifié) : premier PIN (migration de l'ancien PIN à 4
-  /// chiffres) ou remplacement d'un PIN oublié ou bloqué. Ouvre la session
-  /// d'opérateur, crée le vérificateur local et efface l'ancien PIN.
+  /// True si la dernière connexion a donné l'autorisation de créer le
+  /// premier PIN sans retaper le mot de passe (24 h, gardée après une
+  /// fermeture de l'app). Le serveur peut encore la refuser.
+  Future<bool> canCreateFirstPin();
+
+  /// Nouveau PIN à 6 chiffres du propriétaire : premier PIN (inscription,
+  /// migration de l'ancien PIN à 4 chiffres), autorisé par la connexion
+  /// ([canCreateFirstPin]) ou par [stepUpToken] (mot de passe revérifié) ;
+  /// ou remplacement d'un PIN oublié ou bloqué, par [stepUpToken] seulement.
+  /// Ouvre la session d'opérateur, crée le vérificateur local et efface
+  /// l'ancien PIN.
   ///
-  /// Lève `PinTooWeak`, `StepUpRequiredException` (jeton expiré),
+  /// Lève `PinTooWeak`, `StepUpRequiredException` (aucune preuve valable),
   /// `ConflictException` `PIN_ALREADY_SET` (PIN déjà choisi ailleurs) ou
   /// `ConnectionException`.
-  Future<Member> setNewPin(String pin, {required String stepUpToken});
+  Future<Member> setNewPin(String pin, {String? stepUpToken});
 
   /// Oublie le jeton d'opérateur (fin de session locale) : les requêtes
   /// repartent avec le jeton de l'appareil.

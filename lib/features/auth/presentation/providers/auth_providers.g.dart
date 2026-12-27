@@ -80,7 +80,7 @@ final class AuthProvider extends $AsyncNotifierProvider<Auth, AuthStatus> {
   Auth create() => Auth();
 }
 
-String _$authHash() => r'e168b7b88ddfe7320f1953dde0a9070b9885e4c9';
+String _$authHash() => r'656ba114e175c53b9186d35cd6298b0380a11f8c';
 
 /// Gère l'état et les actions d'authentification (connexion, inscription,
 /// création/vérification du PIN, déconnexion).

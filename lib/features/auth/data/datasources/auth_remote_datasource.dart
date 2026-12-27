@@ -79,14 +79,16 @@ abstract class AuthRemoteDataSource {
   @POST('/api/v1/auth/activate')
   Future<OperatorTokenDto> activate(@Body() ActivateRequestDto request);
 
-  /// Premier PIN du propriétaire (step-up requis).
+  /// Premier PIN du propriétaire : autorisation reçue à la connexion
+  /// ([firstPinToken], ADR-0022 du backend) ou step-up.
   /// Endpoint : POST /api/v1/members/me/pin/initialize (422 PIN_TOO_WEAK,
-  /// 409 PIN_ALREADY_SET)
+  /// 409 PIN_ALREADY_SET, 403 STEP_UP_REQUIRED)
   @POST('/api/v1/members/me/pin/initialize')
   Future<OperatorTokenDto> initializePin(
-    @Body() PinInitializeRequestDto request,
-    @Header('X-Step-Up-Token') String stepUpToken,
-  );
+    @Body() PinInitializeRequestDto request, {
+    @Header('X-First-Pin-Token') String? firstPinToken,
+    @Header('X-Step-Up-Token') String? stepUpToken,
+  });
 
   /// Change le PIN ; sans PIN actuel, le step-up est requis (oublié,
   /// bloqué).
