@@ -9,22 +9,19 @@ part of 'sale_catalog_layout_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// Affichage choisi sur l'appareil (bouton Liste / Grille de l'en-tête),
-/// gardé pour les prochaines ventes. Liste tant que la préférence n'est pas
-/// lue.
+/// gardé pour les prochaines ventes. Grille pour qui n'a jamais choisi.
 
 @ProviderFor(SaleCatalogLayoutPreference)
 final saleCatalogLayoutPreferenceProvider =
     SaleCatalogLayoutPreferenceProvider._();
 
 /// Affichage choisi sur l'appareil (bouton Liste / Grille de l'en-tête),
-/// gardé pour les prochaines ventes. Liste tant que la préférence n'est pas
-/// lue.
+/// gardé pour les prochaines ventes. Grille pour qui n'a jamais choisi.
 final class SaleCatalogLayoutPreferenceProvider
     extends
         $AsyncNotifierProvider<SaleCatalogLayoutPreference, SaleCatalogLayout> {
   /// Affichage choisi sur l'appareil (bouton Liste / Grille de l'en-tête),
-  /// gardé pour les prochaines ventes. Liste tant que la préférence n'est pas
-  /// lue.
+  /// gardé pour les prochaines ventes. Grille pour qui n'a jamais choisi.
   SaleCatalogLayoutPreferenceProvider._()
     : super(
         from: null,
@@ -45,11 +42,10 @@ final class SaleCatalogLayoutPreferenceProvider
 }
 
 String _$saleCatalogLayoutPreferenceHash() =>
-    r'6dc0c89ccb1747f8777411bff3abac9ea0d7c07d';
+    r'45bd92867381fe4fed0d6d5a57212c76431ec806';
 
 /// Affichage choisi sur l'appareil (bouton Liste / Grille de l'en-tête),
-/// gardé pour les prochaines ventes. Liste tant que la préférence n'est pas
-/// lue.
+/// gardé pour les prochaines ventes. Grille pour qui n'a jamais choisi.
 
 abstract class _$SaleCatalogLayoutPreference
     extends $AsyncNotifier<SaleCatalogLayout> {

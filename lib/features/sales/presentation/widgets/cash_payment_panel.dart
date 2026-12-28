@@ -7,11 +7,10 @@ import '../providers/checkout_provider.dart';
 import 'amount_input.dart';
 import 'choice_row.dart';
 
-/// Paiement en espèces : montant reçu (champ mis en avant) et montants
-/// rapides. La monnaie à rendre est affichée dans la barre fixe de l'écran.
+/// Paiement en espèces : montant reçu, montants rapides et monnaie à rendre.
 ///
 /// Champ vide = montant exact : une vente sans rendu de monnaie se valide
-/// sans saisie.
+/// sans saisie, et aucun bandeau de monnaie ne s'affiche.
 class CashPaymentPanel extends StatelessWidget {
   /// Crée le panneau espèces.
   const CashPaymentPanel({
@@ -33,10 +32,12 @@ class CashPaymentPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final received = checkout.cashReceived;
+    final change = checkout.changeFor(total);
     // « Exact » (null) puis les arrondis supérieurs, 3 au plus.
     final quick = quickCashAmounts(total).take(3);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s12,
       children: [
         AmountInput(
           label: 'Montant reçu',
@@ -45,8 +46,9 @@ class CashPaymentPanel extends StatelessWidget {
           errorText: checkout.cashErrorFor(total),
           onChanged: onCashChanged,
           large: true,
+          // Montants rapides et monnaie à rendre.
+          visibleBelow: 150,
         ),
-        const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
         ChoiceRow<Decimal?>(
           choices: [
             (value: null, label: 'Exact'),
@@ -55,7 +57,10 @@ class CashPaymentPanel extends StatelessWidget {
           ],
           selected: received == total ? null : received,
           onSelected: onCashChanged,
+          isExpanded: false,
         ),
+        if (change > Decimal.zero)
+          AmountBanner(label: 'À rendre au client', amount: change),
       ],
     );
   }

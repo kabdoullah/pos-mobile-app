@@ -6,14 +6,15 @@ import '../../../../core/widgets/index.dart';
 /// Un choix de [ChoiceRow].
 typedef Choice<T> = ({T value, String label});
 
-/// Rangée de choix de largeurs égales (montants rapides, opérateurs) : 44 dp,
-/// filet 1 dp, choix actif bordé 2 dp couleur action.
+/// Rangée de choix rapides (montants, quantités) : touches plates de 44, le
+/// choix actif en or pâle cerclé de cacao.
 class ChoiceRow<T> extends StatelessWidget {
   /// Crée la rangée.
   const ChoiceRow({
     required this.choices,
     required this.selected,
     required this.onSelected,
+    this.isExpanded = true,
     super.key,
   });
 
@@ -26,21 +27,30 @@ class ChoiceRow<T> extends StatelessWidget {
   /// Appelé au choix d'une valeur.
   final ValueChanged<T> onSelected;
 
+  /// Largeurs égales sur toute la rangée ; sinon chaque touche suit son texte
+  /// et passe à la ligne quand la place manque.
+  final bool isExpanded;
+
   @override
   Widget build(BuildContext context) {
+    final keys = [
+      for (final choice in choices)
+        QuickChoiceButton(
+          label: choice.label,
+          isSelected: choice.value == selected,
+          onTap: () => onSelected(choice.value),
+        ),
+    ];
+    if (!isExpanded) {
+      return Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: keys,
+      );
+    }
     return Row(
-      children: [
-        for (final (i, choice) in choices.indexed) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: QuickChoiceButton(
-              label: choice.label,
-              isSelected: choice.value == selected,
-              onTap: () => onSelected(choice.value),
-            ),
-          ),
-        ],
-      ],
+      spacing: AppSpacing.sm,
+      children: [for (final key in keys) Expanded(child: key)],
     );
   }
 }

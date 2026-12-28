@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -42,7 +45,15 @@ void main() {
     WidgetTester tester, {
     bool launchSucceeds = true,
     bool online = true,
+    Size size = const Size(390, 844),
+    double textScale = 1,
+    Future<void>? delay,
   }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final opened = <Uri>[];
     await tester.pumpWidget(
       ProviderScope(
@@ -54,17 +65,27 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
-            body: WhatsAppReceiptSheet(
-              sale: _sale,
-              launcher: (uri) async {
-                opened.add(uri);
-                return launchSucceeds;
-              },
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAppSheet<void>(
+                  context: context,
+                  builder: (_) => WhatsAppReceiptSheet(
+                    sale: _sale,
+                    launcher: (uri) async {
+                      opened.add(uri);
+                      await delay;
+                      return launchSucceeds;
+                    },
+                  ),
+                ),
+                child: const Text('ouvrir'),
+              ),
             ),
           ),
         ),
       ),
     );
+    await tester.tap(find.text('ouvrir'));
     await tester.pumpAndSettle();
     return opened;
   }
@@ -140,4 +161,77 @@ void main() {
     await pumpSheet(tester);
     expect(find.textContaining('Sans connexion'), findsNothing);
   });
+
+  testWidgets('WhatsApp ouvert : la feuille se ferme', (tester) async {
+    await pumpSheet(tester);
+    await send(tester);
+    expect(find.byType(WhatsAppReceiptSheet), findsNothing);
+  });
+
+  testWidgets('« Fermer » : rien n’est envoyé', (tester) async {
+    final opened = await pumpSheet(tester);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WhatsAppReceiptSheet), findsNothing);
+    expect(opened, isEmpty);
+  });
+
+  testWidgets('ouverture en cours : un second appui n’envoie rien', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    final opened = await pumpSheet(tester, delay: pending.future);
+    await tester.tap(find.text('Ouvrir WhatsApp'));
+    await tester.pump();
+    await tester.tap(find.text('Ouverture…'));
+    await tester.pump();
+    expect(opened, hasLength(1));
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(opened, hasLength(1));
+  });
+
+  testWidgets('hors ligne : la consigne se lit en entier', (tester) async {
+    await pumpSheet(tester, online: false, size: const Size(320, 568));
+    final message = tester.renderObject<RenderParagraph>(
+      find.textContaining('partira au retour du réseau'),
+    );
+    expect(message.didExceedMaxLines, isFalse);
+  });
+
+  for (final (name, size, textScale, keyboard) in [
+    ('téléphone, clavier ouvert', const Size(390, 844), 1.0, 336.0),
+    ('petit écran, 200 %, clavier', const Size(320, 568), 2.0, 260.0),
+    ('paysage, clavier ouvert', const Size(844, 390), 1.0, 210.0),
+    ('paysage, 200 %, clavier', const Size(844, 390), 2.0, 210.0),
+  ]) {
+    testWidgets('utilisable hors ligne : $name', (tester) async {
+      final opened = await pumpSheet(
+        tester,
+        online: false,
+        size: size,
+        textScale: textScale,
+      );
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+
+      final visible = size.height - keyboard;
+      await tester.ensureVisible(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byType(TextField)).bottom,
+        lessThanOrEqualTo(visible),
+      );
+      await tester.enterText(find.byType(TextField), '0700000000');
+      await tester.pumpAndSettle();
+      final button = find.widgetWithText(PrimaryButton, 'Ouvrir WhatsApp');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(button).bottom, lessThanOrEqualTo(visible));
+      expect(tester.takeException(), isNull);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(opened.single.queryParameters['phone'], '2250700000000');
+    });
+  }
 }

@@ -53,7 +53,7 @@ class SaleCartPanel extends StatelessWidget {
   /// Vide le panier.
   final VoidCallback onClear;
 
-  /// Ouvre l'écran Encaisser.
+  /// Ouvre l'étape Encaisser : à la place du panier sur tablette.
   final VoidCallback onCheckout;
 
   /// Ouvre la caisse (fond de caisse).

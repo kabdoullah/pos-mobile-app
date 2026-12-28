@@ -252,7 +252,7 @@ test('aucun écran ne surcharge fontWeight', () {
 | **A-04** | Visites guidées : ajouter `showcaseview` 5.1.0 ? | Oui : compatible (vérifié), licence MIT, sans autre dépendance | P12 |
 | **A-05** | Illustrations. D-06 les choisit par **catégorie** ; les maquettes en ont une par **produit** (riz, huile, savon) et affichent deux initiales sinon. Les catégories sont écrites librement par les commerçants | **Tranché le 28 décembre 2026** : photo, puis dessin si un mot connu figure dans le nom, puis deux initiales. Petite table de mots sur le téléphone, rien côté serveur | P6a |
 | **A-06** | D-13 supprime « Premiers pas » et le tutoriel ; les maquettes les dessinent encore | **Tranché le 28 décembre 2026** : garder les écrans existants, redessinés, jusqu'à P12. Les retirer quand les visites fonctionnent | P5, P12 |
-| **A-07** | Vente enregistrée : feuille (D-09) ou plein écran (maquette) ? Et bouton principal : aujourd'hui, c'est l'impression ou WhatsApp | Plein écran, comme la maquette ; « Nouvelle vente » en bouton principal | P6b |
+| **A-07** | Vente enregistrée : feuille (D-09) ou plein écran (maquette) ? Et bouton principal : aujourd'hui, c'est l'impression ou WhatsApp | **Tranché le 28 décembre 2026** : plein écran, « Nouvelle vente » en bouton principal | P6b |
 | **A-08** | Grille par défaut : pour tous, ou seulement les nouveaux ? | **Tranché le 28 décembre 2026** : grille si le commerçant n'a jamais choisi. Un choix déjà fait est gardé | P6a |
 | **A-09** | « Espèces reçues » et « Rendu » sur une vente passée : l'app ne les enregistre pas (sauf la part en espèces d'un paiement mixte) | Ne pas afficher ces deux lignes pour l'instant | P8 |
 | **A-10** | Décisions sans maquette : voir § 7 | Hors refonte, sauf demande contraire ; chacune passe d'abord par une maquette | |
@@ -286,6 +286,7 @@ test('aucun écran ne surcharge fontWeight', () {
 | **B-04** | Historique des paiements d'abonnement (D-29) | Route serveur ; aujourd'hui, seule la dernière demande est renvoyée | À décider |
 | **B-05** | Activité : filtre par appareil, recherche (D-40) | Paramètres serveur ; la route filtre par date, membre et nature | À décider |
 | **B-06** | Appareils d'un employé (D-39) ; dernier opérateur d'un appareil (D-41) | Données absentes de la réponse serveur | À décider |
+| **B-07** | Paiement en deux fois : opérateur mobile money du reste (maquette `Encaisser-Mixte`) | Champ à enregistrer dans l'app, contrat API, colonne serveur : une vente mixte ne garde pas l'opérateur | À décider |
 
 ### Possibles dans l'app seule, mais sans maquette
 
@@ -303,5 +304,6 @@ test('aucun écran ne surcharge fontWeight', () {
 | **F-10** | Alerte « opérations à vérifier » sur l'accueil du propriétaire | D-42 |
 | **F-11** | Clavier de caisse avec 00 et 000 | D-48 |
 | **F-12** | Aperçu PDF et ticket 58 mm dans les réglages du reçu | D-50 |
+| **F-13** | Espèces : proposer 15 000 et 20 000 pour 9 000 FCFA. L'app propose les arrondis supérieurs à 1 000, 5 000 et 10 000 | Maquette `Encaisser-Especes` |
 
 Fournisseurs et clients : **exclus** de la refonte.

@@ -1,15 +1,14 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
 import '../providers/checkout_provider.dart';
 import 'amount_input.dart';
 
 /// Paiement mixte : espèces reçues ; le reste, payé en mobile money, se
-/// calcule seul.
+/// calcule seul. L'opérateur n'est pas demandé : une vente mixte ne
+/// l'enregistre pas.
 class MixedPaymentPanel extends StatelessWidget {
   /// Crée le panneau mixte.
   const MixedPaymentPanel({
@@ -30,35 +29,26 @@ class MixedPaymentPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final mobile = checkout.mobileMoney;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s12,
       children: [
         AmountInput(
           label: 'Espèces reçues',
           value: checkout.cashReceived,
+          errorText: checkout.cashErrorFor(total),
           onChanged: onCashChanged,
           large: true,
-        ),
-        const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-        Text.rich(
-          TextSpan(
-            children: [
-              const TextSpan(text: 'Reste en mobile money · '),
-              TextSpan(
-                text: mobile == null ? '—' : formatFcfa(mobile),
-                style: AppTypography.weight(AppTypography.bodyStrong, 800),
-              ),
-            ],
-          ),
-          style: AppTypography.bodyStrong.copyWith(
-            color: colors.textPrimary,
-            fontFeatures: AppTypography.tabularFigures,
-          ),
+          // Reste en mobile money.
+          visibleBelow: 100,
         ),
         if (mobile != null && mobile > Decimal.zero) ...[
-          const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
+          AmountBanner(
+            label: 'Reste en mobile money',
+            amount: mobile,
+            tone: StatusTone.warning,
+          ),
           MobileMoneyCheckNote(amount: mobile),
         ],
       ],
@@ -76,15 +66,10 @@ class MobileMoneyCheckNote extends StatelessWidget {
   final Decimal amount;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Text(
-      'Vérifiez sur votre téléphone le SMS de réception de '
-      '${formatFcfa(amount)} avant de valider.',
-      style: AppTypography.body.copyWith(
-        height: 1.4,
-        color: colors.textSecondary,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NoticeBanner(
+    title: 'Avant de valider',
+    message:
+        'Vérifiez sur votre téléphone le SMS de réception de '
+        '${keepCurrencyWithAmount(formatFcfa(amount))}.',
+  );
 }

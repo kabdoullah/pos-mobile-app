@@ -9,9 +9,80 @@
 | P4 Connexion et inscription | Terminée | `feat/refonte-p4-connexion` | Validée le 28 décembre 2026 |
 | P5 Accueil | Terminée | `feat/refonte-p5-accueil` | Validée le 28 décembre 2026 |
 | P6a Vendre | Terminée | `feat/refonte-p6a-vendre` | Validée le 28 décembre 2026 |
-| P6b à P13 | À faire | | |
+| P6b Encaisser | Terminée | `feat/refonte-p6b-encaisser` | Validée le 28 décembre 2026 |
+| P7 à P13 | À faire | | |
 
-Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits) et A-08 (grille au départ), le 28 décembre 2026.
+Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026.
+
+## P6b — 28 décembre 2026
+
+**Fait**
+
+- « Encaisser » : articles sur une ligne avec « Modifier », total en grand, remise, trois modes de paiement, monnaie à rendre dans un bandeau vert.
+- « Vente enregistrée » en plein écran (A-07) : monnaie à rendre, ticket, reçu, et « Nouvelle vente » en bouton principal.
+- Tablette : les deux étapes remplacent le panier dans le panneau de droite ; le catalogue reste utilisable.
+- Téléphone en paysage : la vente à gauche, le montant à droite.
+- Feuilles « Remise » et « WhatsApp », dialogues « Vider le panier » et « Ouvrez la caisse pour encaisser ».
+- Calculs, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
+- Captures dans [captures-p6b](captures-p6b/).
+
+**Protections**
+
+| Risque | Ce qui l'empêche |
+|---|---|
+| Deux ventes pour un double appui | Une seule demande à la fois ; bouton, panier et paiement bloqués pendant l'enregistrement |
+| Article ajouté pendant l'enregistrement, puis perdu quand le panier se vide | Catalogue, scanner, feuille « Quantité » et « Créer » bloqués le temps d'enregistrer |
+| « Annuler » un retrait après la vente : l'article irait au client suivant | Le message se ferme à la validation et n'a plus d'effet |
+| Retour d'Android qui ferme l'app après une vente | La confirmation s'affiche à la même place ; Retour mène à Vendre, panier vide |
+| Montant perdu en tournant l'appareil | Une seule vue pour toutes les tailles |
+| Double appui sur « Encaisser » : le second toucherait « Valider la vente », affiché à la même place | Ce bouton, comme « Nouvelle vente », ignore les appuis pendant 0,6 s (`LateTapGuard`) |
+
+Les deux risques d'article perdu ou transmis existaient avant cette phase.
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Après une vente | Feuille ; « Imprimer le reçu » en principal | Plein écran ; « Nouvelle vente » en principal |
+| Articles | Tous affichés, on touche une ligne | Une ligne ; « Modifier » les déplie |
+| Montant insuffisant | « Il manque » en bas | Phrase sous le champ, avec quoi faire |
+| Espèces exactes | « À rendre : 0 » | Pas de bandeau |
+| Caisse fermée à la validation | Écran d'ouverture direct | Un dialogue explique d'abord que le panier est gardé |
+| Montants saisis | 10000 | 10 000, aussi dans les écrans de caisse |
+| Champ de montant en grand | 55 de haut | 60, aussi dans la feuille de remise |
+
+**Écarts gardés avec les maquettes**
+
+- « Les deux » ne demande pas l'opérateur : l'app et le serveur ne savent pas l'enregistrer (B-07).
+- Raccourcis d'espèces : calcul actuel gardé, donc parfois moins de touches (F-13).
+- « Modifier » reste sur tablette : c'est là que se fait la remise sur une ligne.
+- « Remise sur le total » et « Paiement » restent affichés dans tous les modes.
+
+**Défauts trouvés sur simulateur dans une première version de cette phase, corrigés**
+
+- Tablette : un double appui sur « Encaisser » enregistrait une vente non demandée.
+- Téléphone : un double appui sur « Valider la vente » fermait aussitôt la confirmation ; la monnaie à rendre n'était pas vue.
+- Clavier ouvert : la monnaie à rendre et « Il manque… » étaient cachés sous le bouton.
+- iPhone, après une rotation : VoiceOver recevait une position fausse pour le champ et le bouton.
+
+**Tests** — retirés avec l'ancienne feuille : `sales_confirmation_sheet`, `sales_confirmation_back`. Leurs cas sont repris dans `sales_confirmation_view` et `sales_checkout_back`. Ajoutés aussi : `sales_checkout_view`, `sales_side_panel`, `core_amount_banner`, `core_segmented_control`, et 38 images de référence. Adaptés à l'écran actuel : `sales_new_sale_page`, `sales_checkout`, `sales_amount_input`, `sales_discount_sheet`, `sales_whatsapp_receipt_sheet`, `sales_confirmation_status`.
+
+**Vérifié**
+
+- 1 779 tests réussis, aucun échec. Analyse et format sans remarque.
+- iPhone 18 Pro et iPad (A16) simulés, hors ligne, parcours joué par un robot : montant insuffisant, monnaie, rotation avec le clavier ouvert, WhatsApp, Wave, remise et deux paiements, retour au panier. Chaque « Encaisser » et chaque « Valider la vente » reçoit un double appui.
+- Base de données de chaque simulateur relue après le parcours : trois ventes, montants exacts, aucune en double, toutes en attente d'envoi.
+
+**Non fait ou non vérifié**
+
+- Android, iPad et iPhone réels ; vraie imprimante ; TalkBack et VoiceOver à l'écoute.
+- Sur l'iPhone simulé, le premier geste de chaque session du robot n'a pas atteint la barre d'onglets ; les suivants, et ceux d'un second lancement, oui. À vérifier sur un vrai iPhone.
+- Envoi réel par WhatsApp et reçu PDF.
+
+**Déjà présent, non corrigé**
+
+- Caisse fermée par un autre geste entre la vérification et l'écriture de la vente : lu dans le code, très peu probable.
+- Feuille WhatsApp : si la lecture de la boutique échouait, le bouton resterait sur « Ouverture… ». Lu dans le code, non reproduit.
 
 ## P6a — 28 décembre 2026
 

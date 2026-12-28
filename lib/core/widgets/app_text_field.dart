@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -37,8 +39,13 @@ class AppTextField extends StatefulWidget {
     this.large = false,
     this.readOnly = false,
     this.focusNode,
+    this.visibleBelow = 0,
     super.key,
   });
+
+  /// Hauteur à garder visible sous le champ pendant la saisie : un résultat qui
+  /// dépend du texte ne doit pas rester caché derrière le clavier.
+  final double visibleBelow;
 
   /// Nœud de focus fourni par l'appelant (enchaîner les champs avec
   /// « Suivant ») ; sinon le champ crée et libère le sien.
@@ -180,6 +187,12 @@ class _AppTextFieldState extends State<AppTextField> {
           textCapitalization: widget.textCapitalization,
           controller: widget.controller,
           focusNode: _focusNode,
+          scrollPadding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            math.max(20, widget.visibleBelow),
+          ),
           obscureText: _isObscured,
           keyboardType: widget.keyboardType,
           maxLines: widget.maxLines,
@@ -248,10 +261,13 @@ class _AppTextFieldState extends State<AppTextField> {
             border: resting,
             enabledBorder: resting,
             focusedBorder: focused,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: AppSpacing.s12,
-            ),
+            contentPadding: widget.large
+                // 60 de haut ; la bordure ajoute 4 sur les côtés.
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 14.4)
+                : const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: AppSpacing.s12,
+                  ),
           ),
         ),
         if (hasError) ...[

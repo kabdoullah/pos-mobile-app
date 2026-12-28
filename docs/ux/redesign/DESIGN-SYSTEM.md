@@ -74,6 +74,7 @@ La maquette charge Archivo en police variable et utilise deux axes : la graisse 
 | Titre d'onglet sur iPhone (P6a) | ★ `tabTitleIos` | 31 / 1,15 | 850 / 112 | 22 |
 | Titre d'onglet sur tablette (P6a) | ★ `tabTitleWide` | 26 / 1,15 | 850 / 112 | 22 |
 | Quantité saisie en grand (P6a) | ★ `figureQuantity` | 36 / 1,1 | 800 / 112 | 28 |
+| Montant d'un bandeau : monnaie, reste (P6b) | ★ `figureBanner` | 28 / 1,1 | 800 / 108 | — |
 | Prix d'une tuile (P6a) | ★ `price` | 17 / 1,22 | 800 / 100 | 14 |
 | Titre d'étape, d'état vide | ★ `stepTitle` | 25 / 1,15 | 850 / 110 | 22 |
 | Titre d'écran avec retour | `screenTitle` | 21 / 1,15 | 800 / 108 | 22 |
@@ -171,6 +172,10 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 - **Touche** : `KeySurface` dessine le relief et les états ; `PrimaryButton`, `SecondaryButton`, `SegmentedControl`, `FilterKeys`, `QuickChoiceButton` et `QuantityStepper` s'appuient dessus. Ne pas redessiner une touche dans un écran.
 - **Feuille** : toujours `showAppSheet`. Un test refuse tout autre appel à `showModalBottomSheet`.
 - **Bandeau** : toujours `NoticeBanner`, avec une icône et un titre ou une phrase.
+- **Montant à annoncer au client** (monnaie à rendre, reste en mobile money) : `AmountBanner`. Le montant passe sous le libellé quand la place manque ; il n'est jamais coupé.
+- **Boutons qui se suivent à la même place** : `LateTapGuard`, pour qu'un double appui ne touche pas l'étape suivante.
+- **Champ dont le résultat s'affiche dessous** : `visibleBelow`, pour que le clavier ne le cache pas.
+- **Étapes de vente** (`SaleStepLayout`) : la même vue sert au téléphone (`page`), au téléphone en paysage (`compact`) et au panneau de la tablette (`panel`). Elle suit la place reçue, pas l'écran.
 - **Libellé trop long** : deux lignes, jamais « … ». Dans un bouton, le montant reste avec « FCFA ».
 - **Mesure dans un nom** : `keepMeasureTogether`, pour ne jamais couper « 5 kg » en fin de ligne.
 - **Montant dans un texte composé** : `amountSpan`.

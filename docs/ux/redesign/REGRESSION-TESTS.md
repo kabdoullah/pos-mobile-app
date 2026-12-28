@@ -35,11 +35,11 @@ Chaque règle est rejouée à la fin des phases indiquées. La colonne « Tests 
 | N° | Règle | Tests actuels | Phases |
 |---|---|---|---|
 | R-01 | Une vente validée est enregistrée, même sans réseau | `create_sale_usecase_test`, `sync_push_sales_test` | P6b |
-| R-02 | Un double appui ne crée qu'une vente | `sales_sale_submission_test`, `sales_confirmation_back_test` | P2, P6b |
+| R-02 | Un double appui ne crée qu'une vente | `sales_sale_submission_test`, `sales_checkout_view_test`, `sales_checkout_back_test`, `sales_side_panel_test` | P2, P6b |
 | R-03 | On ne vend pas au-delà du stock | `sales_new_sale_page_test` (tuile, panneau), `sales_scanner_page_test` | P6a |
 | R-04 | Le panier survit à une caisse fermée, à la rotation, au changement d'onglet | `sales_new_sale_page_test` (rotation comprise), `core_main_shell_test` | P3, P6 |
 | R-05 | Total, remises, monnaie et part mobile money exacts | `sales_checkout_test`, `sales_money_test`, `sales_discount_margin_test` | P6b |
-| R-06 | Le numéro du reçu vient du serveur | `sales_confirmation_status_test`, `sales_receipt_text_test` | P6b, P8 |
+| R-06 | Le numéro du reçu vient du serveur | `sales_confirmation_status_test`, `sales_confirmation_view_test`, `sales_receipt_text_test` | P6b, P8 |
 | R-07 | Un retour ne dépasse pas la quantité vendue, et ne change pas la vente | `returns_pages_test`, `returns_refund_calculator_test` | P8 |
 | R-08 | Un remboursement en espèces exige une caisse ouverte | `returns_pages_test` | P8 |
 | R-09 | Le montant attendu reste caché avant le comptage | `cash_register_pages_test` ; tablette : **à créer** | P9 |

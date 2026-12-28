@@ -26,6 +26,9 @@ typedef CompletedSale = ({
   sale_entity.Sale sale,
   List<CartItem> items,
   Decimal change,
+
+  /// Part mobile money d'un paiement mixte ; `null` pour les autres moyens.
+  Decimal? mobileMoney,
 });
 
 /// Encaisse le panier courant avec le brouillon de paiement de la caisse.
@@ -82,7 +85,12 @@ class SaleSubmission extends _$SaleSubmission {
       if (ref.read(isOnlineProvider).value ?? false) {
         unawaited(ref.read(syncOrchestratorProvider.notifier).syncNow());
       }
-      return (sale: sale, items: cart.items, change: checkout.changeFor(total));
+      return (
+        sale: sale,
+        items: cart.items,
+        change: checkout.changeFor(total),
+        mobileMoney: isMixed ? checkout.mobileMoney : null,
+      );
     } finally {
       state = false;
     }

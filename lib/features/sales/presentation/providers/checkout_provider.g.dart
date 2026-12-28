@@ -50,7 +50,7 @@ final class CheckoutProvider
   }
 }
 
-String _$checkoutHash() => r'0fc911b35d21693f98c23c2a865e5c1b2566569c';
+String _$checkoutHash() => r'c2cc7d8e085406c7d99b8f52890e82e487269968';
 
 /// Brouillon de paiement de l'écran de caisse.
 ///
