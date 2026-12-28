@@ -47,16 +47,15 @@ void main() {
     tester,
   ) async {
     await pumpForm(tester);
-    await tester.tap(find.widgetWithText(AppTextField, 'Code-barres'));
+    await tester.tap(find.widgetWithText(AppTextField, 'Nom du produit'));
     await tester.pump();
 
     const order = [
-      'Code-barres',
       'Nom du produit',
-      "Prix d'achat",
       'Prix de vente',
       'Stock initial',
-      "Seuil d'alerte",
+      'Seuil d’alerte',
+      'Prix d’achat',
     ];
     for (var i = 0; i < order.length - 1; i++) {
       expect(hasFocus(tester, order[i]), isTrue, reason: order[i]);
@@ -66,19 +65,17 @@ void main() {
     }
 
     // Dernier champ : « Terminé » ferme le clavier, et il est visible.
-    expect(hasFocus(tester, "Seuil d'alerte"), isTrue);
+    expect(hasFocus(tester, 'Prix d’achat'), isTrue);
     expect(
-      editable(tester, "Seuil d'alerte").textInputAction,
+      editable(tester, 'Prix d’achat').textInputAction,
       TextInputAction.done,
     );
     expect(
-      tester
-          .getRect(find.widgetWithText(AppTextField, "Seuil d'alerte"))
-          .bottom,
+      tester.getRect(find.widgetWithText(AppTextField, 'Prix d’achat')).bottom,
       lessThanOrEqualTo(640),
     );
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(hasFocus(tester, "Seuil d'alerte"), isFalse);
+    expect(hasFocus(tester, 'Prix d’achat'), isFalse);
   });
 }

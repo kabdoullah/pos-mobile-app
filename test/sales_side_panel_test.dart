@@ -16,6 +16,7 @@ import 'package:mobile/core/router/main_shell.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/widgets/app_navigation.dart';
 import 'package:mobile/core/widgets/app_sheet.dart';
+import 'package:mobile/core/widgets/product_search_bar.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/auth/domain/entities/store.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
@@ -44,7 +45,6 @@ import 'package:mobile/features/sales/presentation/widgets/sale_cart_bar.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_cart_panel.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_checkout_view.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_confirmation_view.dart';
-import 'package:mobile/features/sales/presentation/widgets/sale_search_bar.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_step_layout.dart';
 import 'package:mobile/features/sales/providers/sales_di_providers.dart';
 
@@ -907,7 +907,7 @@ void main() {
         expect(find.byType(SaleCartBar), findsNothing, reason: reason);
         final isAlone = layout != SaleStepLayout.panel;
         expect(
-          find.byType(SaleSearchBar),
+          find.byType(ProductSearchBar),
           isAlone ? findsNothing : findsOneWidget,
           reason: reason,
         );
@@ -961,7 +961,7 @@ void main() {
       expect(catalogPosition().pixels, greaterThan(0));
 
       final field = find.descendant(
-        of: find.byType(SaleSearchBar),
+        of: find.byType(ProductSearchBar),
         matching: find.byType(TextField),
       );
       await tester.enterText(field, 'Produit 7');

@@ -239,7 +239,12 @@ void main() {
     final hint = find.textContaining('Nom suggéré');
 
     Future<void> scan(WidgetTester tester) async {
-      final button = find.text('Scanner');
+      // Touche « Scanner le code-barres », ou icône du champ une fois qu'il y
+      // a un code.
+      final key = find.text('Scanner le code-barres');
+      final button = key.evaluate().isNotEmpty
+          ? key
+          : find.byTooltip('Scanner un code-barres');
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();

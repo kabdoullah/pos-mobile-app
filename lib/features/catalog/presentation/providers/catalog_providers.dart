@@ -16,8 +16,8 @@ class ProductEditor extends _$ProductEditor {
   @override
   void build() {}
 
-  /// Crée un produit.
-  Future<void> create({
+  /// Crée un produit et le retourne : sa photo s'envoie ensuite, avec son id.
+  Future<Product> create({
     required String name,
     required String sellingPrice,
     String? purchasePrice,
@@ -25,19 +25,17 @@ class ProductEditor extends _$ProductEditor {
     int? currentStock,
     int? minStock,
     String? categoryId,
-  }) async {
-    await ref
-        .read(catalogRepositoryProvider)
-        .createProduct(
-          name: name,
-          sellingPrice: sellingPrice,
-          purchasePrice: purchasePrice,
-          barcode: barcode,
-          currentStock: currentStock,
-          minStock: minStock,
-          categoryId: categoryId,
-        );
-  }
+  }) => ref
+      .read(catalogRepositoryProvider)
+      .createProduct(
+        name: name,
+        sellingPrice: sellingPrice,
+        purchasePrice: purchasePrice,
+        barcode: barcode,
+        currentStock: currentStock,
+        minStock: minStock,
+        categoryId: categoryId,
+      );
 
   /// Met à jour un produit (champs fournis uniquement).
   Future<void> update({

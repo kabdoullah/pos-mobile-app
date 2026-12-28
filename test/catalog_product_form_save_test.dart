@@ -230,8 +230,6 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final save = find.text('Enregistrer le produit');
-    await tester.ensureVisible(save);
-    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
 

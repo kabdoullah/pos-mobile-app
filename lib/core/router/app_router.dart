@@ -529,8 +529,11 @@ GoRouter appRouter(Ref ref) {
       // sinon ces segments seraient pris pour un :id.
       GoRoute(
         path: Routes.productDetail,
-        builder: (context, state) =>
-            ProductDetailPage(productId: state.pathParameters['id']!),
+        // extra : écran d'où l'on vient, dit sur iPhone (« ‹ Stock »).
+        builder: (context, state) => ProductDetailPage(
+          productId: state.pathParameters['id']!,
+          backLabel: state.extra is String ? state.extra! as String : null,
+        ),
       ),
       GoRoute(
         path: Routes.stockMovements,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,7 +8,11 @@ import '../../../../core/utils/whole_number_input.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../catalog/domain/entities/product.dart';
+import '../../../catalog/presentation/widgets/product_thumbnail.dart';
+import '../../domain/entities/stock_adjustment_reasons.dart';
 import '../providers/inventory_providers.dart';
 
 /// Ouvre la feuille d'ajustement de stock d'un produit.
@@ -32,24 +38,15 @@ class StockAdjustmentSheet extends ConsumerStatefulWidget {
 }
 
 class _StockAdjustmentSheetState extends ConsumerState<StockAdjustmentSheet> {
-  /// Motifs courants pour une entrée de stock.
-  static const List<String> _entryReasons = [
-    'Réception fournisseur',
-    'Retour client',
-    'Correction inventaire',
-  ];
-
-  /// Motifs courants pour une sortie de stock.
-  static const List<String> _exitReasons = [
-    'Casse',
-    'Périmé',
-    'Vol',
-    'Correction inventaire',
-  ];
-
   late TextEditingController _quantityController;
   late TextEditingController _noteController;
   bool _isEntry = true;
+
+  /// Motif choisi parmi les motifs proposés ; `null` = aucun.
+  String? _reason;
+
+  /// « Autre » : le motif s'écrit à la main.
+  bool _isOtherReason = false;
   String? _quantityError;
   bool _isLoading = false;
 
@@ -88,7 +85,7 @@ class _StockAdjustmentSheetState extends ConsumerState<StockAdjustmentSheet> {
     });
 
     try {
-      final note = _noteController.text.trim();
+      final note = _isOtherReason ? _noteController.text.trim() : _reason ?? '';
       await ref
           .read(stockAdjustmentProvider.notifier)
           .submit(
@@ -130,154 +127,292 @@ class _StockAdjustmentSheetState extends ConsumerState<StockAdjustmentSheet> {
     setState(() => _quantityError = null);
   }
 
+  void _setDirection(bool isEntry) {
+    if (isEntry == _isEntry) return;
+    setState(() {
+      _isEntry = isEntry;
+      // Les motifs dépendent du sens.
+      if (!_reasons.contains(_reason)) _reason = null;
+    });
+  }
+
+  List<String> get _reasons =>
+      _isEntry ? StockAdjustmentReasons.entry : StockAdjustmentReasons.exit;
+
+  /// Choisit [reason], ou le retire s'il l'était déjà ; `null` = « Autre ».
+  void _toggleReason(String? reason) => setState(() {
+    if (reason == null) {
+      _isOtherReason = !_isOtherReason;
+      _reason = null;
+    } else {
+      _isOtherReason = false;
+      _reason = _reason == reason ? null : reason;
+    }
+  });
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final product = ref.watch(stockProductProvider(widget.productId)).value;
     final stock = product?.currentStock;
     final quantity = _quantity;
-    final newStock = stock == null || quantity == null
-        ? null
-        : stock + (_isEntry ? quantity : -quantity);
-    final reasons = _isEntry ? _entryReasons : _exitReasons;
+    final error = _quantityError;
 
-    return SafeArea(
-      child: Padding(
+    // Tout défile : clavier ouvert, en paysage ou en texte agrandi, chaque
+    // commande reste atteignable.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
         padding: EdgeInsets.only(
-          left: AppSpacing.md,
-          right: AppSpacing.md,
-          top: AppSpacing.lg,
-          bottom: AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+          top: AppSpacing.s20,
+          bottom: math.max(26, MediaQuery.paddingOf(context).bottom),
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('Ajuster le stock', style: AppTypography.sectionTitle),
-              if (product != null)
-                Text(
-                  stock == null
-                      ? product.name
-                      : '${product.name} · $stock en stock',
-                  style: AppTypography.metaRegular.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.md),
-              SegmentedControl<bool>(
-                segments: const [
-                  (value: true, label: 'Entrée'),
-                  (value: false, label: 'Sortie'),
-                ],
-                selected: _isEntry,
-                onChanged: (isEntry) => setState(() {
-                  if (isEntry == _isEntry) return;
-                  _isEntry = isEntry;
-                  // Les motifs dépendent du sens.
-                  if (!reasonsFor(isEntry).contains(_noteController.text)) {
-                    _noteController.clear();
-                  }
-                }),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              // Moins de marge à droite : la croix s'aligne sur le contenu.
+              padding: const EdgeInsets.only(left: AppSpacing.md, right: 6),
+              child: AppSheetHeader(
+                title: 'Ajuster le stock',
+                onClose: _isLoading ? null : () => Navigator.of(context).pop(),
               ),
-              const SizedBox(height: AppSpacing.md),
-              const Text('Quantité', style: AppTypography.bodyStrong),
-              const SizedBox(height: AppSpacing.xs + 2),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: QuantityStepper(
-                  quantity: quantity ?? 0,
-                  large: true,
-                  onDecrease: quantity != null && quantity > 1
-                      ? () => _setQuantity(quantity - 1)
-                      : null,
-                  onIncrease: () => _setQuantity((quantity ?? 0) + 1),
-                  field: Semantics(
-                    label: 'Quantité',
-                    child: TextField(
-                      onTapOutside: (_) =>
-                          FocusManager.instance.primaryFocus?.unfocus(),
-                      controller: _quantityController,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.figureLarge,
-                      // Virgule gardée visible pour être refusée, jamais
-                      // recollée aux chiffres (« 2,5 » ≠ 25).
-                      inputFormatters: wholeNumberInputFormatters(maxLength: 6),
-                      onChanged: (_) => setState(() => _quantityError = null),
-                      // Le cadre du stepper suffit : ni fond ni contour.
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        hintText: '0',
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  if (product != null) _ProductRow(product: product),
+                  SegmentedControl<bool>(
+                    segments: const [
+                      (value: true, label: 'Entrée'),
+                      (value: false, label: 'Sortie'),
+                    ],
+                    selected: _isEntry,
+                    onChanged: _setDirection,
+                  ),
+                  QuantityStepper(
+                    quantity: quantity ?? 0,
+                    large: true,
+                    highlightColor: error == null ? null : colors.error,
+                    onDecrease: quantity != null && quantity > 1
+                        ? () => _setQuantity(quantity - 1)
+                        : null,
+                    onIncrease: () => _setQuantity((quantity ?? 0) + 1),
+                    field: _quantityField(),
+                  ),
+                  if (error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        error,
+                        style: AppTypography.meta.copyWith(color: colors.error),
                       ),
                     ),
-                  ),
-                ),
-              ),
-              if (_quantityError != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  _quantityError!,
-                  style: AppTypography.meta.copyWith(color: colors.error),
-                ),
-              ],
-              if (stock != null)
-                DefinitionRow(
-                  label: 'Nouveau stock',
-                  value: newStock == null ? '$stock' : '$stock → $newStock',
-                  color: newStock != null && newStock < 0 ? colors.error : null,
-                ),
-              const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-              const Text('Motif', style: AppTypography.bodyStrong),
-              const SizedBox(height: AppSpacing.xs + 2),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final reason in reasons)
-                    QuickChoiceButton(
-                      label: reason,
-                      isSelected: _noteController.text == reason,
-                      onTap: () => setState(() {
-                        _noteController.text = _noteController.text == reason
-                            ? ''
-                            : reason;
-                      }),
+                  Text(
+                    'Motif',
+                    style: AppTypography.bodyStrong.copyWith(
+                      color: colors.textPrimary,
                     ),
+                  ),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final reason in _reasons)
+                        QuickChoiceButton(
+                          label: reason,
+                          isSelected: _reason == reason,
+                          onTap: () => _toggleReason(reason),
+                        ),
+                      QuickChoiceButton(
+                        label: 'Autre',
+                        isSelected: _isOtherReason,
+                        onTap: () => _toggleReason(null),
+                      ),
+                    ],
+                  ),
+                  if (_isOtherReason)
+                    AppTextField(
+                      label: 'Préciser (facultatif)',
+                      controller: _noteController,
+                      maxLines: 2,
+                    ),
+                  if (stock != null)
+                    _NewStockBanner(
+                      stock: stock,
+                      delta: quantity == null
+                          ? null
+                          : _isEntry
+                          ? quantity
+                          : -quantity,
+                    ),
+                  PrimaryButton(
+                    label: quantity == null
+                        ? 'Valider l’ajustement'
+                        : _isEntry
+                        ? 'Ajouter $quantity au stock'
+                        : 'Retirer $quantity du stock',
+                    height: 58,
+                    onPressed: _isLoading ? null : _submit,
+                    isLoading: _isLoading,
+                  ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-              AppTextField(
-                label: 'Préciser (facultatif)',
-                controller: _noteController,
-                maxLines: 2,
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(
-                label: quantity == null
-                    ? "Valider l'ajustement"
-                    : _isEntry
-                    ? 'Ajouter $quantity au stock'
-                    : 'Retirer $quantity du stock',
-                onPressed: _isLoading ? null : _submit,
-                isLoading: _isLoading,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// Motifs proposés pour une entrée ([isEntry]) ou une sortie.
-  static List<String> reasonsFor(bool isEntry) =>
-      isEntry ? _entryReasons : _exitReasons;
+  Widget _quantityField() => Semantics(
+    label: 'Quantité',
+    child: TextField(
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+      controller: _quantityController,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      textAlign: TextAlign.center,
+      style: AppTypography.figureQuantity,
+      // Virgule gardée visible pour être refusée, jamais recollée aux chiffres
+      // (« 2,5 » ≠ 25).
+      inputFormatters: wholeNumberInputFormatters(maxLength: 6),
+      onChanged: (_) => setState(() => _quantityError = null),
+      // Le cadre du sélecteur suffit : ni fond ni contour.
+      decoration: const InputDecoration(
+        isDense: true,
+        hintText: '0',
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      ),
+    ),
+  );
+}
+
+/// Produit ajusté et son stock du moment.
+class _ProductRow extends StatelessWidget {
+  const _ProductRow({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final stock = product.currentStock;
+    return MergeSemantics(
+      child: Row(
+        children: [
+          ProductThumbnail(product: product, size: 46),
+          const SizedBox(width: AppSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  style: AppTypography.bodyStrong.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                if (stock != null)
+                  Text(
+                    '$stock en stock',
+                    style: AppTypography.metaRegular.copyWith(
+                      color: colors.textSecondary,
+                      fontFeatures: AppTypography.tabularFigures,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ce que devient le stock, visible avant de valider.
+class _NewStockBanner extends StatelessWidget {
+  const _NewStockBanner({required this.stock, required this.delta});
+
+  final int stock;
+
+  /// Variation ; `null` tant qu'aucune quantité n'est saisie.
+  final int? delta;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final delta = this.delta;
+    final newStock = delta == null ? null : stock + delta;
+    final (background, accent) = switch (newStock) {
+      null => (colors.surfaceSunken, colors.textPrimary),
+      < 0 => (colors.errorSubtle, colors.onErrorSubtle),
+      _ => (colors.successSubtle, colors.success),
+    };
+    return Semantics(
+      container: true,
+      label: newStock == null
+          ? 'Nouveau stock : $stock'
+          : 'Nouveau stock : $stock → $newStock',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: AppSpacing.s12,
+        ),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.s12,
+          children: [
+            Text(
+              'Nouveau stock',
+              style: AppTypography.label.copyWith(color: colors.textPrimary),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 10,
+              children: [
+                Text(
+                  '$stock',
+                  style: AppTypography.weight(
+                    AppTypography.figureLarge,
+                    700,
+                  ).copyWith(color: colors.textSecondary),
+                ),
+                if (newStock != null) ...[
+                  Icon(
+                    AppIcons.caretRight,
+                    size: 20,
+                    color: colors.textSecondary,
+                  ),
+                  Text(
+                    '$newStock',
+                    style: AppTypography.figureBanner.copyWith(color: accent),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

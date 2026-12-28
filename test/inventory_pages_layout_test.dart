@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
+import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/category.dart';
@@ -224,8 +225,10 @@ void main() {
         permissions: cashier,
       );
       expect(find.text('Nouveau produit'), findsNothing);
+      expect(find.text('Catégories'), findsNothing);
+      expect(find.text('Ajuster'), findsNothing);
 
-      await tester.tap(find.byTooltip("Plus d'options"));
+      await tester.tap(find.byTooltip('Plus d’options'));
       await tester.pumpAndSettle();
       expect(find.text('Mouvements de stock'), findsOneWidget);
       expect(find.text('Catégories'), findsNothing);
@@ -267,7 +270,11 @@ void main() {
       await pump(tester, const StockOverviewPage(), theme: AppTheme.light());
       await expectEndsAboveTabBar(tester, find.byType(CustomScrollView));
       expect(
-        tester.getBottomLeft(find.byType(FloatingActionButton)).dy,
+        tester
+            .getBottomLeft(
+              find.widgetWithText(PrimaryButton, 'Nouveau produit'),
+            )
+            .dy,
         lessThanOrEqualTo(640 - iosTabBarHeight),
       );
     },

@@ -163,6 +163,9 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | `StrokeIcon` | Remplacé par `AppIcons` | P1 à P3 |
 | ★ `SaleCatalogView`, `SaleProductTile`, `SaleLayoutToggle`, `SaleCartPanel` ; `SaleProductRow` refaite | Vendre : catalogue, tuile, choix grille ou liste, panier à droite | P6a |
 | ★ `ProductPictogram` (dans `ProductThumbnail`) | Sans photo : dessin selon le nom, sinon deux initiales. Partout où un produit a une image | P6a |
+| ★ `PageAppBar`, `PanelHeader`, `TabTitle`, `BottomActionBar`, `ContentWidth` | En-têtes de page, de panneau et d'onglet ; action fixée en bas ; colonne de 640 au plus sur tablette | P7 |
+| ★ `IconRow`, `IconTile` | Ligne avec icône, titre, détail et filet | P7 |
+| `ProductSearchBar`, `TabBackScope` | Venus de Vendre, partagés avec Stock | P7 |
 | ★ `AdaptiveShell`, `SplitView` | Barre, rail ou menu latéral ; liste et détail | P3 |
 | ★ `TourStep` | Bulle des visites, autour de `showcaseview` | P12 |
 | `ZigzagClipper` | Inchangé | |

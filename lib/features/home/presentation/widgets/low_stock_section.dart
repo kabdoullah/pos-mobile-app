@@ -71,8 +71,10 @@ class _LowStockRow extends StatelessWidget {
       ),
     );
     return InkWell(
-      onTap: () =>
-          context.push(Routes.productDetail.replaceFirst(':id', product.id)),
+      onTap: () => context.push(
+        Routes.productDetail.replaceFirst(':id', product.id),
+        extra: 'Accueil',
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(

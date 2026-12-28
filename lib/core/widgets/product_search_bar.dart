@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
-import '../../../../core/icons/app_icons.dart';
-import '../../../../core/responsive/responsive.dart';
-import '../../../../core/widgets/index.dart';
+import '../../app/theme/app_spacing.dart';
+import '../../app/theme/app_typography.dart';
+import '../icons/app_icons.dart';
+import '../responsive/responsive.dart';
+import 'app_search_bar.dart';
+import 'key_surface.dart';
 
-/// Recherche de l'écran Vendre, avec la touche « Scanner » à droite (scanner
+/// Recherche d'un produit (Vendre, Stock), avec la touche « Scanner » à droite (scanner
 /// plein écran).
-class SaleSearchBar extends StatelessWidget {
+class ProductSearchBar extends StatelessWidget {
   /// Crée la barre de recherche.
-  const SaleSearchBar({
+  const ProductSearchBar({
     required this.controller,
     required this.focusNode,
     required this.onChanged,

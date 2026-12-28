@@ -13,6 +13,7 @@ class DefinitionRow extends StatelessWidget {
     required this.value,
     this.emphasized = false,
     this.color,
+    this.valueColor,
     this.showDivider = false,
     this.semanticsLabel,
     super.key,
@@ -29,6 +30,9 @@ class DefinitionRow extends StatelessWidget {
 
   /// Couleur sémantique du libellé et de la valeur (écart, erreur).
   final Color? color;
+
+  /// Couleur de la valeur seule (marge) ; prime sur [color].
+  final Color? valueColor;
 
   /// Filet sous la ligne ; sans filet par défaut.
   final bool showDivider;
@@ -81,7 +85,7 @@ class DefinitionRow extends StatelessWidget {
                           ? AppTypography.figureLarge
                           : AppTypography.weight(AppTypography.label, 800))
                       .copyWith(
-                        color: color ?? colors.textPrimary,
+                        color: valueColor ?? color ?? colors.textPrimary,
                         fontFeatures: AppTypography.tabularFigures,
                       ),
             ),

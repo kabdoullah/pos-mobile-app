@@ -20,12 +20,12 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **Validé** | Rôles, états | Validée le 28/12 |
 | D-12 | Graphique interactif | Accueil | P5 | **Validé** pour l'histogramme et son animation ; toucher et filtres : F-02 | Données horaires | Validée le 28/12 |
 | D-13 | Visites guidées | Tous les modules | P12 | **Bloqué** (A-04) ; A-06 : « Premiers pas » gardés jusqu'à la P12 | Déclenchement, relance | En attente |
-| D-14 | Création d'un produit | Nouveau produit | P7 | **À faire** | Champs, marge | En attente |
-| D-15 | Doublons | Nouveau produit | P7 | **À faire** pour 2 actions ; 3ᵉ : F-03 | Doublon | En attente |
-| D-16 | Ajustement du stock | Ajuster | P7 | **À faire** pour entrée et sortie ; inventaire : F-04 | Calcul du stock | En attente |
-| D-17 | Catégories accessibles | Stock, Vendre | P7 | **À faire** | Accès, création rapide | En attente |
-| D-18 | Alertes de stock | Stock, Accueil | P5, P7 | **En cours** : accueil en P5 ; filtres en P7 | Compteurs, filtres | En attente |
-| D-19 | Recherche et filtres | Historique, Stock | P7, P8 | **À faire** | Remise à zéro, retour | En attente |
+| D-14 | Création d'un produit | Nouveau produit | P7 | **Testé** (photo comprise) | Champs, marge | En attente |
+| D-15 | Doublons | Nouveau produit | P7 | **Testé** pour 2 actions ; 3ᵉ : F-03 | Doublon | En attente |
+| D-16 | Ajustement du stock | Ajuster | P7 | **Testé** pour entrée et sortie ; inventaire : F-04 | Calcul du stock | En attente |
+| D-17 | Catégories accessibles | Stock, Vendre | P7 | **Testé** | Accès, création rapide | En attente |
+| D-18 | Alertes de stock | Stock, Accueil | P5, P7 | **Testé** : accueil en P5, filtres et ordre en P7 | Compteurs, filtres | En attente |
+| D-19 | Recherche et filtres | Historique, Stock | P7, P8 | **En cours** : Stock en P7 ; Historique en P8 | Remise à zéro, retour | En attente |
 | D-20 | Bouton « Retourner des articles » | Détail d'une vente | P8 | **Bloqué** (A-11) | Visible à 360 × 640 | En attente |
 | D-21 | Retour en deux étapes | Retour | P8 | **À faire** | Parcours complet | En attente |
 | D-22 | Ouverture de caisse | Ouvrir la caisse | P9 | **À faire** | Droits Starter | En attente |
@@ -40,7 +40,7 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-31 | Thèmes clair, sombre, système | Tous | P1 | **Validé**. Mécanisme déjà présent, couleurs changées | Démarrage, contraste | Validée le 28/12 |
 | D-32 | Animations | Tous | P1, P2, puis chaque écran | **En cours** : touches, feuilles et chargements en P2 ; le reste avec chaque écran | Animations réduites | En attente |
 | D-33 | Navigation adaptative | Navigation | P3 | **Validé** | 599/600, 1199/1200, rotation, texte à 200 % | Validée le 28/12 |
-| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : base `SplitView` faite, écrans dans leur phase | Portrait, paysage, rotation | En attente |
+| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : Vendre, Encaisser et Stock faits, les autres dans leur phase | Portrait, paysage, rotation | En attente |
 | D-35 | Choix du profil | Profils | P4 | **Validé** (A-12 : deux écrans, dernier profil ouvert directement) ; recherche : F-08 | Retour aux profils, dernier profil, images | Validée le 28/12 |
 | D-36 | Saisie du PIN | PIN | P4 | **Validé** | Tentatives, blocage, images | Validée le 28/12 |
 | D-37 | Passation facultative | Passation | P9 | **À faire** | Trois actions | En attente |
