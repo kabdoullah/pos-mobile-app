@@ -156,7 +156,6 @@ class _SubscriptionPaymentPageState
       children: [
         // 1. Combien payer.
         AppCard(
-          elevated: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

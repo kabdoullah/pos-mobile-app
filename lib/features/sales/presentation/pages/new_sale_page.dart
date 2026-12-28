@@ -304,8 +304,8 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
             ),
           ),
           if (!isSearching && categories.isNotEmpty)
-            UnderlineTabs<String?>(
-              tabs: [
+            FilterKeys<String?>(
+              filters: [
                 (value: null, label: 'Tous'),
                 for (final category in categories)
                   (value: category.id, label: category.name),

@@ -166,7 +166,7 @@ class AppTypography {
     letterSpacing: -0.2,
   );
 
-  /// Titre de section, de feuille ou de dialogue.
+  /// Titre de section ou de feuille.
   static const TextStyle sectionTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 19,
@@ -174,6 +174,16 @@ class AppTypography {
     fontVariations: [FontVariation('wght', 800), FontVariation('wdth', 108)],
     height: 1.2,
     letterSpacing: -0.1,
+  );
+
+  /// Titre d'un dialogue.
+  static const TextStyle dialogTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800), FontVariation('wdth', 106)],
+    height: 1.25,
+    letterSpacing: 0,
   );
 
   /// Titre d'un état vide ou d'un bloc dans la page.

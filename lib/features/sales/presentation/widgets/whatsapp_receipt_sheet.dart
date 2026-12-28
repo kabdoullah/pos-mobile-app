@@ -32,9 +32,8 @@ Future<void> showWhatsAppReceiptSheet(
   required Sale sale,
   List<CartItem>? items,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => WhatsAppReceiptSheet(sale: sale, items: items),
   );
 }

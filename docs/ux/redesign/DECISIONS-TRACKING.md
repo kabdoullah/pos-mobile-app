@@ -10,13 +10,13 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-01 | Palette cacao et or ambré | Tous | P1 | **Validé** | Contraste, images | Validée le 28/12 |
 | D-02 | Police : **Archivo** (remplace Manrope, ton choix du 27/12) | Tous | P1 | **Validé** | Styles, images | Validée le 28/12 |
 | D-03 | Cinq onglets, Android et iPhone | Navigation | P3 | **Bloqué** (A-03) | Navigation | En attente |
-| D-04 | Boutons avec relief | Tous | P1, P2 | **En cours** : relief dessiné et testé en P1, boutons en P2 | États, double appui | En attente |
+| D-04 | Boutons avec relief | Tous | P1, P2 | **Testé** : tous les boutons partagés ; les boutons Material bruts suivent avec leur écran | États, double appui | Composants validés le 28/12 |
 | D-05 | Grille par défaut, 2 colonnes, choix gardé | Vendre | P6a | **Bloqué** (A-08) | Préférence, colonnes | En attente |
 | D-06 | Illustrations des produits | Vendre, Stock | P6a, P7 | **Bloqué** (A-05) | Ordre de priorité | En attente |
 | D-07 | Panier fixe ; dépliable | Vendre | P6a | **À faire** pour la barre et la tablette ; dépliage : F-01 | Panier, rotation | En attente |
 | D-08 | Encaissement adaptatif | Encaisser | P6b | **À faire** | Montants, panneau | En attente |
 | D-09 | Confirmation de vente | Vente enregistrée | P6b | **Bloqué** (A-07) | Ordre des actions | En attente |
-| D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **À faire** | Six états | En attente |
+| D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **En cours** : textes et couleurs du composant en P2 ; emplacement et détail en P5 et P11 | Six états | En attente |
 | D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **À faire** | Rôles, états | En attente |
 | D-12 | Graphique interactif | Accueil | P5 | **À faire** pour l'histogramme ; toucher et filtres : F-02 | Données horaires | En attente |
 | D-13 | Visites guidées | Tous les modules | P12 | **Bloqué** (A-04, A-06) | Déclenchement, relance | En attente |
@@ -38,7 +38,7 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-29 | Écran des abonnements | Mon abonnement | P11 | **À faire** selon la maquette ; le reste : F-07, B-04 | Statuts | En attente |
 | D-30 | Rappels d'expiration | Accueil | Hors refonte | **Bloqué** (F-07) | — | En attente |
 | D-31 | Thèmes clair, sombre, système | Tous | P1 | **Validé**. Mécanisme déjà présent, couleurs changées | Démarrage, contraste | Validée le 28/12 |
-| D-32 | Animations | Tous | P1, P2, puis chaque écran | **À faire** | Animations réduites | En attente |
+| D-32 | Animations | Tous | P1, P2, puis chaque écran | **En cours** : touches, feuilles et chargements en P2 ; le reste avec chaque écran | Animations réduites | En attente |
 | D-33 | Navigation adaptative | Navigation | P3 | **À faire** | 599/600, 1199/1200 | En attente |
 | D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **À faire** | Portrait, paysage, rotation | En attente |
 | D-35 | Choix du profil | Profils | P4 | **Bloqué** (A-12) ; recherche : F-08 | Dernier profil | En attente |
@@ -49,11 +49,11 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-40 | Journal d'activité | Activité | P10 | **À faire** selon la maquette ; appareil et recherche : B-05 | Filtres | En attente |
 | D-41 | Appareils | Appareils | P10 | **À faire** selon la maquette ; dernier opérateur : B-06 | Révocation | En attente |
 | D-42 | Opérations à vérifier | À vérifier | P10 | **À faire** pour l'écran ; alerte d'accueil : F-10 | Motif, employé | En attente |
-| D-43 | États vides | Tous | P2, puis chaque écran | **À faire** | Action selon le rôle | En attente |
-| D-44 | Chargements | Tous | P2, puis chaque écran | **À faire** | Données gardées | En attente |
-| D-45 | Messages contextuels | Tous | P2, puis chaque écran | **À faire** | Bon composant | En attente |
+| D-43 | États vides | Tous | P2, puis chaque écran | **En cours** : composant refait en P2 ; textes et actions avec chaque écran | Action selon le rôle | En attente |
+| D-44 | Chargements | Tous | P2, puis chaque écran | **En cours** : respiration en P2 ; formes de contenu avec chaque écran | Données gardées | En attente |
+| D-45 | Messages contextuels | Tous | P2, puis chaque écran | **En cours** : `NoticeBanner` en P2 ; le choix du message avec chaque écran | Bon composant | En attente |
 | D-46 | Accessibilité | Tous | Chaque phase | **À faire** | 320 de large, texte à 200 % | En attente |
-| D-47 | Montants complets | Tous | P2 | **À faire** | 9 chiffres | En attente |
+| D-47 | Montants complets | Tous | P2 | **Testé** : composant refait en P2 ; à revérifier sur chaque écran | 9 chiffres | Composants validés le 28/12 |
 | D-48 | Clavier 00 et 000 | Encaisser, Caisse | Hors refonte | **Bloqué** (F-11) | — | En attente |
 | D-49 | Inscription en 3 étapes | Inscription | P4 | **À faire**. Étapes et reprise déjà présentes | Reprise | En attente |
 | D-50 | Reçus avec aperçu | Reçus | P11 | **À faire** selon la maquette ; PDF et 58 mm : F-12 | Aperçu | En attente |

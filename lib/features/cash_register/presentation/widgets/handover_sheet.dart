@@ -10,6 +10,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/session/current_operator.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
@@ -240,20 +241,11 @@ Future<HandoverChoice?> _showHandoverSheet(
   required _Option skip,
   required String cancelLabel,
 }) {
-  final reduceMotion = MediaQuery.disableAnimationsOf(context);
-  return showModalBottomSheet<HandoverChoice>(
+  return showAppSheet<HandoverChoice>(
     context: context,
-    isScrollControlled: true,
     // Un choix explicite : « Changer sans clôturer » est journalisé.
     isDismissible: false,
     enableDrag: false,
-    useRootNavigator: true,
-    sheetAnimationStyle: reduceMotion
-        ? AnimationStyle.noAnimation
-        : const AnimationStyle(
-            duration: Duration(milliseconds: 220),
-            reverseDuration: Duration(milliseconds: 180),
-          ),
     builder: (_) => _HandoverSheet(
       title: title,
       message: message,

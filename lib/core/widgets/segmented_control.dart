@@ -3,14 +3,19 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import 'key_label.dart';
+import 'key_surface.dart';
 
 /// Un segment de [SegmentedControl].
 typedef Segment<T> = ({T value, String label});
 
-/// Contrôle segmenté v2 (remplace `SegmentedButton`) : piste en creux r8,
-/// segment actif en surface avec un filet. Ni coche ni contour Material.
+/// Choix unique en touches séparées, de largeurs égales ; la touche choisie est
+/// or pâle, cerclée de cacao.
+///
+/// Un mot n'est jamais coupé : si les touches deviennent trop étroites (petit
+/// écran, texte agrandi), elles passent sur plusieurs rangées.
 class SegmentedControl<T> extends StatelessWidget {
-  /// Crée un contrôle segmenté.
+  /// Crée le choix.
   const SegmentedControl({
     required this.segments,
     required this.selected,
@@ -27,87 +32,67 @@ class SegmentedControl<T> extends StatelessWidget {
   /// Appelé au choix d'un segment.
   final ValueChanged<T> onChanged;
 
+  static const double _padding = 6;
+
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceSunken,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Row(
+    final style = AppTypography.weight(
+      AppTypography.meta,
+      700,
+    ).copyWith(color: AppColors.of(context).textPrimary);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = _columnsFor(
+          constraints.maxWidth,
+          longestWordWidth(
+            segments.map((s) => s.label),
+            style,
+            MediaQuery.textScalerOf(context),
+          ),
+        );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (i, segment) in segments.indexed) ...[
-              if (i > 0) const SizedBox(width: 3),
-              Expanded(
-                child: _SegmentButton(
-                  label: segment.label,
-                  isSelected: segment.value == selected,
-                  onTap: () => onChanged(segment.value),
+            for (var start = 0; start < segments.length; start += columns) ...[
+              if (start > 0) const SizedBox(height: AppSpacing.sm),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = start; i < start + columns; i++) ...[
+                      if (i > start) const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: i < segments.length
+                            ? _key(segments[i], style)
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
           ],
-        ),
-      ),
+        );
+      },
     );
   }
-}
 
-class _SegmentButton extends StatelessWidget {
-  const _SegmentButton({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
+  Widget _key(Segment<T> segment, TextStyle style) => KeySurface(
+    onTap: () => onChanged(segment.value),
+    isSelected: segment.value == selected,
+    minHeight: AppSpacing.buttonHeightSm,
+    padding: const EdgeInsets.symmetric(horizontal: _padding),
+    child: Text(segment.label, textAlign: TextAlign.center, style: style),
+  );
 
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final radius = BorderRadius.circular(6);
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      child: Material(
-        color: isSelected ? colors.surface : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: isSelected ? BorderSide(color: colors.border) : BorderSide.none,
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 42),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style:
-                      AppTypography.weight(
-                        AppTypography.bodyStrong,
-                        isSelected ? 700 : 600,
-                      ).copyWith(
-                        color: isSelected
-                            ? colors.textPrimary
-                            : colors.textSecondary,
-                      ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  /// Nombre de touches par rangée : toutes, sinon la moitié, sinon une.
+  int _columnsFor(double width, double longestWord) {
+    var columns = segments.length;
+    while (columns > 1) {
+      final key = (width - AppSpacing.sm * (columns - 1)) / columns;
+      if (longestWord <= key - 2 * _padding) return columns;
+      columns = (columns / 2).ceil();
+    }
+    return 1;
   }
 }

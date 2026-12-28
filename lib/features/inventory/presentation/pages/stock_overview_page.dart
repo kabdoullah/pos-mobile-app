@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../catalog/domain/entities/product.dart';
@@ -67,7 +68,7 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
   /// Choisit la catégorie filtrée (feuille) ; « Toutes » la retire.
   Future<void> _pickCategory() async {
     final categories = ref.read(categoriesProvider).value ?? const [];
-    final picked = await showModalBottomSheet<({String? id})>(
+    final picked = await showAppSheet<({String? id})>(
       context: context,
       builder: (context) => SafeArea(
         child: ListView(
@@ -159,7 +160,7 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
         data: (products) {
           if (products.isEmpty) {
             return EmptyState(
-              graphic: const PackageIcon(size: 32),
+              icon: AppIcons.package,
               title: 'Aucun produit',
               message: canEdit
                   ? 'Ajoutez votre premier produit.'
@@ -260,8 +261,8 @@ class _StockList extends ConsumerWidget {
                 ],
               ),
             ),
-            UnderlineTabs<String>(
-              tabs: [
+            FilterKeys<String>(
+              filters: [
                 (value: StockFilter.all.name, label: 'Tous'),
                 (
                   value: StockFilter.lowStock.name,

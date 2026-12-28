@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 
 /// Formate un montant FCFA avec séparateurs de milliers (ex. « 12 500 »).
@@ -18,15 +21,22 @@ String formatAmount(Decimal amount) => NumberFormat(
 /// Formate un montant FCFA en texte, devise comprise (ex. « 12 500 FCFA »).
 String formatFcfa(Decimal amount) => '${formatAmount(amount)} FCFA';
 
+/// Garde « FCFA » sur la même ligne que son montant dans un libellé de bouton.
+///
+/// À part de [formatFcfa], dont le texte part aussi à l'imprimante et sur
+/// WhatsApp.
+String keepCurrencyWithAmount(String label) =>
+    label.replaceAll(' FCFA', '\u00A0FCFA');
+
 /// Variantes de taille de l'affichage de montant.
 enum AmountSize {
-  /// Petit texte (14 sp), pour les lignes d'articles.
+  /// Petit texte (15), pour les lignes d'articles.
   small,
 
-  /// Texte moyen (18 sp), pour les sous-totaux.
+  /// Texte moyen (16), pour les sous-totaux.
   medium,
 
-  /// Grand texte (28 sp), pour les montants totaux.
+  /// Grand texte (22), pour les montants totaux.
   large,
 
   /// Texte héro (32 sp et plus), pour les totaux mis en avant (panier, reçu).
@@ -66,28 +76,29 @@ class AmountDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // RichText ne propage pas DefaultTextStyle — couleur explicite obligatoire.
-    final defaultColor = color ?? Theme.of(context).colorScheme.onSurface;
-    final textStyle = _getTextStyle().copyWith(
-      color: defaultColor,
+    final style = _getTextStyle().copyWith(
+      color: color ?? AppColors.of(context).textPrimary,
       fontFeatures: AppTypography.tabularFigures,
     );
-    final formattedAmount = formatAmount(amount);
-
-    return RichText(
-      // ✨ centre les lignes entre elles quand le montant passe à la ligne
-      // (ex: carte résumé 3 colonnes) — RichText aligne à gauche par défaut
-      textAlign: TextAlign.center,
-      text: TextSpan(
-        children: [
-          TextSpan(text: formattedAmount, style: textStyle),
-          TextSpan(
-            text: ' FCFA',
-            style: textStyle.copyWith(
-              fontSize: (textStyle.fontSize ?? 16) * 0.75,
+    // Trop étroit : le montant rétrécit, il n'est jamais coupé.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: formatAmount(amount)),
+            TextSpan(
+              text: '\u00A0FCFA',
+              style: AppTypography.weight(
+                style,
+                700,
+              ).copyWith(fontSize: math.max(12, style.fontSize! / 2)),
             ),
-          ),
-        ],
+          ],
+        ),
+        style: style,
+        maxLines: 1,
+        softWrap: false,
       ),
     );
   }

@@ -18,9 +18,8 @@ Future<void> showSellerNameSheet(
   String? current, {
   required String phone,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => SellerNameSheet(initialName: current, phone: phone),
   );
 }

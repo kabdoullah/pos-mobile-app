@@ -19,9 +19,8 @@ Future<bool> showCashMovementSheet(
   BuildContext context,
   CashMovementType type,
 ) async {
-  final saved = await showModalBottomSheet<bool>(
+  final saved = await showAppSheet<bool>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => CashMovementSheet(type: type),
   );
   return saved ?? false;

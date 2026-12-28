@@ -41,12 +41,14 @@ class KeyDecoration extends Decoration {
 
   /// Relief de la touche dans l'état [state], aux couleurs du thème courant.
   ///
-  /// [primary] : touche cacao de l'action principale. [edge] vaut 4, ou 3 pour
-  /// un filtre et les touches − et + ; un filtre choisi n'a pas de bord (0).
+  /// [primary] : touche cacao de l'action principale. [danger] : action
+  /// destructive, cerclée de rouge. [edge] vaut 4, 3 pour les touches − et +,
+  /// 0 pour un filtre, qui est plat.
   factory KeyDecoration.of(
     BuildContext context, {
     required KeyState state,
     bool primary = false,
+    bool danger = false,
     double edge = 4,
     double radius = AppSpacing.radiusKey,
   }) {
@@ -69,13 +71,22 @@ class KeyDecoration extends Decoration {
         radius: radius,
       ),
       KeyState.rest || KeyState.pressed => KeyDecoration(
-        face: !primary
-            ? c.surface
-            : state == KeyState.pressed
-            ? c.actionPressed
-            : c.action,
-        edgeColor: primary ? c.actionEdge : c.keyEdge,
-        borderColor: primary ? c.action : c.keyBorder,
+        face: switch (state) {
+          // Sans relief, seul le fond montre l'appui.
+          KeyState.pressed when !primary && edge == 0 => c.surfaceSunken,
+          KeyState.pressed when primary => c.actionPressed,
+          _ => primary ? c.action : c.surface,
+        },
+        edgeColor: primary
+            ? c.actionEdge
+            : danger
+            ? c.error
+            : c.keyEdge,
+        borderColor: primary
+            ? c.action
+            : danger
+            ? c.error
+            : c.keyBorder,
         edge: state == KeyState.pressed ? edge / 2 : edge,
         borderWidth: primary ? 0 : 1.5,
         radius: radius,

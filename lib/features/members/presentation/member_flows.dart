@@ -29,9 +29,8 @@ Future<void> addMember(BuildContext context, WidgetRef ref) async {
       !context.mounted) {
     return;
   }
-  final created = await showModalBottomSheet<(String, ActivationCode)>(
+  final created = await showAppSheet<(String, ActivationCode)>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => MemberFormSheet(
       title: 'Ajouter un employé',
       submitLabel: 'Ajouter',
@@ -60,9 +59,8 @@ Future<void> editMember(
     return;
   }
   final actions = ref.read(memberActionsProvider.notifier);
-  final saved = await showModalBottomSheet<(String, ActivationCode?)>(
+  final saved = await showAppSheet<(String, ActivationCode?)>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => MemberFormSheet(
       title: 'Modifier ${member.displayName}',
       submitLabel: 'Enregistrer',

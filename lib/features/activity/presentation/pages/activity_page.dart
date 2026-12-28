@@ -84,9 +84,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   );
 
   Future<void> _pickPeriod() async {
-    final picked = await showModalBottomSheet<DateTimeRange>(
+    final picked = await showAppSheet<DateTimeRange>(
       context: context,
-      isScrollControlled: true,
       builder: (_) => DateRangeFilterSheet(initialRange: _range),
     );
     if (picked != null && mounted) setState(() => _range = picked);
@@ -95,9 +94,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   Future<void> _pickMember() async {
     final members = await ref.read(membersRepositoryProvider).localMembers();
     if (!mounted) return;
-    final picked = await showModalBottomSheet<({String? id})>(
+    final picked = await showAppSheet<({String? id})>(
       context: context,
-      isScrollControlled: true,
       builder: (context) => _ChoiceSheet<({String? id})>(
         title: 'Membre',
         choices: [

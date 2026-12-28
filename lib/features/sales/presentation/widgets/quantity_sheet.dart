@@ -49,9 +49,8 @@ Future<QuantitySheetResult?> showQuantitySheet(
   Discount? discount,
   String? removeLabel,
 }) {
-  return showModalBottomSheet<QuantitySheetResult>(
+  return showAppSheet<QuantitySheetResult>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => _QuantitySheet(
       productName: productName,
       unitPrice: unitPrice,

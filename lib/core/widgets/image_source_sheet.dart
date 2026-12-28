@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app/theme/app_spacing.dart';
+import 'app_sheet.dart';
 
 /// Côté maximal envoyé au serveur : la photo est redimensionnée sur le
 /// téléphone avant l'envoi (données mobiles), le serveur la ramène ensuite à
@@ -18,7 +19,7 @@ Future<Object?> showImageSourceSheet(
   required String title,
   bool canRemove = false,
 }) async {
-  final choice = await showModalBottomSheet<Object>(
+  final choice = await showAppSheet<Object>(
     context: context,
     builder: (context) => SafeArea(
       child: Column(

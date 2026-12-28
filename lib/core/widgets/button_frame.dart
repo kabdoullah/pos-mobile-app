@@ -3,28 +3,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import 'amount_display.dart';
+import 'key_surface.dart';
 import 'loading_indicator.dart';
 
-/// Structure commune de `PrimaryButton` et `SecondaryButton` : pleine
-/// largeur, [height] dp de haut (48 par défaut), retour haptique, états désactivé et chargement.
+/// Contenu et comportement communs à `PrimaryButton` et `SecondaryButton` :
+/// touche pleine largeur, icône et libellé, état en cours, vibration légère.
 ///
-/// Plat (v2) : aucune ombre ; la pression se lit par un fond plus soutenu
-/// ([pressedColor]), sans ondulation. Seul le style (fond, bordure, couleurs)
-/// varie d'un bouton à l'autre. Volontairement absent de `index.dart` : les écrans utilisent les
-/// boutons nommés, jamais ce cadre directement.
+/// Inactif et en cours partagent la même apparence, sans relief : la touche ne
+/// répond plus. En cours, le rond est toujours accompagné d'un mot.
 class ButtonFrame extends StatelessWidget {
   /// Crée le cadre d'un bouton.
   const ButtonFrame({
     required this.label,
     required this.onPressed,
     required this.isLoading,
-    required this.backgroundColor,
-    required this.foregroundColor,
-    required this.progressColor,
-    required this.pressedColor,
-    this.border,
+    required this.tone,
     this.loadingLabel,
     this.icon,
     this.trailingIcon,
@@ -32,116 +29,88 @@ class ButtonFrame extends StatelessWidget {
     super.key,
   });
 
-  /// Hauteur : 48 dp, 56 dp pour les actions du parcours de vente.
+  /// Hauteur minimale : elle grandit si le libellé passe sur deux lignes.
   final double height;
 
-  /// Texte du bouton.
+  /// Libellé.
   final String label;
 
-  /// Callback à l'appui sur le bouton. Si null, le bouton est désactivé.
+  /// Action ; `null` = inactif.
   final VoidCallback? onPressed;
 
-  /// Indique si le bouton est en état de chargement.
+  /// Action en cours : la touche ne répond plus.
   final bool isLoading;
 
-  /// Couleur de fond.
-  final Color backgroundColor;
+  /// Rôle : fixe la face et la couleur du texte.
+  final KeyTone tone;
 
-  /// Couleur du libellé et des icônes.
-  final Color foregroundColor;
-
-  /// Couleur de l'indicateur de chargement.
-  final Color progressColor;
-
-  /// Fond pendant l'appui.
-  final Color pressedColor;
-
-  /// Bordure optionnelle.
-  final BoxBorder? border;
-
-  /// Libellé affiché à côté de l'indicateur pendant le chargement. Sans
-  /// libellé, seul l'indicateur est affiché.
+  /// Libellé pendant l'action ; par défaut, [label].
   final String? loadingLabel;
 
-  /// Icône de début optionnelle.
+  /// Icône avant le libellé.
   final IconData? icon;
 
-  /// Icône de fin optionnelle.
+  /// Icône après le libellé.
   final IconData? trailingIcon;
 
   @override
   Widget build(BuildContext context) {
-    final isDisabled = onPressed == null;
-    final borderRadius = BorderRadius.circular(AppSpacing.radiusControl);
-    final labelStyle = AppTypography.label.copyWith(color: foregroundColor);
+    final colors = AppColors.of(context);
+    final onPressed = isLoading ? null : this.onPressed;
+    final foreground = onPressed == null
+        ? colors.textSecondary
+        : switch (tone) {
+            KeyTone.primary => colors.onAction,
+            KeyTone.neutral => colors.textPrimary,
+            KeyTone.danger => colors.error,
+          };
+    final style = tone != KeyTone.primary
+        ? AppTypography.label
+        : height >= AppSpacing.buttonHeight
+        ? AppTypography.actionLabel
+        : AppTypography.actionLabel.copyWith(fontSize: 17);
 
     return SizedBox(
-      height: height,
       width: double.infinity,
-      child: Container(
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: borderRadius,
-          border: border,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: borderRadius,
-          child: InkWell(
-            onTap: isLoading || isDisabled
-                ? null
-                : () {
-                    unawaited(HapticFeedback.lightImpact());
-                    onPressed?.call();
-                  },
-            borderRadius: borderRadius,
-            highlightColor: pressedColor,
-            splashFactory: NoSplash.splashFactory,
-            child: Center(
-              child: isLoading && loadingLabel != null
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppLoadingIndicator.small(color: progressColor),
-                        const SizedBox(width: AppSpacing.sm),
-                        Flexible(
-                          child: Text(
-                            loadingLabel!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: labelStyle,
-                          ),
-                        ),
-                      ],
-                    )
-                  : isLoading
-                  ? AppLoadingIndicator.small(color: progressColor)
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (icon != null) ...[
-                          Icon(icon, color: foregroundColor, size: 20),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        // Libellé trop long : tronqué plutôt qu'un débordement.
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: labelStyle,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        if (trailingIcon != null) ...[
-                          const SizedBox(width: AppSpacing.sm),
-                          Icon(trailingIcon, color: foregroundColor, size: 20),
-                        ],
-                      ],
-                    ),
+      child: KeySurface(
+        tone: tone,
+        minHeight: height,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+        onTap: onPressed == null
+            ? null
+            : () {
+                unawaited(HapticFeedback.lightImpact());
+                onPressed();
+              },
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isLoading) ...[
+              AppLoadingIndicator.small(color: foreground),
+              const SizedBox(width: AppSpacing.sm),
+            ] else if (icon != null) ...[
+              Icon(icon, color: foreground, size: 22),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            // Libellé trop long : deux lignes plutôt qu'un mot coupé, et la
+            // devise reste avec son montant.
+            Flexible(
+              child: Text(
+                keepCurrencyWithAmount(
+                  isLoading ? loadingLabel ?? label : label,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: style.copyWith(color: foreground),
+                textAlign: TextAlign.center,
+              ),
             ),
-          ),
+            if (!isLoading && trailingIcon != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Icon(trailingIcon, color: foreground, size: 22),
+            ],
+          ],
         ),
       ),
     );

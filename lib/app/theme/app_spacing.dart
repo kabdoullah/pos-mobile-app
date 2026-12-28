@@ -43,14 +43,17 @@ class AppSpacing {
   /// Rayon d'une touche et d'un champ. 12 pt.
   static const double radiusKey = 12;
 
-  /// Rayon d'un bandeau de message. 16 pt.
+  /// Rayon d'un grand bloc d'état (synchronisation, bulle de visite). 16 pt.
   static const double radiusBanner = 16;
 
   /// Rayon d'une feuille et d'un dialogue. 24 pt.
   static const double radiusSheet = 24;
 
-  /// Rayon d'une feuille flottante et d'un dialogue sur iPhone. 30 pt.
-  static const double radiusSheetIos = 30;
+  /// Rayon d'une feuille flottante sur iPhone. 34 pt.
+  static const double radiusSheetIos = 34;
+
+  /// Rayon d'un dialogue sur iPhone. 30 pt.
+  static const double radiusDialogIos = 30;
 
   /// Rayon des contrôles pas encore redessinés : celui des touches.
   static const double radiusControl = radiusKey;
@@ -62,17 +65,17 @@ class AppSpacing {
   static const double radiusFull = 999;
 
   // Zones tactiles / tailles adaptées au toucher
-  /// Hauteur des actions du parcours de vente (Nouvelle vente, Encaisser,
-  /// Valider, reçu) : geste répété au comptoir, une main occupée.
-  static const double buttonHeight = 56;
+  /// Hauteur de l'action principale fixée en bas de l'écran. 62 pt.
+  static const double buttonHeight = 62;
 
-  /// Hauteur standard des contrôles (v2) : boutons hors parcours de vente,
-  /// boutons secondaires et tertiaires.
-  static const double buttonHeightSm = 48;
+  /// Hauteur des autres boutons et des choix en touches. 52 pt.
+  static const double buttonHeightSm = 52;
 
-  /// Hauteur de champ de saisie : 48 pt, comme les contrôles (v2).
-  /// Usage : TextField, TextFormField, champs de recherche, listes déroulantes.
-  static const double inputHeight = 48;
+  /// Hauteur d'un champ de saisie. 52 pt.
+  static const double inputHeight = 52;
+
+  /// Hauteur d'un champ de recherche. 50 pt.
+  static const double searchHeight = 50;
 
   /// Hauteur d'un champ de montant. 60 pt.
   static const double amountFieldHeight = 60;

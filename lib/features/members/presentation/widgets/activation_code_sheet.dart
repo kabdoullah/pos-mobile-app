@@ -14,12 +14,10 @@ Future<void> showActivationCode(
   required String name,
   required ActivationCode code,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     isDismissible: false,
     enableDrag: false,
-    // Petit écran : le bouton « C’est noté » reste atteignable.
-    isScrollControlled: true,
     builder: (context) => _ActivationCodeSheet(name: name, code: code),
   );
 }

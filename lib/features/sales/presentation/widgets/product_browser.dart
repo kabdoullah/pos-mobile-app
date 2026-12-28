@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../catalog/domain/entities/product.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
@@ -78,7 +79,7 @@ class ProductBrowser extends StatelessWidget {
         return SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyState(
-            graphic: const PackageIcon(size: 32),
+            icon: AppIcons.package,
             title: 'Aucun produit pour l’instant',
             message: onAddProduct == null
                 ? 'Le catalogue de la boutique est vide.'

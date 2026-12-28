@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:mobile/core/icons/app_icons.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/storage/cash_count_mode_storage.dart';
@@ -99,10 +100,10 @@ void main() {
       tester,
     ) async {
       final count = await pumpForm(tester);
-      final minus = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.remove).first,
+      final minus = tester.widget<KeySurface>(
+        find.widgetWithIcon(KeySurface, AppIcons.minus).first,
       );
-      expect(minus.onPressed, isNull);
+      expect(minus.onTap, isNull);
       expect(count.value.quantityOf(bill10000), 0);
     });
 
@@ -209,7 +210,7 @@ void main() {
       await tester.tap(
         find.widgetWithText(
           PrimaryButton,
-          'Ouvrir avec ${formatFcfa(d('25000'))}',
+          keepCurrencyWithAmount('Ouvrir avec ${formatFcfa(d('25000'))}'),
         ),
       );
       await tester.pumpAndSettle();

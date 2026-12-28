@@ -9,7 +9,7 @@ import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/error_mapper.dart';
 import 'package:mobile/core/utils/email_validator.dart';
-import 'package:mobile/core/widgets/app_dialog.dart';
+import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:mobile/features/auth/presentation/widgets/forgot_password_dialog.dart';
 import 'package:mobile/features/auth/providers/auth_di_providers.dart';
@@ -109,8 +109,8 @@ void main() {
 
       expect(find.text('Envoi…'), findsOneWidget);
       expect(find.byType(AppDialog), findsOneWidget);
-      final cancel = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Annuler'),
+      final cancel = tester.widget<SecondaryButton>(
+        find.widgetWithText(SecondaryButton, 'Annuler'),
       );
       expect(cancel.onPressed, isNull);
 

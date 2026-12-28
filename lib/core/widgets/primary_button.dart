@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'button_frame.dart';
-import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import 'key_surface.dart';
 
-/// Bouton d'action principal pleine largeur, couleur `action` (cacao), plat.
+/// Bouton d'action principal pleine largeur : touche cacao avec relief.
 ///
-/// 48 dp de haut, 56 dp dans le parcours de vente ([height]). Un seul par
-/// écran. Gère les états de chargement et désactivé.
+/// 52 pt de haut, 62 pour l'action fixée en bas de l'écran ([height]). Un seul
+/// par écran. Gère les états en cours et inactif.
 class PrimaryButton extends StatelessWidget {
   /// Crée un bouton principal.
   const PrimaryButton({
@@ -22,11 +22,12 @@ class PrimaryButton extends StatelessWidget {
     super.key,
   });
 
-  /// Hauteur : 48 dp (v2) ; `AppSpacing.buttonHeight` (56 dp) pour les
-  /// actions du parcours de vente (Nouvelle vente, Encaisser, Valider, reçu).
+  /// Hauteur : 52 ; `AppSpacing.buttonHeight` (62) pour l'action principale
+  /// fixée en bas de l'écran.
   final double height;
 
-  /// Action destructive (supprimer, vider) : fond `error` au lieu de `action`.
+  /// Action destructive (supprimer, vider) : touche claire cerclée de rouge,
+  /// pour ne pas l'offrir comme l'action attendue.
   final bool isDangerous;
 
   /// Texte du bouton.
@@ -39,7 +40,7 @@ class PrimaryButton extends StatelessWidget {
   final bool isLoading;
 
   /// Libellé affiché à côté de l'indicateur pendant le chargement (ex.
-  /// « Connexion… »). Sans libellé, seul l'indicateur est affiché.
+  /// « Connexion… ») ; sans lui, [label] reste affiché.
   final String? loadingLabel;
 
   /// Icône de début optionnelle.
@@ -49,32 +50,14 @@ class PrimaryButton extends StatelessWidget {
   final IconData? trailingIcon;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final isDisabled = onPressed == null;
-
-    return ButtonFrame(
-      height: height,
-      label: label,
-      onPressed: onPressed,
-      isLoading: isLoading,
-      loadingLabel: loadingLabel,
-      icon: icon,
-      trailingIcon: trailingIcon,
-      backgroundColor: isDisabled
-          ? colors.surfaceSunken
-          : isDangerous
-          ? colors.error
-          : colors.action,
-      foregroundColor: isDisabled
-          ? colors.textSecondary
-          : isDangerous
-          ? colors.surface
-          : colors.onAction,
-      progressColor: isDangerous ? colors.surface : colors.onAction,
-      pressedColor: isDangerous
-          ? colors.textPrimary.withValues(alpha: 0.12)
-          : colors.actionPressed,
-    );
-  }
+  Widget build(BuildContext context) => ButtonFrame(
+    label: label,
+    onPressed: onPressed,
+    isLoading: isLoading,
+    loadingLabel: loadingLabel,
+    icon: icon,
+    trailingIcon: trailingIcon,
+    height: height,
+    tone: isDangerous ? KeyTone.danger : KeyTone.primary,
+  );
 }

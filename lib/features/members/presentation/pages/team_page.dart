@@ -284,20 +284,16 @@ class _MemberListBody extends StatelessWidget {
               ),
             ),
           )
-        : Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: AppListGroup(
-              dividerIndent: 0,
-              children: [
-                for (final m in members)
-                  MemberRow(
-                    member: m,
-                    showAmount: showAmount,
-                    selected: m.id == selectedId,
-                    onTap: () => onOpen(m),
-                  ),
-              ],
-            ),
+        : AppListGroup(
+            children: [
+              for (final m in members)
+                MemberRow(
+                  member: m,
+                  showAmount: showAmount,
+                  selected: m.id == selectedId,
+                  onTap: () => onOpen(m),
+                ),
+            ],
           );
     return AnimatedSwitcher(
       duration: reduceMotion

@@ -94,9 +94,8 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
       return;
     }
     final today = ref.read(todayProvider);
-    final picked = await showModalBottomSheet<DateTimeRange>(
+    final picked = await showAppSheet<DateTimeRange>(
       context: context,
-      isScrollControlled: true,
       builder: (_) => DateRangeFilterSheet(initialRange: _rangeAt(today)),
     );
     if (picked == null || !mounted) return;
@@ -167,8 +166,8 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
           if (ownOnly)
             const OverlineHeader('Mes ventes du jour')
           else
-            UnderlineTabs<_Period>(
-              tabs: [
+            FilterKeys<_Period>(
+              filters: [
                 (value: _Period.today, label: 'Aujourd’hui'),
                 (value: _Period.yesterday, label: 'Hier'),
                 (value: _Period.week, label: '7 jours'),

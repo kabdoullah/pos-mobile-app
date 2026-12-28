@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../auth/domain/entities/member.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/providers/operator_since_provider.dart';
@@ -79,17 +80,8 @@ class OperatorChip extends ConsumerWidget {
     WidgetRef ref,
     Member member,
   ) async {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final choice = await showModalBottomSheet<_MenuChoice>(
+    final choice = await showAppSheet<_MenuChoice>(
       context: context,
-      // Au-dessus de la barre d'onglets du shell.
-      useRootNavigator: true,
-      sheetAnimationStyle: reduceMotion
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: Duration(milliseconds: 220),
-              reverseDuration: Duration(milliseconds: 180),
-            ),
       builder: (_) => _OperatorMenu(member: member),
     );
     if (!context.mounted) return;

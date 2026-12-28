@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/index.dart';
 
 /// Niveau d'un avertissement de caisse.
 enum CashNoticeLevel {
@@ -16,9 +15,9 @@ enum CashNoticeLevel {
   error,
 }
 
-/// Bandeau d'avertissement d'une session de caisse, pleine largeur (aplat
-/// d'erreur pour un refus du serveur, note à plat sinon), avec un contenu
-/// supplémentaire optionnel ([child] : champ et bouton de correction).
+/// Bandeau d'avertissement d'une session de caisse : un [NoticeBanner] aux
+/// marges de l'écran, avec un contenu supplémentaire optionnel ([child] : champ
+/// et bouton de correction).
 class CashNoticeBanner extends StatelessWidget {
   /// Crée un bandeau.
   const CashNoticeBanner({
@@ -42,80 +41,20 @@ class CashNoticeBanner extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final title = this.title;
-    final child = this.child;
-    final isError = level == CashNoticeLevel.error;
-    // Refus du serveur : seul aplat de couleur (message bloquant). Point à
-    // vérifier ou information : note à plat, point de couleur.
-    final foreground = isError ? colors.onErrorSubtle : colors.textPrimary;
-    final dot = switch (level) {
-      CashNoticeLevel.info => colors.textSecondary,
-      CashNoticeLevel.warning => colors.warning,
-      CashNoticeLevel.error => colors.onErrorSubtle,
-    };
-    final style = AppTypography.body.copyWith(
-      height: 1.4,
-      color: foreground,
-      fontFeatures: AppTypography.tabularFigures,
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: isError ? colors.errorSubtle : colors.surface,
-        border: isError
-            ? null
-            : Border(
-                top: BorderSide(color: colors.border),
-                bottom: BorderSide(color: colors.border),
-              ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm + AppSpacing.xs,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: dot,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const SizedBox.square(dimension: 8),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm + 2),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        if (title != null)
-                          TextSpan(
-                            text: '$title. ',
-                            style: AppTypography.strong,
-                          ),
-                        TextSpan(text: message),
-                      ],
-                    ),
-                    style: style,
-                  ),
-                ),
-              ],
-            ),
-            if (child != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              child,
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.xs,
+    ),
+    child: NoticeBanner(
+      title: title,
+      message: message,
+      tone: switch (level) {
+        CashNoticeLevel.info => StatusTone.neutral,
+        CashNoticeLevel.warning => StatusTone.warning,
+        CashNoticeLevel.error => StatusTone.error,
+      },
+      child: child,
+    ),
+  );
 }
