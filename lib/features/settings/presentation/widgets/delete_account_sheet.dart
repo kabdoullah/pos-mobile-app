@@ -10,9 +10,8 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 /// Ouvre la feuille de confirmation par mot de passe de la suppression du
 /// compte (ADR-0011).
 Future<void> showDeleteAccountSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => const DeleteAccountSheet(),
   );
 }

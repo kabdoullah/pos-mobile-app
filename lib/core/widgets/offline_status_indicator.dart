@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/app_animations.dart';
 import 'status_indicator.dart';
 
 import '../providers/connectivity_provider.dart';
@@ -29,15 +30,15 @@ class OfflineStatusIndicator extends ConsumerWidget {
     final pendingCount = ref.watch(pendingSyncCountProvider).value ?? 0;
 
     final state = switch ((isOnline, syncStatus)) {
-      (false, _) => ('Hors ligne', StatusTone.warning),
+      (false, _) => ('Pas de réseau', StatusTone.neutral),
       _ when pendingCount == 0 => null,
-      (true, SyncStatusSyncing()) => ('Synchro…', StatusTone.neutral),
-      (true, SyncStatusError()) => ('Non envoyé', StatusTone.error),
+      (true, SyncStatusSyncing()) => ('Envoi en cours…', StatusTone.neutral),
+      (true, SyncStatusError()) => ('Envoi échoué', StatusTone.warning),
       _ => ('$pendingCount en attente', StatusTone.neutral),
     };
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 150),
+      duration: AppMotion.of(context, AppAnimations.quick),
       child: switch (state) {
         null => const SizedBox.shrink(),
         (final label, final tone) => Semantics(

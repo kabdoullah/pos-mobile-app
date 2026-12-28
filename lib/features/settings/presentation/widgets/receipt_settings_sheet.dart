@@ -19,9 +19,8 @@ const receiptFooterMaxLength = 200;
 
 /// Ouvre la feuille de réglage des reçus pour [store].
 Future<void> showReceiptSettingsSheet(BuildContext context, Store store) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => ReceiptSettingsSheet(store: store),
   );
 }

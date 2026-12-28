@@ -233,7 +233,12 @@ void main() {
       await tester.pump();
       expect(cart.quantityOf('Coca-Cola 33cl'), 1);
       expect(find.text('1 article'), findsOneWidget);
-      expect(find.text('Encaisser · ${formatFcfa(d('2000'))}'), findsOneWidget);
+      expect(
+        find.text(
+          keepCurrencyWithAmount('Encaisser · ${formatFcfa(d('2000'))}'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byTooltip('Augmenter'));
       await tester.pump();
@@ -474,6 +479,22 @@ void main() {
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
       expect(container.read(cartProvider).unitCount, 3);
+    });
+
+    testWidgets('double appui sur « Valider la vente » : une seule demande', (
+      tester,
+    ) async {
+      final container = await pumpPage(tester);
+      await openCheckoutWithCoca(tester);
+
+      // Deux appuis avant que l'écran ait pu se redessiner.
+      final validate = find.widgetWithText(PrimaryButton, 'Valider la vente');
+      await tester.tap(validate);
+      await tester.tap(validate);
+      await tester.pumpAndSettle();
+      verify(
+        container.read(cashRegisterRepositoryProvider).getActiveSession,
+      ).called(1);
     });
 
     testWidgets('caisse fermée à la validation : ouverture, panier gardé', (

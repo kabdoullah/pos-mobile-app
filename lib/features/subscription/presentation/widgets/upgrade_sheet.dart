@@ -25,9 +25,8 @@ Future<bool> requireFeature(
   PlanFeature feature,
 ) async {
   if (ref.read(entitlementsProvider).can(feature)) return true;
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => UpgradeSheet(feature: feature),
   );
   return false;

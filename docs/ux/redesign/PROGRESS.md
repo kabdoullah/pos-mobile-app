@@ -4,9 +4,46 @@
 |---|---|---|---|
 | P0 Audit et préparation | Terminée | `docs/refonte-p0` | Validée le 27 décembre 2026 |
 | P1 Fondations | Terminée | `feat/refonte-p1-fondations` | Validée le 28 décembre 2026 |
-| P2 à P13 | À faire | | |
+| P2 Composants partagés | Terminée | `feat/refonte-p2-composants` | Validée le 28 décembre 2026 |
+| P3 à P13 | À faire | | |
 
 Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026.
+
+## P2 — 28 décembre 2026
+
+**Fait**
+
+- Une seule touche (`KeySurface`) pour les boutons, choix, filtres et − / + : repos, appui, choisie, inactive, en cours, danger.
+- Choix et filtres en touches séparées, or pâle une fois choisies. `UnderlineTabs` devient `FilterKeys`.
+- Champs, recherche, montants, lignes, états vides, chargements, dialogues : style des maquettes, signatures inchangées sauf `AppCard.elevated`, retiré (un seul usage).
+- `NoticeBanner` pour les bandeaux, `showAppSheet` pour les 24 feuilles : collée en bas sur Android, flottante sur iPhone.
+- Captures dans [captures-p2](captures-p2/).
+
+**Contradictions des maquettes, et choix fait**
+
+| Sujet | Maquettes | Choix |
+|---|---|---|
+| Rayon des bandeaux | 16 sur la planche des formes, 12 sur les écrans et la planche des composants | 12 ; 16 pour les grands blocs d'état |
+| Relief des filtres | Bord de 3 dans la planche des formes, aucun sur les écrans | Aucun ; 3 pour − et + |
+| Rayon iPhone | 30 sur la planche, 34 pour les feuilles des écrans | Feuille 34, dialogue 30 |
+
+**Autres choix**
+
+- Un libellé trop long passe sur deux lignes au lieu d'être coupé. Conséquence provisoire : « Encaisser · 4 000 FCFA » tient sur deux lignes dans la barre du panier, jusqu'à P6 (la maquette n'écrit que « Encaisser »).
+- Le voile des feuilles couvre la barre d'onglets, comme dans les maquettes. Un test vérifie qu'un verrouillage ferme la feuille ouverte.
+- Le message de synchronisation passe de « Hors ligne », « Synchro… » et « Non envoyé » à « Pas de réseau », « Envoi en cours… » et « Envoi échoué » (planche des messages). Les autres textes « Hors ligne » changent avec leur écran.
+- Croix « Fermer » et titres des feuilles : avec chaque écran.
+- `ViewModeSwitch` (grille ou liste), prévu en P2 ou P6 : reporté en P6, avec l'écran qui l'utilise.
+
+**Tests existants modifiés**, car ils décrivaient l'ancien style : `core_confirm_dialog` (hauteur 48 → 52), `core_app_thumbnail` et `core_dark_mode_contrast` (styles), `returns_pages` et `cash_register_count_form` (icône et touche −), `auth_forgot_password` (type du bouton « Annuler »), `home_page_layout` (« Envoi échoué »), `cash_register_pages` (titre et message du bandeau séparés). `returns_pages`, `cash_register_count_form`, `cash_register_pages` et `sales_new_sale_page` cherchent aussi « FCFA » avec une espace insécable dans les boutons.
+
+**Tests** : 1 376 réussis, aucun échec (1 316 après P1). Analyse sans remarque. Rien ne déborde à 320 de large avec un texte à 200 % sur les composants.
+
+**Simulateur** : composants affichés sur un iPhone 18 Pro simulé (iOS 27), en clair et en sombre, par une page d'essai temporaire absente du dépôt. Les écrans complets n'y ont pas été parcourus.
+
+**Non vérifié** : Android et appareils réels (aucun disponible), fluidité (mode profil sur appareil), vibration, lecteur d'écran.
+
+**Outil** : avec Xcode 27, `flutter build ios --simulator` échoue (« does not contain architectures ») ; `flutter run -d <simulateur>` fonctionne.
 
 ## P1 — 28 décembre 2026
 

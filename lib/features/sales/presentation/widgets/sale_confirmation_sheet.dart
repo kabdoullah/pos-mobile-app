@@ -40,10 +40,8 @@ Future<void> showSaleConfirmationSheet(
   required List<CartItem> items,
   required Decimal change,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
     builder: (_) =>
         SaleConfirmationSheet(sale: sale, items: items, change: change),
   );

@@ -4,9 +4,8 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 
-/// Ligne d'une liste de définitions v2 (récapitulatifs de caisse, détails) :
-/// libellé à gauche en texte secondaire, valeur 16/500 tabulaire à droite,
-/// filet dessous.
+/// Ligne d'un récapitulatif (caisse, détails) : libellé à gauche en texte
+/// secondaire, valeur à droite.
 class DefinitionRow extends StatelessWidget {
   /// Crée la ligne.
   const DefinitionRow({
@@ -14,7 +13,7 @@ class DefinitionRow extends StatelessWidget {
     required this.value,
     this.emphasized = false,
     this.color,
-    this.showDivider = true,
+    this.showDivider = false,
     this.semanticsLabel,
     super.key,
   });
@@ -25,13 +24,13 @@ class DefinitionRow extends StatelessWidget {
   /// Valeur affichée (montant formaté, texte court).
   final String value;
 
-  /// Ligne de total : libellé et valeur en texte principal 600.
+  /// Ligne de total : libellé en gras, valeur en grand chiffre.
   final bool emphasized;
 
   /// Couleur sémantique du libellé et de la valeur (écart, erreur).
   final Color? color;
 
-  /// Filet sous la ligne.
+  /// Filet sous la ligne ; sans filet par défaut.
   final bool showDivider;
 
   /// Lecture d'écran (ex. « plus 40 175 FCFA ») ; par défaut libellé et
@@ -41,47 +40,52 @@ class DefinitionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final labelColor =
-        color ?? (emphasized ? colors.textPrimary : colors.textSecondary);
     final strong = emphasized || color != null;
     return Semantics(
       container: true,
       label: semanticsLabel ?? '$label : $value',
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: showDivider
-              ? Border(bottom: BorderSide(color: colors.border))
-              : null,
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: emphasized ? AppSpacing.minTapTarget : 34,
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 3),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style:
-                      (strong ? AppTypography.bodyStrong : AppTypography.body)
-                          .copyWith(color: labelColor),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                value,
-                style:
-                    AppTypography.weight(
-                      AppTypography.bodyStrong,
-                      strong ? 800 : 700,
-                    ).copyWith(
-                      color: color ?? colors.textPrimary,
-                      fontFeatures: AppTypography.tabularFigures,
-                    ),
-              ),
-            ],
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: showDivider
+            ? BoxDecoration(
+                border: Border(bottom: BorderSide(color: colors.border)),
+              )
+            : null,
+        // Trop long pour une ligne (petit écran, texte agrandi) : la valeur
+        // passe dessous, entière.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.s12,
+          children: [
+            Text(
+              label,
+              style: (strong ? AppTypography.label : AppTypography.body)
+                  .copyWith(
+                    color:
+                        color ??
+                        (emphasized
+                            ? colors.textPrimary
+                            : colors.textSecondary),
+                  ),
+            ),
+            Text(
+              value,
+              textAlign: TextAlign.end,
+              style:
+                  (emphasized
+                          ? AppTypography.figureLarge
+                          : AppTypography.weight(AppTypography.label, 800))
+                      .copyWith(
+                        color: color ?? colors.textPrimary,
+                        fontFeatures: AppTypography.tabularFigures,
+                      ),
+            ),
+          ],
         ),
       ),
     );

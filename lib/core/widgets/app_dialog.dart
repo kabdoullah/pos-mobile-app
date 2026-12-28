@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import 'primary_button.dart';
+import 'secondary_button.dart';
 
-/// Dialogue v2 : titre 20/600, message en `textSecondary`, contenu libre,
-/// puis les actions empilées pleine largeur (l'action principale en haut,
-/// « Annuler » en bouton texte dessous).
+/// Dialogue : titre, message en `textSecondary`, contenu libre, puis les
+/// actions empilées pleine largeur (l'action principale en haut, « Annuler »
+/// dessous).
 ///
-/// Le cadre (surface, rayon 12, ombre ou filet) vient du `DialogTheme`.
+/// Le cadre vient du `DialogTheme` ; sur iPhone, les coins sont plus ronds et
+/// le titre plus petit.
 class AppDialog extends StatelessWidget {
   /// Crée un dialogue.
   const AppDialog({
@@ -35,17 +38,22 @@ class AppDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final message = this.message;
+    final isApple = Theme.of(context).platform == TargetPlatform.iOS;
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: AppSpacing.lg,
-      ),
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 420),
+      shape: isApple
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDialogIos),
+              side: BorderSide(color: colors.border),
+            )
+          : null,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          20,
+          AppSpacing.s20,
           AppSpacing.lg,
-          20,
-          AppSpacing.md,
+          AppSpacing.s20,
+          AppSpacing.s20,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -53,21 +61,25 @@ class AppDialog extends StatelessWidget {
           children: [
             Text(
               title,
-              style: AppTypography.sectionTitle.copyWith(
+              style: AppTypography.dialogTitle.copyWith(
                 color: colors.textPrimary,
+                fontSize: isApple ? 19 : null,
               ),
             ),
             if (message != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 message,
                 style: AppTypography.body.copyWith(color: colors.textSecondary),
               ),
             ],
-            for (final child in body) ...[const SizedBox(height: 12), child],
-            const SizedBox(height: AppSpacing.md),
+            for (final child in body) ...[
+              const SizedBox(height: AppSpacing.s12),
+              child,
+            ],
+            const SizedBox(height: AppSpacing.s20),
             for (final (i, action) in actions.indexed) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.xs),
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
               action,
             ],
           ],
@@ -77,10 +89,10 @@ class AppDialog extends StatelessWidget {
   }
 }
 
-/// Bouton texte pleine largeur pour les actions tertiaires d'un dialogue
-/// (Annuler, Revenir, Fermer).
+/// Action secondaire d'un dialogue (Annuler, Revenir, Fermer) : touche claire
+/// pleine largeur, sous l'action principale.
 class AppDialogTextAction extends StatelessWidget {
-  /// Crée une action texte.
+  /// Crée une action secondaire.
   const AppDialogTextAction({
     required this.label,
     required this.onPressed,
@@ -94,20 +106,11 @@ class AppDialogTextAction extends StatelessWidget {
   /// Callback ; null désactive le bouton.
   final VoidCallback? onPressed;
 
-  /// Action destructrice (suppression) : libellé en couleur d'erreur.
+  /// Action destructrice (suppression) : touche cerclée de rouge.
   final bool isDangerous;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppSpacing.buttonHeightSm,
-      child: TextButton(
-        onPressed: onPressed,
-        style: isDangerous
-            ? TextButton.styleFrom(foregroundColor: AppColors.of(context).error)
-            : null,
-        child: Text(label),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => isDangerous
+      ? PrimaryButton(label: label, onPressed: onPressed, isDangerous: true)
+      : SecondaryButton(label: label, onPressed: onPressed);
 }

@@ -25,9 +25,8 @@ Future<DiscountSheetResult?> showDiscountSheet(
   required Decimal gross,
   Discount? initial,
 }) {
-  return showModalBottomSheet<DiscountSheetResult>(
+  return showAppSheet<DiscountSheetResult>(
     context: context,
-    isScrollControlled: true,
     builder: (_) =>
         _DiscountSheet(title: title, gross: gross, initial: initial),
   );

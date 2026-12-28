@@ -92,7 +92,7 @@ class _RemoteHistory extends ConsumerWidget {
                   Center(
                     child: TextButton(
                       style: TextButton.styleFrom(
-                        minimumSize: const Size(0, AppSpacing.buttonHeightSm),
+                        minimumSize: const Size(0, AppSpacing.minTapTarget),
                       ),
                       onPressed: notifier.loadMore,
                       child: Text(

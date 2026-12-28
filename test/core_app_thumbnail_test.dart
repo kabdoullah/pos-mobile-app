@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mobile/app/theme/app_typography.dart';
 import 'package:mobile/app/theme/app_colors.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/widgets/index.dart';
@@ -74,8 +75,7 @@ void main() {
         findsNothing,
       );
       final title = tester.widget<Text>(find.text('Aucun produit'));
-      expect(title.style!.fontSize, 18);
-      expect(title.style!.fontWeight, FontWeight.w600);
+      expect(title.style!.fontSize, AppTypography.stepTitle.fontSize);
     },
   );
 

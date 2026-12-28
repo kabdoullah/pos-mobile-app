@@ -20,9 +20,8 @@ Future<bool> showReturnConfirmationSheet(
   required RefundMethod refundMethod,
   required Decimal total,
 }) async {
-  final confirmed = await showModalBottomSheet<bool>(
+  final confirmed = await showAppSheet<bool>(
     context: context,
-    isScrollControlled: true,
     builder: (context) => _ConfirmationSheet(
       selections: selections,
       reason: reason,

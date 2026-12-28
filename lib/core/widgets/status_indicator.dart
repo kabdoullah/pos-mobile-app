@@ -60,7 +60,9 @@ class StatusIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = tone.colorIn(context);
-    final style = emphasized ? AppTypography.label : AppTypography.meta;
+    final style = emphasized
+        ? AppTypography.label
+        : AppTypography.weight(AppTypography.meta, 700);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

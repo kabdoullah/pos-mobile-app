@@ -235,35 +235,32 @@ class _PeriodOption extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isSelected
-                          ? colors.selectedBorder
-                          : colors.borderStrong,
-                      width: isSelected ? 6 : 2,
-                    ),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected
+                        ? colors.selectedBorder
+                        : colors.borderStrong,
+                    width: isSelected ? 6 : 2,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: isSelected
-                        ? AppTypography.bodyStrong
-                        : AppTypography.body,
-                  ),
+              ),
+              const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  label,
+                  style: isSelected
+                      ? AppTypography.bodyStrong
+                      : AppTypography.body,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

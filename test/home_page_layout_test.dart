@@ -414,7 +414,7 @@ void main() {
       sync: const SyncStatusError(message: 'serveur'),
       pending: 3,
     );
-    expect(find.text('Non envoyé'), findsOneWidget);
+    expect(find.text('Envoi échoué'), findsOneWidget);
     expect(
       find.text(
         '3 envois en échec. Ils sont gardés sur ce téléphone.',

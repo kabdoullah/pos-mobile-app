@@ -36,9 +36,9 @@ void main() {
       final cancel = tester.getRect(find.byType(AppDialogTextAction));
       expect(cancel.top, greaterThanOrEqualTo(confirm.bottom));
       expect(cancel.width, confirm.width);
-      // Boutons de dialogue en 48 dp (maquette v2), 56 sur les écrans.
-      expect(confirm.height, 48);
-      expect(cancel.height, 48);
+      // Touches de dialogue : 52 (refonte « Les touches »).
+      expect(confirm.height, 52);
+      expect(cancel.height, 52);
       expect(tester.takeException(), isNull);
     },
   );

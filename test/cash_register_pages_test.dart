@@ -328,7 +328,10 @@ void main() {
       findsOneWidget,
     );
     final button = tester.widget<PrimaryButton>(
-      find.widgetWithText(PrimaryButton, 'Retirer ${formatFcfa(d('60000'))}'),
+      find.widgetWithText(
+        PrimaryButton,
+        keepCurrencyWithAmount('Retirer ${formatFcfa(d('60000'))}'),
+      ),
     );
     expect(button.onPressed, isNull);
 
@@ -337,7 +340,10 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Le tiroir contient'), findsNothing);
     expect(
-      find.widgetWithText(PrimaryButton, 'Ajouter ${formatFcfa(d('60000'))}'),
+      find.widgetWithText(
+        PrimaryButton,
+        keepCurrencyWithAmount('Ajouter ${formatFcfa(d('60000'))}'),
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -651,13 +657,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text(
-          'Retour refusé. ${formatFcfa(d('2500'))} rendus non comptés dans le '
-          'solde.',
-          findRichText: true,
-        ),
+        find.text('${formatFcfa(d('2500'))} rendus non comptés dans le solde.'),
         findsOneWidget,
       );
+      expect(find.text('Retour refusé'), findsOneWidget);
       // Chiffres du serveur, solde figé à la clôture.
       expect(
         find.bySemanticsLabel(RegExp('^Ventes en espèces \\(7\\) :')),
@@ -743,13 +746,8 @@ void main() {
       );
       await pumpCash(tester, '/cash/sessions/s1', online: false);
 
-      expect(
-        find.text(
-          'Refusé par le serveur. Cette caisse est déjà clôturée.',
-          findRichText: true,
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Cette caisse est déjà clôturée.'), findsOneWidget);
+      expect(find.text('Refusé par le serveur'), findsOneWidget);
       expect(find.text('Refusée'), findsOneWidget);
       expect(find.text('Renvoyer la clôture'), findsNothing);
     });
@@ -764,12 +762,10 @@ void main() {
     await pumpCash(tester, Routes.cashHistory, online: false);
 
     expect(
-      find.textContaining(
-        'Hors ligne. Sessions de ce téléphone uniquement',
-        findRichText: true,
-      ),
+      find.textContaining('Sessions de ce téléphone uniquement'),
       findsOneWidget,
     );
+    expect(find.text('Hors ligne'), findsOneWidget);
     expect(find.text('Écart − ${formatFcfa(d('1000'))}'), findsOneWidget);
     verifyNever(() => repo.fetchRemoteHistory(cursor: any(named: 'cursor')));
   });

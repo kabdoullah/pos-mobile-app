@@ -14,9 +14,8 @@ Future<void> showAccountEmailSheet(
   BuildContext context, {
   String? currentEmail,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => AccountEmailSheet(currentEmail: currentEmail),
   );
 }

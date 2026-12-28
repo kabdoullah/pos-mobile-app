@@ -10,9 +10,8 @@ import '../providers/auth_providers.dart';
 /// Ouvre « Code PIN oublié » : le mot de passe du compte, vérifié en ligne,
 /// permet de choisir un nouveau PIN.
 Future<void> showForgotPinSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => const ForgotPinSheet(),
   );
 }

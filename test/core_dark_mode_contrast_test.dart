@@ -187,9 +187,9 @@ void main() {
         greaterThanOrEqualTo(4.5),
       );
 
-      // Action destructive : texte `surface` sur fond `error`.
-      final bg = AppColors.of(tester.element(find.text('Vider'))).error;
-      expect(contrast(painted('Vider'), bg), greaterThanOrEqualTo(4.5));
+      // Action destructive : texte `error` sur la face de la touche.
+      final face = AppColors.of(tester.element(find.text('Vider'))).surface;
+      expect(contrast(painted('Vider'), face), greaterThanOrEqualTo(4.5));
     });
   }
 }

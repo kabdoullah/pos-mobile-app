@@ -11,9 +11,8 @@ import '../providers/inventory_providers.dart';
 
 /// Ouvre la feuille d'ajustement de stock d'un produit.
 Future<void> showStockAdjustmentSheet(BuildContext context, String productId) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => StockAdjustmentSheet(productId: productId),
   );
 }

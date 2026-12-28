@@ -338,7 +338,7 @@ void main() {
       expect(
         find.widgetWithText(
           PrimaryButton,
-          'Ouvrir avec ${formatFcfa(Decimal.zero)}',
+          keepCurrencyWithAmount('Ouvrir avec ${formatFcfa(Decimal.zero)}'),
         ),
         findsOneWidget,
       );
@@ -354,13 +354,13 @@ void main() {
       );
       await tester.tap(find.byTooltip('Augmenter'));
       await tester.pumpAndSettle();
-      final increase = tester.widget<IconButton>(
-        find.ancestor(
+      final increase = tester.widget<KeySurface>(
+        find.descendant(
           of: find.byTooltip('Augmenter'),
-          matching: find.byType(IconButton),
+          matching: find.byType(KeySurface),
         ),
       );
-      expect(increase.onPressed, isNull);
+      expect(increase.onTap, isNull);
     });
 
     testWidgets('motif « Autre » : commentaire exigé près du champ', (

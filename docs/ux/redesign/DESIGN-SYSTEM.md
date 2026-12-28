@@ -95,9 +95,9 @@ Les tailles viennent de `DS-Typographie`. Les couples graisse / largeur sont les
 |---|---|---|
 | Espacements | 4, 8, **12**, 16, **20**, 24, 32, 48 | ★ `AppSpacing.s12`, `s20` ; 64 disparaît |
 | Bord d'écran ; entre touches ; dans une ligne ; entre sections | 16 ; 8 ; 12 ; 24 | |
-| Rayon : filtre, touche, bandeau, feuille | 10, 12, 16, 24 | ★ `radiusFilter`, `radiusKey`, `radiusBanner`, `radiusSheet` |
-| Rayon : dialogue et feuille flottante iPhone | 30 | ★ `radiusSheetIos` |
-| Relief | bord intérieur bas de 4 (3 pour −/+ et filtres), sans flou | ★ `KeyDecoration` |
+| Rayon : filtre, touche et bandeau, grand bloc d'état, feuille | 10, 12, 16, 24 | ★ `radiusFilter`, `radiusKey`, `radiusBanner`, `radiusSheet` |
+| Rayon iPhone : dialogue, feuille flottante | 30, 34 | ★ `radiusDialogIos`, `radiusSheetIos` |
+| Relief | bord intérieur bas de 4 (3 pour −/+, aucun pour les filtres et choix rapides), sans flou | ★ `KeyDecoration` |
 | Contour de touche ; choisi | 1,5 ; 2 | |
 | Action principale | 62 | `buttonHeight` : 56 → 62 |
 | Action secondaire, champ, choix de paiement | 52 à 58 | `buttonHeightSm` : 48 → 52 |
@@ -109,7 +109,7 @@ Les tailles viennent de `DS-Typographie`. Les couples graisse / largeur sont les
 
 **Champ actif** : contour de 2 dans la couleur du texte (relevé sur les maquettes).
 
-**Hauteurs.** Les hauteurs d'action, de bouton et de champ changent en P2, avec les composants : un test existant fixe les boutons de dialogue à 48.
+**Hauteurs.** Action principale 62, bouton 52, champ 52, recherche 50, champ de montant 60 : appliquées en P2. Ce sont des minimums, la touche grandit avec le texte.
 
 ## 4. Mouvement
 
@@ -158,6 +158,14 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | ★ `AdaptiveShell`, `SplitView` | Barre, rail ou menu latéral ; liste et détail | P3 |
 | ★ `TourStep` | Bulle des visites, autour de `showcaseview` | P12 |
 | `ZigzagClipper` | Inchangé | |
+
+### Règles d'usage (P2)
+
+- **Touche** : `KeySurface` dessine le relief et les états ; `PrimaryButton`, `SecondaryButton`, `SegmentedControl`, `FilterKeys`, `QuickChoiceButton` et `QuantityStepper` s'appuient dessus. Ne pas redessiner une touche dans un écran.
+- **Feuille** : toujours `showAppSheet`. Un test refuse tout autre appel à `showModalBottomSheet`.
+- **Bandeau** : toujours `NoticeBanner`, avec une icône et un titre ou une phrase.
+- **Libellé trop long** : deux lignes, jamais « … ». Dans un bouton, le montant reste avec « FCFA ».
+- **En cours** : le rond est accompagné d'un mot, la touche ne répond plus.
 
 ## 7. Largeurs d'écran
 

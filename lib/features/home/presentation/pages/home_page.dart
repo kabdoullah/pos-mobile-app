@@ -258,7 +258,7 @@ class _OpenContent extends ConsumerWidget {
     }
 
     final link = TextButton.styleFrom(
-      minimumSize: const Size(0, AppSpacing.buttonHeightSm),
+      minimumSize: const Size(0, AppSpacing.minTapTarget),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
     );
     final permissions = ref.watch(permissionsProvider);

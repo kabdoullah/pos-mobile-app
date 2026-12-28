@@ -62,10 +62,16 @@ class AppTheme {
       inversePrimary: brightness == Brightness.light
           ? AppColors.dark.actionText
           : AppColors.light.actionText,
-      scrim: c.textPrimary.withValues(alpha: 0.5),
+      scrim: _scrim(c, brightness),
       shadow: c.elevationShadow,
     );
   }
+
+  /// Voile sous une feuille ou un dialogue.
+  static Color _scrim(AppColors c, Brightness brightness) =>
+      brightness == Brightness.light
+      ? c.textPrimary.withValues(alpha: 0.62)
+      : Colors.black.withValues(alpha: 0.7);
 
   static ThemeData _build(AppColors c, Brightness brightness) {
     final cs = _colorScheme(c, brightness);
@@ -101,7 +107,7 @@ class AppTheme {
         thickness: 1,
         space: AppSpacing.md,
       ),
-      snackBarTheme: _buildSnackBarTheme(c),
+      snackBarTheme: _buildSnackBarTheme(c, cs),
       dialogTheme: _buildDialogTheme(c, brightness),
       bottomSheetTheme: _buildBottomSheetTheme(c, brightness),
       popupMenuTheme: _buildPopupMenuTheme(c),
@@ -207,10 +213,10 @@ class AppTheme {
     );
   }
 
-  /// Champ : surface, filet `borderStrong` (3:1), focus 2 dp `action`,
-  /// erreur 2 dp `error`, rayon 8, 48 dp de haut.
+  /// Champ : surface, contour `borderStrong` (3:1), 2 pt en saisie
+  /// (`textPrimary`) et en erreur (`error`).
   static InputDecorationTheme _buildInputDecorationTheme(AppColors c) {
-    OutlineInputBorder border(Color color, [double width = 1]) =>
+    OutlineInputBorder border(Color color, [double width = 1.5]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
           borderSide: BorderSide(color: color, width: width),
@@ -307,7 +313,7 @@ class AppTheme {
     );
   }
 
-  /// Action tertiaire (Voir tout, Vider) : texte `actionText` 16/600, 48 dp
+  /// Action tertiaire (Voir tout, Vider) : texte `actionText`, 44 de haut
   /// ([AppColors.action] ne passe pas l'AA sur le fond en sombre).
   static TextButtonThemeData _buildTextButtonTheme(AppColors c) {
     return TextButtonThemeData(
@@ -324,7 +330,7 @@ class AppTheme {
         ),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         minimumSize: const WidgetStatePropertyAll(
-          Size(48, AppSpacing.buttonHeightSm),
+          Size(48, AppSpacing.minTapTarget),
         ),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 10),
@@ -436,30 +442,24 @@ class AppTheme {
     );
   }
 
-  /// Filet des surfaces flottantes : seulement en sombre, où l'ombre ne se
-  /// voit pas ; en clair, l'ombre seule suffit.
-  static BorderSide _floatingSide(AppColors c, Brightness brightness) =>
-      brightness == Brightness.dark
-      ? BorderSide(color: c.border)
-      : BorderSide.none;
-
-  /// Dialogue : surface, rayon 12, ombre niveau 1 (filet en sombre).
+  /// Dialogue : surface, rayon 24, filet, sans ombre (le voile suffit).
   static DialogThemeData _buildDialogTheme(AppColors c, Brightness brightness) {
     return DialogThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 8,
-      shadowColor: c.elevationShadow.withValues(alpha: 0.12),
+      barrierColor: _scrim(c, brightness),
+      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusSheet),
-        side: _floatingSide(c, brightness),
+        side: BorderSide(color: c.border),
       ),
-      titleTextStyle: AppTypography.sectionTitle.copyWith(color: c.textPrimary),
+      titleTextStyle: AppTypography.dialogTitle.copyWith(color: c.textPrimary),
       contentTextStyle: AppTypography.body.copyWith(color: c.textPrimary),
     );
   }
 
-  /// Feuille : surface, rayon 12 en haut, sans poignée, ombre niveau 1.
+  /// Feuille : surface, rayon 24 en haut, filet, sans ombre. Ouverte par
+  /// `showAppSheet`, qui ajoute la poignée et la forme flottante d'iPhone.
   static BottomSheetThemeData _buildBottomSheetTheme(
     AppColors c,
     Brightness brightness,
@@ -467,16 +467,16 @@ class AppTheme {
     return BottomSheetThemeData(
       backgroundColor: c.surface,
       modalBackgroundColor: c.surface,
+      modalBarrierColor: _scrim(c, brightness),
       surfaceTintColor: Colors.transparent,
-      elevation: 8,
-      modalElevation: 8,
-      shadowColor: c.elevationShadow.withValues(alpha: 0.12),
+      elevation: 0,
+      modalElevation: 0,
       showDragHandle: false,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppSpacing.radiusSheet),
         ),
-        side: _floatingSide(c, brightness),
+        side: BorderSide(color: c.border),
       ),
     );
   }
@@ -495,12 +495,12 @@ class AppTheme {
     );
   }
 
-  /// Toast : fond `textPrimary`, texte `canvas`, rayon 8.
-  static SnackBarThemeData _buildSnackBarTheme(AppColors c) {
+  /// Message bref : fond `textPrimary`, texte `canvas`, action en clair.
+  static SnackBarThemeData _buildSnackBarTheme(AppColors c, ColorScheme cs) {
     return SnackBarThemeData(
       backgroundColor: c.textPrimary,
       contentTextStyle: AppTypography.bodyStrong.copyWith(color: c.canvas),
-      actionTextColor: c.canvas,
+      actionTextColor: cs.inversePrimary,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -516,8 +516,9 @@ class AppTheme {
             states.contains(WidgetState.selected) ? c.onAction : c.borderStrong,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.selected) ? c.action : c.surfaceSunken,
+        (states) => states.contains(WidgetState.selected)
+            ? c.action
+            : Colors.transparent,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) =>

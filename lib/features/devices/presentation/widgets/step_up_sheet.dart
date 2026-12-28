@@ -11,9 +11,8 @@ import '../providers/devices_providers.dart';
 /// (authentification renforcée, valable 5 minutes). True si le serveur l'a
 /// accepté : le jeton est alors gardé en mémoire ([StepUpSession]).
 Future<bool> showStepUpSheet(BuildContext context) async {
-  final confirmed = await showModalBottomSheet<bool>(
+  final confirmed = await showAppSheet<bool>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => const StepUpSheet(),
   );
   return confirmed ?? false;
