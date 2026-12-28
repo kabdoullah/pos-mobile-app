@@ -74,18 +74,6 @@ void main() {
     });
   });
 
-  group('cashSharePercent', () {
-    test('null si rien encaissé', () {
-      expect(cashSharePercent(stats()), isNull);
-    });
-
-    test('part des espèces arrondie', () {
-      expect(cashSharePercent(stats(cash: '2000', mobile: '1000')), 67);
-      expect(cashSharePercent(stats(cash: '0', mobile: '500')), 0);
-      expect(cashSharePercent(stats(cash: '500', mobile: '0')), 100);
-    });
-  });
-
   group('salesUpTo', () {
     Sale at(int hour, int minute, String total) => Sale(
       discountAmount: Decimal.zero,

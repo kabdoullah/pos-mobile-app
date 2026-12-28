@@ -7,9 +7,62 @@
 | P2 Composants partagés | Terminée | `feat/refonte-p2-composants` | Validée le 28 décembre 2026 |
 | P3 Navigation | Terminée | `feat/refonte-p3-navigation` | Validée le 28 décembre 2026 |
 | P4 Connexion et inscription | Terminée | `feat/refonte-p4-connexion` | Validée le 28 décembre 2026 |
-| P5 à P13 | À faire | | |
+| P5 Accueil | Terminée | `feat/refonte-p5-accueil` | Validée le 28 décembre 2026 |
+| P6 à P13 | À faire | | |
 
-Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS) et A-12 (profils puis PIN, sur deux écrans), le 28 décembre 2026.
+Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans) et A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), le 28 décembre 2026.
+
+## P5 — 28 décembre 2026
+
+**Fait**
+
+- Un seul grand montant en tête, l'écart avec hier à la même heure, puis les ventes heure par heure.
+- Un bouton principal selon la situation : « Ouvrir la caisse » quand elle est fermée, « Nouvelle vente » sinon.
+- La caisse en deux lignes ; bénéfice estimé, ventes et panier moyen sur une ligne ; alertes de stock.
+- Accueil du caissier : ses ventes du jour, ses dernières ventes, la caisse.
+- États : caisse fermée, chargement, résumé illisible, envois en échec, hors ligne, boutique neuve, premiers pas, e-mail à confirmer.
+- Trois mises en page : téléphone, téléphone en paysage, tablette en deux colonnes.
+- Aucun calcul modifié : dans `home_providers.dart`, seuls ont été supprimés les calculs que l'écran n'affiche plus.
+- Captures dans [captures-p5](captures-p5/).
+
+**Décision du 28 décembre 2026 : suivre la maquette.** Quatre informations quittent l'accueil : la marge en %, la répartition espèces / mobile money, les dernières ventes du propriétaire et du gérant sur téléphone (toujours sur tablette et dans l'Historique), le résumé de la journée d'hier. La marge du jour et le résumé d'hier ne sont plus affichés nulle part.
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| « Nouvelle vente » | Caissier seulement | Tout opérateur qui a le droit de vendre (maquette et D-11) |
+| « Clôturer » et « Entrée / sortie » | Liens sur l'accueil | Dans « Ma caisse », en touchant le bloc ; un appui de plus |
+| Caisse oubliée la veille | « Clôturer la caisse » | « Clôturer » reste direct sur l'accueil |
+| Mobile money hors tiroir, dernier comptage | Dans le bloc caisse | Dans « Ma caisse » |
+| Bénéfice, panier, montants des listes | Avec « FCFA » | Sans, comme la maquette ; l'unité reste lue par les lecteurs d'écran |
+| Dernières ventes | Articles vendus | Heure et moyen de paiement |
+| Boutique neuve | « 0 sur 3 » | « Remplissez votre boutique », avec l'import Excel qui existait déjà dans Stock |
+
+**Ajouts par rapport aux maquettes**, pour ne pas tromper ni bloquer :
+
+- « net de … remboursés » et « Bénéfice partiel » : sans eux, les montants seraient mal compris.
+- Icône discrète quand des envois restent à faire en ligne (D-10) ; un appui donne leur nombre.
+- Histogramme gardé hors ligne : les données sont sur le téléphone.
+- Alertes de stock gardées pour le caissier, comme avant ; sa maquette ne les dessine pas.
+- Touche de l'opérateur gardée sur un téléphone en paysage : sans elle, on ne pourrait pas verrouiller.
+
+**Tests existants modifiés**, car ils décrivaient l'ancien écran : `home_page_layout`, `home_metrics` (part des espèces retirée), `cash_register_pages` (bloc caisse de l'accueil). Le test « propriétaire : pas de Nouvelle vente » est remplacé par « opérateur sans droit de vendre ». Tests ajoutés : `home_amounts` (montants par rôle, de la base locale à l'écran), 14 images de référence, texte à 200 % sur quatre tailles d'écran.
+
+**Vérifié**
+
+- 1 472 tests passent, analyse et mise en forme sans remarque.
+- Même base locale dans l'ancien et le nouvel accueil : montants identiques pour le propriétaire, le gérant et le caissier.
+- 220 captures comparées à celles de la P4 : hors de l'accueil, seul change « matin » / « après-midi » sur l'ouverture de caisse, selon l'heure du test.
+- iPhone 18 Pro simulé (iOS 27), connexion simulée, vraie base locale remplie pour l'essai : un test d'interface Apple ouvre la caisse, passe par « Ma caisse », tourne le téléphone, change d'utilisateur, vérifie que le caissier ne voit que ses 2 ventes et aucun bénéfice, puis ouvre une vente. Le serveur n'a pas été utilisé.
+
+**Non fait ou non vérifié**
+
+- Toucher une barre pour lire son montant, filtres Jour / Semaine / Mois : F-02.
+- Dessins des produits dans les alertes : A-05, P6a. L'icône de colis reste en attendant.
+- Android, iPad et iPhone réels.
+
+**Défaut déjà présent, non corrigé ici** : après une reconnexion, une boutique qui n'a encore jamais vendu voit l'accueil d'une boutique neuve le temps que ses produits se rechargent. Une seule vente suffit à l'éviter.
 
 ## P4 — 28 décembre 2026
 

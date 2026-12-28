@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../catalog/domain/entities/product.dart';
@@ -32,24 +33,22 @@ class LowStockSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OverlineHeader(
+        SectionHeader(
           'Alertes de stock',
           actionLabel: 'Voir tout',
           onAction: onSeeStock,
         ),
-        FlatList(
-          children: [
-            for (final product in products.take(_previewCount))
-              _LowStockRow(product: product),
-          ],
-        ),
+        for (final (index, product)
+            in products.take(_previewCount).indexed) ...[
+          if (index > 0) const Divider(height: 1),
+          _LowStockRow(product: product),
+        ],
       ],
     );
   }
 }
 
-/// Vignette, nom et gravité (rupture / stock bas), quantité restante à
-/// droite.
+/// Vignette et nom ; à droite, « Rupture » ou ce qu'il reste.
 class _LowStockRow extends StatelessWidget {
   const _LowStockRow({required this.product});
 
@@ -57,51 +56,49 @@ class _LowStockRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final out = product.stockLevel == StockLevel.outOfStock;
     final stock = product.currentStock ?? 0;
+    final level = Text(
+      out
+          ? 'Rupture'
+          : stock == 1
+          ? '1 restant'
+          : '$stock restants',
+      style: AppTypography.weight(AppTypography.meta, 700).copyWith(
+        color: out ? colors.error : colors.warning,
+        fontFeatures: AppTypography.tabularFigures,
+      ),
+    );
     return InkWell(
       onTap: () =>
           context.push(Routes.productDetail.replaceFirst(':id', product.id)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
             children: [
               ProductThumbnail(product: product, size: 40),
-              const SizedBox(width: AppSpacing.sm + 4),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       product.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodyStrong,
                     ),
-                    StatusIndicator(
-                      label: out ? 'Rupture' : 'Stock bas',
-                      tone: out ? StatusTone.error : StatusTone.warning,
-                    ),
+                    if (context.hasLargeText) level,
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                switch (stock) {
-                  <= 0 => '0',
-                  1 => '1 restant',
-                  _ => '$stock restants',
-                },
-                style: AppTypography.metaRegular.copyWith(
-                  color: AppColors.of(context).textSecondary,
-                  fontFeatures: AppTypography.tabularFigures,
-                ),
-              ),
+              if (!context.hasLargeText) ...[
+                const SizedBox(width: AppSpacing.sm),
+                level,
+              ],
             ],
           ),
         ),

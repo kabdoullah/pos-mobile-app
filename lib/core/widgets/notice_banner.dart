@@ -17,6 +17,9 @@ class NoticeBanner extends StatelessWidget {
     this.tone = StatusTone.neutral,
     this.icon,
     this.child,
+    this.actionLabel,
+    this.actionIcon,
+    this.onAction,
     super.key,
   });
 
@@ -34,6 +37,15 @@ class NoticeBanner extends StatelessWidget {
 
   /// Contenu sous le texte (bouton, champ de correction).
   final Widget? child;
+
+  /// Lien sous le texte, aligné avec lui (« Réessayer »).
+  final String? actionLabel;
+
+  /// Icône du lien.
+  final IconData? actionIcon;
+
+  /// Action du lien.
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +113,16 @@ class NoticeBanner extends StatelessWidget {
                           fontFeatures: AppTypography.tabularFigures,
                         ),
                       ),
+                      if (actionLabel case final label?)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            alignment: Alignment.centerLeft,
+                          ),
+                          onPressed: onAction,
+                          icon: actionIcon == null ? null : Icon(actionIcon),
+                          label: Text(label),
+                        ),
                     ],
                   ),
                 ),

@@ -66,6 +66,9 @@ abstract final class AppIcons {
   /// Déplier vers le haut.
   static const IconData caretUp = IconData(0xe13c, fontFamily: _regular);
 
+  /// Baisse.
+  static const IconData caretDown = IconData(0xe136, fontFamily: _regular);
+
   /// Affichage en grille.
   static const IconData squaresFour = IconData(0xe464, fontFamily: _regular);
 
@@ -217,6 +220,7 @@ abstract final class AppIcons {
     'caretLeft': caretLeft,
     'arrowLeft': arrowLeft,
     'caretUp': caretUp,
+    'caretDown': caretDown,
     'squaresFour': squaresFour,
     'listBullets': listBullets,
     'trash': trash,

@@ -880,10 +880,6 @@ void main() {
               at: DateTime(2026),
             )),
           ),
-          yesterdayRecapProvider.overrideWith(
-            (ref) => Stream.value((count: 0, gross: Decimal.zero)),
-          ),
-          todaySaleItemsProvider.overrideWith((ref) => Stream.value(const {})),
           recentSalesProvider.overrideWith((ref) => Stream.value(const [])),
         ],
         retry: (_, _) => null,
@@ -905,7 +901,7 @@ void main() {
     ).thenAnswer((_) => Stream.error(StateError('drift')));
     await pumpHome(tester);
 
-    expect(find.text('Caisse ouverte'), findsOneWidget);
+    expect(find.textContaining('Caisse ouverte'), findsOneWidget);
     expect(find.text('Solde indisponible'), findsOneWidget);
     expect(find.byType(SkeletonBox), findsNothing);
     expect(tester.takeException(), isNull);
@@ -915,9 +911,11 @@ void main() {
     stubActive(openSession(), summary());
     await pumpHome(tester);
 
-    expect(find.textContaining('Espèces dans le tiroir'), findsOneWidget);
-    expect(find.text(formatFcfa(d('47500'))), findsOneWidget);
-    await tester.tap(find.text('Entrée / sortie'));
+    expect(
+      find.text('${formatFcfa(d('47500'))} dans le tiroir'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Gérer'));
     await tester.pumpAndSettle();
     expect(find.text('page caisse'), findsOneWidget);
   });
@@ -930,7 +928,7 @@ void main() {
 
     expect(find.text('Caisse non clôturée'), findsOneWidget);
     expect(find.textContaining('depuis hier'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Clôturer la caisse'));
+    await tester.tap(find.widgetWithText(TextButton, 'Clôturer'));
     await tester.pumpAndSettle();
     expect(find.text('page clôture'), findsOneWidget);
   });

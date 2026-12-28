@@ -35,6 +35,10 @@ extension ResponsiveContext on BuildContext {
   /// Orientation : vrai en portrait (hauteur > largeur).
   bool get isPortrait => screenHeight > screenWidth;
 
+  /// Vrai quand le texte est agrandi au point que deux colonnes ne tiennent
+  /// plus côte à côte : ce qui était à droite passe alors dessous.
+  bool get hasLargeText => MediaQuery.textScalerOf(this).scale(1) > 1.4;
+
   /// Densité de pixels de l'appareil (pixels logiques → pixels physiques).
   /// Aide à détecter les écrans retina / haute densité.
   double get devicePixelRatio => MediaQuery.of(this).devicePixelRatio;

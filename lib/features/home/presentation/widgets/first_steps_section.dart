@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../app/theme/key_decoration.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/router/main_shell.dart';
 import '../../../../core/widgets/index.dart';
@@ -38,137 +40,103 @@ FirstSteps? watchFirstSteps(WidgetRef ref) {
   );
 }
 
-/// Vrai quand la section « Premiers pas » est affichée : ni masquée, ni
-/// terminée. Faux tant que les données ne sont pas lues.
-bool watchFirstStepsVisible(WidgetRef ref) {
+/// Avancement à afficher sur l'accueil ; `null` quand « Premiers pas » n'y est
+/// pas : masqués, terminés, pas encore lus, ou opérateur qui ne gère pas le
+/// catalogue (la mise en route ne le concerne pas).
+FirstSteps? watchShownFirstSteps(WidgetRef ref) {
   final steps = watchFirstSteps(ref);
+  // Pas encore lu : supposé masqué, pour éviter une apparition fugace.
   final hidden = ref.watch(firstStepsHiddenProvider).value ?? true;
-  return !hidden &&
-      steps != null &&
-      !(steps.product && steps.register && steps.sale);
+  final canSetUp = ref
+      .watch(permissionsProvider)
+      .can(AppPermission.catalogEdit);
+  if (steps == null || hidden || !canSetUp) return null;
+  return steps.product && steps.register && steps.sale ? null : steps;
 }
 
 /// « Premiers pas » de l'accueil : produit, caisse, première vente. Chaque
 /// étape à faire mène à son action ; la section disparaît après la première
-/// vente (toutes les étapes faites).
+/// vente.
 class FirstStepsSection extends ConsumerWidget {
-  /// Crée la section.
-  const FirstStepsSection({super.key});
+  /// Crée la section pour [steps].
+  const FirstStepsSection({required this.steps, super.key});
+
+  /// Avancement, d'après [watchShownFirstSteps].
+  final FirstSteps steps;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Masquée par l'utilisateur, ou pas encore lue (pas d'apparition fugace).
-    final steps = watchFirstSteps(ref);
-    // Mise en route de la boutique : celui qui gère le catalogue.
-    final canSetUp = ref
-        .watch(permissionsProvider)
-        .can(AppPermission.catalogEdit);
-    if (steps == null || !canSetUp || !watchFirstStepsVisible(ref)) {
-      return const SizedBox.shrink();
-    }
-    final colors = AppColors.of(context);
     final done = [steps.product, steps.register, steps.sale];
-    final doneCount = done.where((d) => d).length;
     // Étape en cours : la première pas encore faite.
     final current = done.indexOf(false);
-
+    // Une vente demande une caisse ouverte : refermée depuis, elle passe avant.
+    final session = ref.watch(activeCashSessionProvider);
+    final reopen = steps.register && session.hasValue && session.value == null;
     final rows = [
       (
         title: 'Ajouter un premier produit',
         detail: 'Nom et prix suffisent',
+        button: 'Ajouter un produit',
+        icon: AppIcons.plus,
         action: () => context.push(Routes.productNew),
       ),
       (
         title: 'Ouvrir la caisse',
         detail: 'Avec votre fond de caisse',
+        button: 'Ouvrir la caisse',
+        icon: AppIcons.money,
         action: () => showOpenCashSession(context),
       ),
       (
         title: 'Faire une première vente',
         detail: 'Même une vente d’essai',
+        button: 'Nouvelle vente',
+        icon: AppIcons.plus,
         action: () => StatefulNavigationShell.of(
           context,
         ).goBranch(ShellBranch.sale.index),
       ),
     ];
 
+    final button = rows[reopen && current == 2 ? 1 : current];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OverlineHeader('Premiers pas', trailing: '$doneCount sur 3'),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            0,
-            AppSpacing.md,
-            AppSpacing.sm,
+        SectionHeader(
+          'Premiers pas',
+          trailing: '${done.where((d) => d).length} sur 3',
+        ),
+        for (final (i, row) in rows.indexed) ...[
+          _StepRow(
+            number: i + 1,
+            title: row.title,
+            detail: row.detail,
+            isDone: done[i],
+            isCurrent: i == current,
+            onTap: done[i] ? null : row.action,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: doneCount / 3,
-              minHeight: 4,
-              color: colors.selectedBorder,
-              backgroundColor: colors.border,
-            ),
+          const Divider(height: 1),
+        ],
+        const SizedBox(height: 18),
+        PrimaryButton(
+          label: button.button,
+          icon: button.icon,
+          height: AppSpacing.buttonHeight,
+          onPressed: button.action,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton(
+          onPressed: () => ref.read(firstStepsHiddenProvider.notifier).hide(),
+          child: const Text('Masquer les premiers pas'),
+        ),
+        Text(
+          'Revoir le tutoriel depuis Paramètres',
+          textAlign: TextAlign.center,
+          style: AppTypography.metaRegular.copyWith(
+            color: AppColors.of(context).textSecondary,
           ),
         ),
-        FlatList(
-          children: [
-            for (final (i, row) in rows.indexed)
-              _StepRow(
-                number: i + 1,
-                title: row.title,
-                detail: row.detail,
-                isDone: done[i],
-                isCurrent: i == current,
-                onTap: done[i] ? null : row.action,
-              ),
-          ],
-        ),
-        // Seul bouton plein de l'accueil pendant les premiers pas : l'étape
-        // en cours (produit, puis caisse). La vente passe par l'onglet.
-        if (current == 0 || current == 1)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              0,
-            ),
-            child: PrimaryButton(
-              label: current == 0 ? 'Ajouter un produit' : 'Ouvrir la caisse',
-              onPressed: rows[current].action,
-            ),
-          ),
-        // Masquable dès qu'une étape est faite ; le tutoriel reste dans les
-        // Paramètres.
-        if (doneCount > 0)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            // Bouton puis indice : passent à la ligne sur petit écran.
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: () =>
-                      ref.read(firstStepsHiddenProvider.notifier).hide(),
-                  child: const Text('Masquer les premiers pas'),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm + 2,
-                  ),
-                  child: Text(
-                    'Revoir le tutoriel depuis Paramètres',
-                    style: AppTypography.meta.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }
@@ -200,83 +168,141 @@ class _StepRow extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        child: Stack(
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 60),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    if (!isDone) ...[
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isCurrent
-                                ? colors.action
-                                : colors.borderStrong,
-                            width: isCurrent ? 2 : 1,
-                          ),
-                        ),
-                        child: SizedBox.square(
-                          dimension: 28,
-                          child: Center(
-                            child: Text(
-                              '$number',
-                              style: AppTypography.weight(
-                                AppTypography.meta,
-                                700,
-                              ).copyWith(color: colors.textPrimary),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm + 4),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: AppTypography.bodyStrong.copyWith(
-                              color: isDone ? colors.textSecondary : null,
-                            ),
-                          ),
-                          if (!isDone)
-                            Text(
-                              detail,
-                              style: AppTypography.metaRegular.copyWith(
-                                color: colors.textSecondary,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDone
+                        ? colors.successSubtle
+                        : isCurrent
+                        ? colors.actionSubtle
+                        : colors.surfaceSunken,
+                  ),
+                  child: isDone
+                      ? Icon(AppIcons.check, size: 20, color: colors.success)
+                      : Text(
+                          '$number',
+                          textScaler: TextScaler.noScaling,
+                          style: AppTypography.weight(AppTypography.label, 800)
+                              .copyWith(
+                                color: isCurrent
+                                    ? colors.onActionSubtle
+                                    : colors.textSecondary,
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (isDone)
-                      const StatusIndicator(
-                        label: 'Fait',
-                        tone: StatusTone.success,
-                      ),
-                  ],
+                        ),
                 ),
-              ),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTypography.bodyStrong.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        isDone ? 'Fait' : detail,
+                        style: AppTypography.metaRegular.copyWith(
+                          color: isDone ? colors.success : colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            if (isCurrent)
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                child: SizedBox(
-                  width: 3,
-                  child: ColoredBox(color: colors.selectedBorder),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Boutique toute neuve, ni produit ni caisse ouverte : une seule chose à
+/// faire, remplir la boutique.
+class NewStoreView extends StatelessWidget {
+  /// Crée la vue.
+  const NewStoreView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final goods in Goods.values)
+                    Container(
+                      width: 84,
+                      height: 88,
+                      padding: const EdgeInsets.only(bottom: 4),
+                      alignment: Alignment.center,
+                      decoration: KeyDecoration(
+                        face: colors.surfaceSunken,
+                        edgeColor: colors.keyEdge,
+                        borderColor: colors.keyBorder,
+                      ),
+                      child: GoodsPictogram(goods),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Remplissez votre boutique',
+                  style: AppTypography.stepTitle.copyWith(
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
-          ],
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Ajoutez un premier produit. Un nom et un prix suffisent pour '
+                'commencer à vendre.',
+                style: AppTypography.body.copyWith(
+                  fontSize: 17,
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s20),
+              PrimaryButton(
+                label: 'Ajouter un produit',
+                icon: AppIcons.plus,
+                height: AppSpacing.buttonHeight,
+                onPressed: () => context.push(Routes.productNew),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SecondaryButton(
+                label: 'Importer un fichier Excel',
+                icon: AppIcons.fileText,
+                onPressed: () => context.push(Routes.productImport),
+              ),
+            ],
+          ),
         ),
       ),
     );

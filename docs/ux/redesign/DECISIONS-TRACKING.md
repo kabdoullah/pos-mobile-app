@@ -16,15 +16,15 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-07 | Panier fixe ; dépliable | Vendre | P6a | **À faire** pour la barre et la tablette ; dépliage : F-01 | Panier, rotation | En attente |
 | D-08 | Encaissement adaptatif | Encaisser | P6b | **À faire** | Montants, panneau | En attente |
 | D-09 | Confirmation de vente | Vente enregistrée | P6b | **Bloqué** (A-07) | Ordre des actions | En attente |
-| D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **En cours** : textes et couleurs du composant en P2 ; emplacement et détail en P5 et P11 | Six états | En attente |
-| D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **À faire** | Rôles, états | En attente |
-| D-12 | Graphique interactif | Accueil | P5 | **À faire** pour l'histogramme ; toucher et filtres : F-02 | Données horaires | En attente |
-| D-13 | Visites guidées | Tous les modules | P12 | **Bloqué** (A-04, A-06) | Déclenchement, relance | En attente |
+| D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **En cours** : composant en P2 ; accueil en P5 (icône et nombre, bandeaux) ; détail en P11 | Six états | En attente |
+| D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **Validé** | Rôles, états | Validée le 28/12 |
+| D-12 | Graphique interactif | Accueil | P5 | **Validé** pour l'histogramme et son animation ; toucher et filtres : F-02 | Données horaires | Validée le 28/12 |
+| D-13 | Visites guidées | Tous les modules | P12 | **Bloqué** (A-04) ; A-06 : « Premiers pas » gardés jusqu'à la P12 | Déclenchement, relance | En attente |
 | D-14 | Création d'un produit | Nouveau produit | P7 | **À faire** | Champs, marge | En attente |
 | D-15 | Doublons | Nouveau produit | P7 | **À faire** pour 2 actions ; 3ᵉ : F-03 | Doublon | En attente |
 | D-16 | Ajustement du stock | Ajuster | P7 | **À faire** pour entrée et sortie ; inventaire : F-04 | Calcul du stock | En attente |
 | D-17 | Catégories accessibles | Stock, Vendre | P7 | **À faire** | Accès, création rapide | En attente |
-| D-18 | Alertes de stock | Stock, Accueil | P5, P7 | **À faire** | Compteurs, filtres | En attente |
+| D-18 | Alertes de stock | Stock, Accueil | P5, P7 | **En cours** : accueil en P5 ; filtres en P7 | Compteurs, filtres | En attente |
 | D-19 | Recherche et filtres | Historique, Stock | P7, P8 | **À faire** | Remise à zéro, retour | En attente |
 | D-20 | Bouton « Retourner des articles » | Détail d'une vente | P8 | **Bloqué** (A-11) | Visible à 360 × 640 | En attente |
 | D-21 | Retour en deux étapes | Retour | P8 | **À faire** | Parcours complet | En attente |
