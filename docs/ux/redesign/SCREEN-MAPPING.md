@@ -25,10 +25,10 @@
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Accueil`, `Accueil-Sombre`, `Accueil-Chargement`, `Accueil-Erreur`, `Role-Gerant-Accueil` | `/home` | home/…/home_page, today_summary, low_stock_section, recent_sales_section | 1, 2 : un seul grand montant, histogramme horaire conservé | Moyen : exactitude des montants | P5 |
+| `Accueil`, `Accueil-Sombre`, `Accueil-Chargement`, `Accueil-Erreur`, `Role-Gerant-Accueil` | `/home` | home/…/home_page, today_summary, hourly_bars, cash_box, low_stock_section, recent_sales_section | 1, 2 : un seul grand montant, histogramme horaire conservé | Moyen : exactitude des montants | P5 |
 | `Accueil-Caissier` | `/home` | home_page, today_summary | 1 | Élevé : le caissier ne voit que ses ventes | P5 |
 | `Accueil-Ferme` | `/home` | home_page, `showOpenCashSession` | 1 | Moyen | P5 |
-| `Accueil-Hors-Ligne`, `Accueil-Hors-Ligne-Sombre` | `/home` | home_page, offline_status_indicator | 1, 2 : un bandeau remplace la pastille | Moyen | P5 |
+| `Accueil-Hors-Ligne`, `Accueil-Hors-Ligne-Sombre` | `/home` | home_page | 1, 2 : un bandeau remplace la pastille | Moyen | P5 |
 | `Accueil-Nouveau`, `Accueil-Premiers-Pas` | `/home` | first_steps_section | 1, 5 (A-06) | Faible | P5 |
 | `Accueil-Email` | `/home` | account_email_banner | 1 | Faible | P5 |
 | `Utilisateur-Menu` | menu de l'opérateur | operator_chip | 1 | Moyen : verrouillage | P5 |

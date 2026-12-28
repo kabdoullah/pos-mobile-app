@@ -1,294 +1,22 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
+import 'package:decimal/decimal.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
-import 'package:mobile/core/providers/connectivity_provider.dart';
+import 'package:mobile/core/icons/app_icons.dart';
 import 'package:mobile/core/sync/sync_orchestrator.dart';
-import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/widgets/index.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:mobile/features/activity/presentation/providers/activity_providers.dart';
-import 'package:mobile/features/auth/domain/entities/member.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
-import 'package:mobile/features/auth/domain/entities/store.dart';
-import 'package:mobile/features/auth/domain/entities/user.dart';
-import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
-import 'package:mobile/features/auth/domain/repositories/profile_repository.dart';
-import 'package:mobile/features/auth/providers/auth_di_providers.dart';
-import 'package:mobile/features/auth/providers/store_provider.dart';
-import 'package:mobile/features/cash_register/domain/entities/cash_session.dart';
-import 'package:mobile/features/cash_register/domain/entities/cash_summary.dart';
-import 'package:mobile/features/cash_register/presentation/providers/cash_register_providers.dart';
-import 'package:mobile/features/catalog/domain/entities/product.dart';
-import 'package:mobile/features/home/presentation/pages/home_page.dart';
-import 'package:mobile/features/inventory/presentation/providers/inventory_providers.dart';
-import 'package:mobile/features/home/presentation/providers/home_providers.dart';
-import 'package:mobile/features/home/presentation/widgets/today_summary.dart';
-import 'package:mobile/features/onboarding/presentation/providers/welcome_provider.dart';
-import 'package:mobile/features/sales/domain/entities/margin_summary.dart';
-import 'package:mobile/features/sales/domain/entities/sale.dart';
-import 'package:mobile/features/sales/domain/entities/sale_item_brief.dart';
+import 'package:mobile/features/home/presentation/widgets/cash_box.dart';
+import 'package:mobile/features/home/presentation/widgets/hourly_bars.dart';
+
+import 'home_harness.dart';
 import 'permission_fixtures.dart';
 import 'under_bar_harness.dart';
-
-/// Évite que l'orchestrateur de synchro (écouté par la pastille réseau)
-/// initialise la vraie authentification.
-class _MockProfile extends Mock implements ProfileRepository {}
-
-class _NoAuth extends Auth {
-  @override
-  Future<AuthStatus> build() async => const AuthUnauthenticated();
-}
-
-/// Session déverrouillée par [member] ; compte les verrouillages.
-class _Unlocked extends Auth {
-  _Unlocked(this.member);
-
-  final Member member;
-  int locks = 0;
-
-  @override
-  Future<AuthStatus> build() async => AuthAuthenticated(
-    const User(id: 'u1', phoneNumber: '+2250700000000'),
-    member: member,
-  );
-
-  @override
-  void lock() => locks++;
-}
-
-const _cashierMember = Member(
-  id: 'c1',
-  displayName: 'Koffi',
-  role: 'cashier',
-  credentialVersion: 1,
-  pinSet: true,
-);
-
-/// Caissier : vend et voit sa caisse, pas les ventes des autres (TD-6).
-final _cashierPermissions = onlyPermissionsOverride({
-  AppPermission.salesCreate,
-  AppPermission.salesViewOwn,
-  AppPermission.cashOpen,
-  AppPermission.cashClose,
-});
-
-class _Store extends StoreConfig {
-  @override
-  Future<Store?> build() async => const Store(
-    name: 'Boutique Chez Awa — Cocody Angré 8e tranche',
-    isSubjectToVat: false,
-  );
-}
-
-Product product(String name, int stock, {int? min}) => Product(
-  id: name,
-  name: name,
-  sellingPrice: Decimal.fromInt(500),
-  currentStock: stock,
-  minStock: min,
-  updatedAt: DateTime(2026),
-);
-
-Sale sale(int receipt, String total) => Sale(
-  discountAmount: Decimal.zero,
-  id: 'sale-$receipt',
-  receiptNumber: receipt,
-  totalAmount: Decimal.parse(total),
-  vatAmount: Decimal.zero,
-  paymentMethod: PaymentMethod.cash,
-  createdAt: DateTime(2026, 9, 27, 19, 42),
-);
-
-Decimal d(String value) => Decimal.parse(value);
-
-final openSession = CashSession(
-  id: 's1',
-  deviceId: 'device-1',
-  status: CashSessionStatus.open,
-  openingAmount: d('10000'),
-  openedAt: DateTime(2026, 11, 11, 7, 45),
-  syncStatus: CashSyncStatus.synced,
-  serverRecalculated: false,
-);
-
-final closedSession = openSession.copyWith(
-  id: 's0',
-  status: CashSessionStatus.closed,
-  countedAmount: d('47000'),
-  closedAt: DateTime.now().subtract(const Duration(days: 1)),
-);
-
-/// Sync simulée dans un état figé (erreur pour l'alerte d'envoi).
-class _Sync extends SyncOrchestrator {
-  _Sync(this.status);
-
-  final SyncStatus status;
-
-  @override
-  SyncStatus build() => status;
-
-  @override
-  Future<void> syncNow({bool forceFullPull = false}) async {}
-}
-
-Future<void> pumpHome(
-  WidgetTester tester, {
-  required ThemeData theme,
-  required bool withData,
-  bool registerOpen = true,
-  SyncStatus sync = const SyncStatusIdle(),
-  int pending = 0,
-  List<Product>? catalog,
-  bool hasSale = true,
-  bool withClosedSession = true,
-  ProfileRepository? profile,
-  int yesterdaySales = 0,
-  Override? permissions,
-  Auth Function()? auth,
-  CashSession? session,
-  List<Override> extra = const [],
-}) async {
-  tester.view.physicalSize = const Size(360, 640);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        permissions ?? allPermissionsOverride,
-        authProvider.overrideWith(auth ?? _NoAuth.new),
-        ...extra,
-        // Jour d'ouverture de `openSession` : la caisse du jour.
-        todayProvider.overrideWithValue(DateTime(2026, 11, 11)),
-        welcomePendingProvider.overrideWith((ref) async => false),
-        profileRepositoryProvider.overrideWithValue(profile ?? _visibleSteps()),
-        storeConfigProvider.overrideWith(_Store.new),
-        isOnlineProvider.overrideWith((ref) => Stream.value(true)),
-        pendingSyncCountProvider.overrideWith((ref) => Stream.value(pending)),
-        syncOrchestratorProvider.overrideWith(() => _Sync(sync)),
-        activeCashSessionProvider.overrideWith(
-          (ref) => Stream.value(registerOpen ? session ?? openSession : null),
-        ),
-        localCashSessionHistoryProvider.overrideWith(
-          (ref) => Stream.value(withClosedSession ? [closedSession] : []),
-        ),
-        stockProductsProvider.overrideWith(
-          (ref) => Stream.value(catalog ?? [product('Riz', 10)]),
-        ),
-        hasAnySaleProvider.overrideWith((ref) => Stream.value(hasSale)),
-        cashSummaryProvider('s1').overrideWith(
-          (ref) => Stream.value(
-            CashSummary(
-              openingAmount: d('10000'),
-              cashSales: d(withData ? '40175' : '0'),
-              cashSalesCount: withData ? 3 : 0,
-              mobileMoneySales: d(withData ? '1025' : '0'),
-              cashIn: Decimal.zero,
-              cashOut: Decimal.zero,
-              cashRefunds: Decimal.zero,
-              rejectedCashRefunds: Decimal.zero,
-              expectedAmount: d(withData ? '50175' : '10000'),
-            ),
-          ),
-        ),
-        todayMarginSummaryProvider.overrideWith(
-          (ref) => Stream.value(
-            MarginSummary(
-              revenue: d('12245000'),
-              coveredRevenue: d('10000000'),
-              cost: d('7700000'),
-              hasUnknownCost: false,
-            ),
-          ),
-        ),
-        dailySummaryProvider.overrideWith(
-          (ref) => Stream.value((
-            saleCount: withData ? 45 : 0,
-            totalAmount: Decimal.parse(withData ? '12245000' : '0'),
-            cashTotal: Decimal.parse(withData ? '8000000' : '0'),
-            mobileMoneyTotal: Decimal.parse(withData ? '4245000' : '0'),
-            refundTotal: Decimal.parse(withData ? '15000' : '0'),
-          )),
-        ),
-        homeLowStockProvider.overrideWith(
-          (ref) => Stream.value(
-            withData
-                ? [
-                    product('Riz parfumé Uncle Ben’s sac de 25 kilogrammes', 0),
-                    product('Coca-Cola 33cl', 3, min: 10),
-                    product('Eau minérale 1,5L', 1, min: 5),
-                    product('Sucre', 2, min: 5),
-                  ]
-                : <Product>[],
-          ),
-        ),
-        todayHourlySalesProvider.overrideWith(
-          (ref) => Stream.value(
-            salesByHour(
-              withData
-                  ? [
-                      sale(10452, '1250000'),
-                      sale(0, '8000'),
-                      sale(10450, '500'),
-                    ]
-                  : <Sale>[],
-            ),
-          ),
-        ),
-        yesterdayAtSameTimeProvider.overrideWith(
-          (ref) => Stream.value((
-            amount: d(withData ? '11000000' : '4200'),
-            count: withData ? 40 : 2,
-            at: DateTime(2026, 9, 27, 19, 42),
-          )),
-        ),
-        todaySaleItemsProvider.overrideWith(
-          (ref) => Stream.value({
-            'sale-10452': const [
-              SaleItemBrief(productName: 'Riz', quantity: 2),
-              SaleItemBrief(productName: 'Pain', quantity: 1),
-            ],
-          }),
-        ),
-        yesterdayRecapProvider.overrideWith(
-          (ref) => Stream.value((count: yesterdaySales, gross: d('36800'))),
-        ),
-        yesterdayMarginSummaryProvider.overrideWith(
-          (ref) => Stream.value(
-            MarginSummary(
-              revenue: d('36800'),
-              coveredRevenue: d('36800'),
-              cost: d('28700'),
-              hasUnknownCost: false,
-            ),
-          ),
-        ),
-        recentSalesProvider.overrideWith(
-          (ref) => Stream.value(
-            withData
-                ? [sale(10452, '1250000'), sale(0, '8000'), sale(10450, '500')]
-                : <Sale>[],
-          ),
-        ),
-      ],
-      child: MaterialApp(theme: theme, home: const HomePage()),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-/// Profil où les « Premiers pas » ne sont pas masqués.
-_MockProfile _visibleSteps() {
-  final profile = _MockProfile();
-  when(profile.firstStepsHidden).thenAnswer((_) async => false);
-  when(profile.hideFirstSteps).thenAnswer((_) async {});
-  return profile;
-}
 
 void main() {
   setUpAll(() => initializeDateFormatting('fr_FR'));
@@ -302,49 +30,67 @@ void main() {
     ) async {
       await pumpHome(tester, theme: theme, withData: true);
       expect(tester.takeException(), isNull);
-      // Tout envoyé : pas d'indicateur de synchro.
-      expect(find.text('À jour'), findsNothing);
-      // Caisse ouverte avec des ventes : le chiffre d'affaires mène, la
-      // date passe sous le nom de la boutique.
+      // Tout envoyé et en ligne : aucun signe de synchro.
+      expect(find.byType(NoticeBanner), findsNothing);
+      expect(find.byIcon(AppIcons.arrowsClockwise), findsNothing);
+      // Le chiffre d'affaires mène, la date passe sous le nom de la boutique.
       expect(find.text('Chiffre d’affaires'), findsOneWidget);
       expect(find.textContaining('novembre'), findsOneWidget);
-      // Brut du jour 12 260 000 contre 11 000 000 hier à la même heure.
-      expect(find.text('+11 % par rapport à hier à 19:42'), findsOneWidget);
-      expect(find.text('Pic 19 h'), findsOneWidget);
-      // La vente passe par l'onglet « Vendre » : pas de bouton en double.
-      expect(find.text('Nouvelle vente'), findsNothing);
-      expect(find.text('Nouveau produit'), findsNothing);
-
-      await tester.scrollUntilVisible(find.text('Marge'), 200);
-      expect(find.text(formatFcfa(d('2300000'))), findsOneWidget);
-      expect(find.text('23 %'), findsOneWidget);
-      // Une seule comparaison avec hier, sous le chiffre d'affaires.
-      expect(find.textContaining('hier :'), findsNothing);
-
-      // La caisse, compacte, sous les chiffres du jour.
-      await tester.scrollUntilVisible(
-        find.textContaining('Espèces dans le tiroir'),
-        200,
-      );
-      expect(find.text('Caisse ouverte'), findsOneWidget);
-      expect(find.text(formatFcfa(d('50175'))), findsOneWidget);
+      expect(find.text(formatFcfa(d('12245000'))), findsOneWidget);
       expect(
-        find.textContaining(
-          'Mobile money hors tiroir : ${formatFcfa(d('1025'))}',
-        ),
+        find.text('net de ${formatFcfa(d('15000'))} remboursés'),
         findsOneWidget,
       );
-      expect(find.widgetWithText(TextButton, 'Clôturer'), findsOneWidget);
+      // Brut du jour 12 260 000 contre 11 000 000 hier à la même heure.
+      expect(find.text('11 % de plus qu’hier à 19:42'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Ventes par heure, pic entre 19 h et 20 h'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(PrimaryButton, 'Nouvelle vente'),
+        findsOneWidget,
+      );
 
-      await tester.scrollUntilVisible(find.text('Rupture'), 200);
-      expect(find.text('3 restants'), findsOneWidget);
+      // La caisse, en deux lignes, sous les chiffres du jour.
+      final list = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Gérer'),
+        100,
+        scrollable: list,
+      );
+      expect(
+        find.text('${formatFcfa(d('50175'))} dans le tiroir'),
+        findsOneWidget,
+      );
+      expect(find.text('Caisse ouverte depuis 07:45'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Panier moyen'),
+        100,
+        scrollable: list,
+      );
+      expect(find.text(formatAmount(d('2300000'))), findsOneWidget);
+      expect(find.text('45'), findsOneWidget);
+      expect(find.text(formatAmount(d('272444'))), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('3 restants'),
+        100,
+        scrollable: list,
+      );
+      expect(find.text('Rupture'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('1 restant'),
+        100,
+        scrollable: list,
+      );
       // Aperçu limité à 3 produits.
       expect(find.text('Sucre'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Vente n° 10452 · 19:42'), 200);
-      // Les articles arrivent après la construction de la section.
-      await tester.pumpAndSettle();
-      expect(find.text('Riz ×2, Pain · Espèces'), findsOneWidget);
-      expect(find.text('En attente de synchro'), findsOneWidget);
+      // Informations retirées de l'accueil du propriétaire (décision P5).
+      expect(find.text('Dernières ventes'), findsNothing);
+      expect(find.textContaining('Marge'), findsNothing);
+      expect(find.textContaining('Mobile money'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -355,57 +101,28 @@ void main() {
         withData: false,
         registerOpen: false,
       );
+      expect(find.text('Pas encore de vente'), findsOneWidget);
+      expect(
+        find.text('Hier à la même heure : ${formatFcfa(d('4200'))}'),
+        findsOneWidget,
+      );
       expect(find.text('Caisse fermée'), findsOneWidget);
-      expect(find.textContaining('clôturée hier à'), findsOneWidget);
-      expect(find.text('Dernier comptage'), findsOneWidget);
-      expect(find.text(formatFcfa(d('47000'))), findsOneWidget);
+      expect(find.textContaining('Clôturée hier à'), findsOneWidget);
       expect(
         find.widgetWithText(PrimaryButton, 'Ouvrir la caisse'),
         findsOneWidget,
       );
-      await tester.scrollUntilVisible(
-        find.text('Hier à la même heure : ${formatFcfa(d('4200'))}'),
-        200,
-      );
-      // Aucune vente hier non plus : la journée du jour, à zéro, sans
-      // emplacement vide pour le graphique.
-      expect(find.text('Aujourd’hui'), findsOneWidget);
-      expect(
-        find.text('L’activité par heure s’affiche dès la première vente'),
-        findsNothing,
-      );
-      // Aucune alerte de stock : pas de section.
+      // On ne vend pas caisse fermée, et trois zéros n'apprennent rien.
+      expect(find.text('Nouvelle vente'), findsNothing);
+      expect(find.text('Panier moyen'), findsNothing);
       expect(find.text('Alertes de stock'), findsNothing);
-      expect(
-        find.text('Hier à la même heure : ${formatFcfa(d('4200'))}'),
-        findsOneWidget,
+      await tester.scrollUntilVisible(
+        find.textContaining('Comptez l’argent du tiroir'),
+        100,
       );
-      expect(find.text('Dernières ventes'.toUpperCase()), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets('caisse fermée, journée vide : récapitulatif d’hier', (
-    tester,
-  ) async {
-    await pumpHome(
-      tester,
-      theme: AppTheme.light(),
-      withData: false,
-      registerOpen: false,
-      yesterdaySales: 19,
-    );
-    await tester.scrollUntilVisible(find.text('Bénéfice estimé'), 200);
-    expect(find.text('Hier'), findsOneWidget);
-    expect(find.text('Aujourd’hui'), findsNothing);
-    expect(find.text(formatFcfa(d('36800'))), findsOneWidget);
-    expect(
-      find.text('19 ventes · panier moyen ${formatFcfa(d('1937'))}'),
-      findsOneWidget,
-    );
-    expect(find.text(formatFcfa(d('8100'))), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets('envoi en échec : alerte et réessai', (tester) async {
     await pumpHome(
@@ -415,17 +132,136 @@ void main() {
       sync: const SyncStatusError(message: 'serveur'),
       pending: 3,
     );
-    expect(find.text('Envoi échoué'), findsOneWidget);
+    expect(find.text('3 envois en échec'), findsOneWidget);
     expect(
-      find.text(
-        '3 envois en échec. Ils sont gardés sur ce téléphone.',
-        findRichText: true,
-      ),
+      find.text('Ils sont gardés sur ce téléphone. Rien n’est perdu.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Réessayer'));
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hors ligne : bandeau et nombre d’opérations gardées', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      theme: AppTheme.light(),
+      withData: true,
+      online: false,
+      pending: 3,
+    );
+    expect(find.text('Pas de réseau'), findsOneWidget);
+    expect(find.textContaining('3 en attente.'), findsOneWidget);
+    // Hors ligne, on vend quand même.
+    expect(find.text('Nouvelle vente'), findsOneWidget);
+  });
+
+  testWidgets('en ligne, envois restants : icône discrète et son nombre', (
+    tester,
+  ) async {
+    await pumpHome(tester, theme: AppTheme.light(), withData: true, pending: 2);
+    expect(find.byType(NoticeBanner), findsNothing);
+    expect(
+      find.bySemanticsLabel('Synchronisation : 2 en attente'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byIcon(AppIcons.arrowsClockwise));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('2 en attente'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('résumé illisible : message local, la vente reste possible', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      theme: AppTheme.light(),
+      withData: true,
+      stats: AsyncError(StateError('drift'), StackTrace.empty),
+    );
+    expect(find.text('Résumé du jour indisponible'), findsOneWidget);
+    expect(find.text('Réessayer'), findsOneWidget);
+    expect(find.text('Nouvelle vente'), findsOneWidget);
+    expect(find.text('Gérer'), findsOneWidget);
+  });
+
+  testWidgets('chargement : squelettes, la vente reste possible', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      theme: AppTheme.light(),
+      withData: true,
+      stats: const AsyncLoading(),
+    );
+    expect(find.byType(SkeletonBox), findsWidgets);
+    expect(find.text('Nouvelle vente'), findsOneWidget);
+  });
+
+  testWidgets('produits sans prix d’achat : le bénéfice est dit partiel', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      theme: AppTheme.light(),
+      withData: true,
+      hasUnknownCost: true,
+    );
+    await tester.scrollUntilVisible(
+      find.textContaining('Bénéfice partiel'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+  });
+
+  for (final (name, size) in const [
+    ('petit téléphone', Size(320, 568)),
+    ('téléphone en paysage', Size(740, 360)),
+    ('tablette en portrait', Size(768, 1024)),
+    ('grande tablette', Size(1280, 800)),
+  ]) {
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('$name, texte à ${(scale * 100).round()} %', (tester) async {
+        await pumpHome(
+          tester,
+          theme: AppTheme.light(),
+          withData: true,
+          size: size,
+          textScale: scale,
+          pending: 2,
+          auth: () => Unlocked(cashierMember),
+        );
+        expect(tester.takeException(), isNull);
+        for (final list in find.byType(ListView).evaluate().toList()) {
+          await tester.drag(find.byWidget(list.widget), const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
+
+  testWidgets('tablette : deux colonnes, les dernières ventes à droite', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      theme: AppTheme.light(),
+      withData: true,
+      size: const Size(1024, 768),
+    );
+    expect(find.byType(ListView), findsNWidgets(2));
+    await tester.scrollUntilVisible(
+      find.text('Vente n° 10452'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('19:42, Espèces'), findsWidgets);
+    expect(find.text('Vente en attente'), findsOneWidget);
+    expect(find.text('En attente de synchro'), findsOneWidget);
   });
 
   test('libellé de la dernière clôture', () {
@@ -453,7 +289,7 @@ void main() {
     expect(peakHour(hourly), 15);
   });
 
-  testWidgets('premiers pas : 0 sur 3, le bloc caisse demande un produit', (
+  testWidgets('boutique neuve : une seule chose à faire, la remplir', (
     tester,
   ) async {
     await pumpHome(
@@ -465,25 +301,36 @@ void main() {
       hasSale: false,
       withClosedSession: false,
     );
-    expect(find.text('Premiers pas'), findsOneWidget);
-    expect(find.text('0 sur 3'), findsOneWidget);
-    expect(find.text('Ajouter un premier produit'), findsOneWidget);
+    expect(find.text('Remplissez votre boutique'), findsOneWidget);
     expect(
       find.widgetWithText(PrimaryButton, 'Ajouter un produit'),
       findsOneWidget,
     );
     expect(
-      find.widgetWithText(PrimaryButton, 'Ouvrir la caisse'),
-      findsNothing,
+      find.widgetWithText(SecondaryButton, 'Importer un fichier Excel'),
+      findsOneWidget,
     );
-    // Un seul bouton plein : celui de l'étape en cours, dans les premiers
-    // pas ; le bloc caisse n'affiche que son état.
     expect(find.byType(PrimaryButton), findsOneWidget);
-    expect(
-      find.text('Ajoutez un premier produit, puis ouvrez la caisse.'),
-      findsNothing,
-    );
+    expect(find.text('Ouvrir la caisse'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('boutique neuve, caissier : pas d’invitation à la remplir', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      theme: AppTheme.light(),
+      withData: false,
+      registerOpen: false,
+      catalog: const [],
+      hasSale: false,
+      withClosedSession: false,
+      permissions: cashierPermissions,
+      auth: () => Unlocked(cashierMember),
+    );
+    expect(find.text('Remplissez votre boutique'), findsNothing);
+    expect(find.text('Ouvrir la caisse'), findsOneWidget);
   });
 
   testWidgets('premiers pas : 1 sur 3, l’étape en cours ouvre la caisse', (
@@ -517,13 +364,36 @@ void main() {
     expect(find.text('2 sur 3'), findsOneWidget);
     expect(find.text('Fait'), findsNWidgets(2));
     expect(find.text('Faire une première vente'), findsOneWidget);
-    expect(find.byType(PrimaryButton), findsNothing);
+    expect(
+      find.widgetWithText(PrimaryButton, 'Nouvelle vente'),
+      findsOneWidget,
+    );
+    expect(find.byType(PrimaryButton), findsOneWidget);
+  });
+
+  testWidgets('premiers pas : caisse refermée avant la première vente', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      theme: AppTheme.light(),
+      withData: false,
+      registerOpen: false,
+      hasSale: false,
+    );
+    expect(find.text('2 sur 3'), findsOneWidget);
+    // On ne vend pas caisse fermée : le bouton la rouvre d'abord.
+    expect(
+      find.widgetWithText(PrimaryButton, 'Ouvrir la caisse'),
+      findsOneWidget,
+    );
+    expect(find.byType(PrimaryButton), findsOneWidget);
   });
 
   testWidgets('premiers pas : « Masquer » les cache et le retient', (
     tester,
   ) async {
-    final profile = _visibleSteps();
+    final profile = visibleSteps();
     await pumpHome(
       tester,
       theme: AppTheme.light(),
@@ -542,7 +412,7 @@ void main() {
   });
 
   testWidgets('premiers pas déjà masqués : section absente', (tester) async {
-    final profile = _MockProfile();
+    final profile = MockProfile();
     when(profile.firstStepsHidden).thenAnswer((_) async => true);
     await pumpHome(
       tester,
@@ -578,12 +448,12 @@ void main() {
 
   group('opérateur (Business V2)', () {
     testWidgets('chip de l’opérateur, menu « Verrouiller »', (tester) async {
-      late _Unlocked auth;
+      late Unlocked auth;
       await pumpHome(
         tester,
         theme: AppTheme.light(),
         withData: true,
-        auth: () => auth = _Unlocked(_cashierMember),
+        auth: () => auth = Unlocked(cashierMember),
       );
 
       expect(
@@ -593,7 +463,7 @@ void main() {
       await tester.tap(find.text('Koffi'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining(RegExp(r'^Caissier · depuis \d')),
+        find.textContaining(RegExp(r'^Caissier, depuis \d')),
         findsOneWidget,
       );
       // Un seul profil actif : pas de « Changer d'utilisateur ».
@@ -610,18 +480,27 @@ void main() {
         tester,
         theme: AppTheme.light(),
         withData: true,
-        permissions: _cashierPermissions,
-        auth: () => _Unlocked(_cashierMember),
+        permissions: cashierPermissions,
+        auth: () => Unlocked(cashierMember),
         session: openSession.copyWith(openedByMemberId: 'm1'),
         extra: [
           memberDisplayNameProvider('m1').overrideWith((ref) async => 'Awa'),
         ],
       );
 
-      expect(find.text('Session d’Awa · ouverte à 7:45'), findsOneWidget);
-      expect(find.text('45 ventes · Dernière vente à 19:42'), findsOneWidget);
+      expect(find.text('Session d’Awa, ouverte depuis 07:45'), findsOneWidget);
+      expect(find.text('45 ventes, dernière vente à 19:42'), findsOneWidget);
       expect(find.text('Nouvelle vente'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Mes dernières ventes'), 200);
+      // TD-6 : ni bénéfice, ni panier moyen, ni comparaison.
+      expect(find.text('Mes ventes du jour'), findsOneWidget);
+      expect(find.text('Bénéfice estimé'), findsNothing);
+      expect(find.text('Panier moyen'), findsNothing);
+      expect(find.textContaining('hier'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Mes dernières ventes'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
     });
 
     testWidgets('caissier, sa propre caisse : pas de ligne « Session de »', (
@@ -631,8 +510,8 @@ void main() {
         tester,
         theme: AppTheme.light(),
         withData: true,
-        permissions: _cashierPermissions,
-        auth: () => _Unlocked(_cashierMember),
+        permissions: cashierPermissions,
+        auth: () => Unlocked(cashierMember),
         session: openSession.copyWith(openedByMemberId: 'c1'),
       );
       expect(find.textContaining('Session d'), findsNothing);
@@ -646,17 +525,22 @@ void main() {
         theme: AppTheme.light(),
         withData: true,
         registerOpen: false,
-        permissions: _cashierPermissions,
-        auth: () => _Unlocked(_cashierMember),
+        permissions: cashierPermissions,
+        auth: () => Unlocked(cashierMember),
       );
       expect(find.text('Nouvelle vente'), findsNothing);
     });
 
-    testWidgets('propriétaire : pas de « Nouvelle vente »', (tester) async {
-      await pumpHome(tester, theme: AppTheme.light(), withData: true);
+    testWidgets('opérateur sans droit de vendre : pas de « Nouvelle vente »', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        theme: AppTheme.light(),
+        withData: true,
+        permissions: onlyPermissionsOverride({AppPermission.salesViewAll}),
+      );
       expect(find.text('Nouvelle vente'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Vente n° 10452 · 19:42'), 200);
-      expect(find.text('Dernières ventes'), findsOneWidget);
     });
   });
 

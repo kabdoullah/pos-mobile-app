@@ -46,7 +46,7 @@ Chaque règle est rejouée à la fin des phases indiquées. La colonne « Tests 
 | R-10 | Un écart exige une explication | `cash_register_pages_test` | P9 |
 | R-11 | La passation est facultative | `cash_register_handover_test` | P9 |
 | R-12 | Le comptage par billets et pièces est compris dans Starter | `subscription_entitlements_test`, `cash_register_count_form_test` | P9, P11 |
-| R-13 | Un caissier ne voit que ses ventes du jour | `sales_cashier_scope_test` | P5, P8 |
+| R-13 | Un caissier ne voit que ses ventes du jour | `sales_cashier_scope_test`, `home_amounts_test` | P5, P8 |
 | R-14 | Un caissier ne voit ni prix d'achat ni marge | Vente : déjà protégé ; fiche produit : **à créer** | P7, P8 |
 | R-15 | Pages protégées inaccessibles sans permission | `auth_permissions_test` | P3, P10 |
 | R-16 | PIN : tentatives, blocage, 7 jours hors ligne | `auth_pages_ux_test`, `auth_pin_lockout_schedule_test`, `auth_session_lock_test`, `auth_entry_golden_test` | P4 |
