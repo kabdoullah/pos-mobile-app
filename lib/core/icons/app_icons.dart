@@ -90,6 +90,9 @@ abstract final class AppIcons {
   /// Montrer le mot de passe.
   static const IconData eye = IconData(0xe220, fontFamily: _regular);
 
+  /// Masquer le mot de passe.
+  static const IconData eyeSlash = IconData(0xe224, fontFamily: _regular);
+
   /// Prendre une photo.
   static const IconData camera = IconData(0xe10e, fontFamily: _regular);
 
@@ -122,6 +125,12 @@ abstract final class AppIcons {
 
   /// Envoyer par WhatsApp.
   static const IconData whatsappLogo = IconData(0xe5d0, fontFamily: _regular);
+
+  /// Écrire un e-mail.
+  static const IconData envelope = IconData(0xe214, fontFamily: _regular);
+
+  /// Appeler.
+  static const IconData phone = IconData(0xe3b8, fontFamily: _regular);
 
   /// Reçu PDF, document.
   static const IconData fileText = IconData(0xe23a, fontFamily: _regular);
@@ -216,6 +225,7 @@ abstract final class AppIcons {
     'users': users,
     'lockSimple': lockSimple,
     'eye': eye,
+    'eyeSlash': eyeSlash,
     'camera': camera,
     'cloudSlash': cloudSlash,
     'cloudCheck': cloudCheck,
@@ -226,6 +236,8 @@ abstract final class AppIcons {
     'money': money,
     'deviceMobile': deviceMobile,
     'whatsappLogo': whatsappLogo,
+    'envelope': envelope,
+    'phone': phone,
     'fileText': fileText,
     'export': export,
     'calendarBlank': calendarBlank,

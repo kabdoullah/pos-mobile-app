@@ -2,6 +2,7 @@ export 'amount_display.dart';
 export 'app_card.dart';
 export 'app_dialog.dart';
 export 'app_list_group.dart';
+export 'app_logo.dart';
 export 'app_scaffold.dart';
 export 'app_search_bar.dart';
 export 'app_sheet.dart';

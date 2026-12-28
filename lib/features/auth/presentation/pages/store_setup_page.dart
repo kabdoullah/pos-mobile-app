@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
+import '../../../../core/icons/app_icons.dart';
+import '../../../../app/theme/app_animations.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
@@ -186,59 +188,47 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
       _prefillFrom(ref.read(storeConfigProvider));
     }
 
+    final isEditMode = widget.isEditMode;
+    final saveError = _saveError;
     final form = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.isEditMode)
+        if (isEditMode)
           const AuthHeader(
             title: 'Modifier ma boutique',
             subtitle: 'Ces informations apparaissent sur vos reçus.',
           )
         else ...[
           const RegistrationStepper(currentStep: 2),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: 18),
           const AuthHeader(
             title: 'Configurez votre boutique',
-            subtitle:
-                'Ces informations permettront de personnaliser votre espace '
-                'de gestion et vos reçus.',
+            subtitle: 'Seul le nom est obligatoire. Il apparaît sur vos reçus.',
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          child: _saveError != null
-              ? Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                  child: AuthBanner(
-                    title: 'Enregistrement impossible',
-                    message: _saveError!,
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-        const _SectionTitle('Informations de la boutique'),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 18),
+        if (saveError != null) ...[
+          AuthBanner(title: 'Enregistrement impossible', message: saveError),
+          const SizedBox(height: 18),
+        ],
         AppTextField(
           label: 'Nom de la boutique',
           hint: 'ex. Boutique Awa',
           controller: _nameController,
           errorText: _nameError,
-          prefixIcon: Icons.storefront_outlined,
           textInputAction: TextInputAction.next,
           onChanged: (_) {
             if (_nameError != null) setState(() => _nameError = null);
           },
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 18),
         AppTextField(
           label: 'Adresse (facultatif)',
           hint: 'ex. Marché de Cocody',
           controller: _addressController,
-          prefixIcon: Icons.location_on_outlined,
           textInputAction: TextInputAction.next,
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 18),
         AppTextField(
           label: 'Téléphone (facultatif)',
           hint: '07 00 00 00 00',
@@ -246,36 +236,35 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
           keyboardType: TextInputType.phone,
           inputFormatters: const [SpacedPhoneFormatter()],
           errorText: _phoneError,
-          prefixIcon: Icons.phone_outlined,
           onChanged: (_) {
             if (_phoneError != null) setState(() => _phoneError = null);
           },
-          helper: const _FieldHelp('Imprimé sur vos reçus.'),
+          helper: const FieldHint('Imprimé sur vos reçus.'),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        const _SectionTitle('Informations fiscales'),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: 18),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: AppMotion.of(context, AppAnimations.viewSwitch),
           alignment: Alignment.topCenter,
           child: _showFiscal ? _buildFiscalFields() : _buildFiscalToggle(),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        PrimaryButton(
-          label: widget.isEditMode ? 'Enregistrer ma boutique' : 'Continuer',
-          loadingLabel: 'Enregistrement…',
-          onPressed: _saveStore,
-          isLoading: _isLoading,
-        ),
+        if (isEditMode) ...[
+          const SizedBox(height: AppSpacing.xl),
+          PrimaryButton(
+            label: 'Enregistrer ma boutique',
+            loadingLabel: 'Enregistrement…',
+            onPressed: _saveStore,
+            isLoading: _isLoading,
+          ),
+        ],
       ],
     );
 
-    if (widget.isEditMode) {
+    if (isEditMode) {
       return Scaffold(
         appBar: AppBar(
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.close),
+            icon: const Icon(AppIcons.x),
             tooltip: 'Fermer',
             onPressed: () => Navigator.of(context).pop(),
           ),
@@ -288,39 +277,40 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
         ),
       );
     }
-    // Étape 2 : aucun retour possible vers « Compte » (déjà créé).
+    // Étape 2 : aucun retour possible vers « Compte » (déjà créé). La flèche
+    // et le retour du téléphone proposent de quitter.
+    void askToLeave() => unawaited(confirmRegistrationExit(context));
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_isLoading) unawaited(confirmRegistrationExit(context));
+        if (!didPop && !_isLoading) askToLeave();
       },
-      child: AuthScaffold(child: form),
+      child: AuthScaffold(
+        backLabel: 'Quitter l’inscription',
+        onBack: _isLoading ? null : askToLeave,
+        footer: PrimaryButton(
+          label: 'Continuer',
+          loadingLabel: 'Enregistrement…',
+          height: AppSpacing.buttonHeight,
+          onPressed: _saveStore,
+          isLoading: _isLoading,
+        ),
+        child: form,
+      ),
     );
   }
 
-  /// État replié : une seule ligne, pour ne pas donner l'impression d'un
+  /// État replié : un seul lien, pour ne pas donner l'impression d'un
   /// formulaire fiscal.
-  Widget _buildFiscalToggle() {
-    final cs = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Facultatif. Utile si votre boutique a un numéro de contribuable '
-          'ou facture la TVA.',
-          style: AppTypography.metaRegular.copyWith(color: cs.onSurfaceVariant),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _showFiscal = true),
-            icon: const Icon(Icons.add),
-            label: const Text('Ajouter mes informations fiscales'),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildFiscalToggle() => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+      onPressed: () => setState(() => _showFiscal = true),
+      icon: const Icon(AppIcons.plus),
+      label: const Text('Ajouter mes informations fiscales'),
+    ),
+  );
 
   Widget _buildFiscalFields() {
     final cs = Theme.of(context).colorScheme;
@@ -331,8 +321,7 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
           label: 'NCC (facultatif)',
           hint: 'Numéro de compte contribuable',
           controller: _nccController,
-          prefixIcon: Icons.badge_outlined,
-          helper: const _FieldHelp(
+          helper: const FieldHint(
             'Attribué par la DGI, imprimé sur vos reçus.',
           ),
         ),
@@ -355,41 +344,6 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        title,
-        style: AppTypography.sectionTitle.copyWith(
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
-}
-
-class _FieldHelp extends StatelessWidget {
-  const _FieldHelp(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: AppTypography.caption.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
     );
   }
 }

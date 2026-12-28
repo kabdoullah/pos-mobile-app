@@ -77,7 +77,7 @@ class _ForgotPinSheetState extends ConsumerState<ForgotPinSheet> {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.md,
-          AppSpacing.lg,
+          AppSpacing.sm,
           AppSpacing.md,
           AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
         ),
@@ -85,8 +85,11 @@ class _ForgotPinSheetState extends ConsumerState<ForgotPinSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Code PIN oublié', style: AppTypography.sectionTitle),
-            const SizedBox(height: AppSpacing.xs),
+            AppSheetHeader(
+              title: 'Code PIN oublié',
+              onClose: _isLoading ? null : () => Navigator.of(context).pop(),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'Confirmez votre identité avec le mot de passe du compte, puis '
               'choisissez un nouveau code PIN. Votre panier en cours est '
@@ -113,11 +116,6 @@ class _ForgotPinSheetState extends ConsumerState<ForgotPinSheet> {
               isLoading: _isLoading,
               loadingLabel: 'Vérification…',
               onPressed: _isLoading ? null : _submit,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            TextButton(
-              onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-              child: const Text('Annuler'),
             ),
           ],
         ),

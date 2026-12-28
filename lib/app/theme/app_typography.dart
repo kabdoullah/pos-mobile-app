@@ -20,8 +20,9 @@ import 'package:flutter/material.dart';
 /// | [figureInput] | 26 | 750 / 108 | Saisie d'un montant en grand |
 /// | [figureLarge] | 22 | 800 / 108 | Montant mis en avant, secondaire au héros |
 /// | [figureSmall] | 19 | 800 / 108 | Chiffre dans une tuile ou une ligne |
-/// | [tabTitle] | 28 | 850 / 112 | Titre d'un des cinq onglets |
-/// | [stepTitle] | 25 | 850 / 110 | Titre d'une étape ou d'un accueil de parcours |
+/// | [entryTitle] | 30 | 850 / 112 | Titre d'un écran d'entrée : connexion, profils, inscription |
+/// | [tabTitle] | 28 | 850 / 112 | Titre d'un des cinq onglets, accueil par le prénom |
+/// | [stepTitle] | 25 | 850 / 110 | Titre d'un état qui occupe l'écran |
 /// | [screenTitle] | 21 | 800 / 108 | Titre d'un écran avec retour |
 /// | [sectionTitle] | 19 | 800 / 108 | Titre de section, de feuille ou de dialogue |
 /// | [heading] | 18 | 600 / 100 | Titre d'un état vide ou d'un bloc dans la page |
@@ -137,7 +138,17 @@ class AppTypography {
 
   // Titres
 
-  /// Titre d'un des cinq onglets.
+  /// Titre d'un écran d'entrée : connexion, choix du profil, inscription.
+  static const TextStyle entryTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 30,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 850), FontVariation('wdth', 112)],
+    height: 1.12,
+    letterSpacing: -0.6,
+  );
+
+  /// Titre d'un des cinq onglets, accueil par le prénom.
   static const TextStyle tabTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
@@ -147,7 +158,7 @@ class AppTypography {
     letterSpacing: -0.56,
   );
 
-  /// Titre d'une étape ou d'un accueil de parcours (connexion, inscription).
+  /// Titre d'un état qui occupe l'écran (boutique suspendue, liste vide).
   static const TextStyle stepTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 25,

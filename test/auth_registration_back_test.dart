@@ -106,7 +106,7 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(_inDialog('Continuer'));
+        await tester.tap(_inDialog('Continuer l’inscription'));
         await tester.pumpAndSettle();
         expect(find.text(_title), findsNothing);
         expect(_exits, 0);

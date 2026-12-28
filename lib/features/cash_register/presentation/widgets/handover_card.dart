@@ -5,7 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
-import '../../../auth/presentation/widgets/profile_strip.dart';
+import '../../../auth/presentation/widgets/profile_avatar.dart';
 
 /// Carte de la caisse en jeu dans une passation : qui l'a ouverte, à quelle
 /// heure, et son état.
@@ -43,7 +43,7 @@ class HandoverCashCard extends StatelessWidget {
         child: Row(
           children: [
             if (name != null) ...[
-              ProfileAvatar(name: name, size: 40, ring: false),
+              ProfileAvatar(name: name, size: 40),
               const SizedBox(width: 12),
             ] else ...[
               Icon(Icons.point_of_sale_outlined, color: colors.textSecondary),

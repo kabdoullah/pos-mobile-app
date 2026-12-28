@@ -13,9 +13,9 @@
 |---|---|---|---|---|---|
 | `Demarrage` | `/splash` | auth/…/splash_page | 1 | Faible | P4 |
 | `Connexion`, `Connexion-Erreur`, `Connexion-Expiree`, `Connexion-Hors-Ligne` | `/email-login` | auth/…/phone_login_page, widgets/auth_layout | 1 | Élevé : accès à l'app | P4 |
-| `Mot-De-Passe`, `Nouveau-Mot-De-Passe` | dialogue, `/reset-password` | forgot_password_dialog, reset_password_page | 1, 2 : le dialogue devient un écran | Moyen : lien reçu par e-mail | P4 |
+| `Mot-De-Passe`, `Nouveau-Mot-De-Passe` | feuille, `/reset-password` | forgot_password_sheet, reset_password_page | 1, 2 : le dialogue devient une feuille | Moyen : lien reçu par e-mail | P4 |
 | `Inscription`, `Inscription-Boutique`, `Inscription-Pin`, `Inscription-Quitter` | `/register`, `/store-setup`, `/pin-setup` | register_page, store_setup_page, pin_setup_page, registration_stepper, registration_exit | 1. Les 3 étapes et la reprise existent (D-49) | Élevé : reprise d'une inscription interrompue | P4 |
-| `Profils`, `Pin`, `Pin-Erreur`, `Pin-Bloque`, `Pin-Oublie`, `Pin-Sombre` | `/pin-login` | operator_unlock_page, profile_strip, pin_entry_panel, pin_numpad, code_entry_panel, forgot_pin_sheet | 1, 5 : deux écrans au lieu d'un (A-12) | Élevé : verrouillage, tentatives | P4 |
+| `Profils`, `Pin`, `Pin-Erreur`, `Pin-Bloque`, `Pin-Oublie`, `Pin-Sombre` | `/pin-login` | operator_unlock_page, profile_list, profile_avatar, pin_entry_panel, pin_numpad, code_entry_panel, forgot_pin_sheet | 1, 5 : deux écrans au lieu d'un (A-12) | Élevé : verrouillage, tentatives | P4 |
 | `Activation` | `/pin-login` | activation_panel | 1 | Élevé : première connexion d'un employé | P4 |
 | `Boutique-Suspendue` | `/store-suspended` | store_suspended_page, support_contact_buttons | 1 | Faible | P4 |
 | `Mise-A-Jour` | sans route | app_update/widgets/update_required_gate | 1 | Moyen : mise à jour forcée | P4 |

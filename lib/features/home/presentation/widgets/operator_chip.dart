@@ -10,7 +10,7 @@ import '../../../auth/domain/entities/member.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/providers/operator_since_provider.dart';
 import '../../../auth/presentation/providers/profile_providers.dart';
-import '../../../auth/presentation/widgets/profile_strip.dart';
+import '../../../auth/presentation/widgets/profile_avatar.dart';
 import '../../../cash_register/presentation/widgets/handover_sheet.dart';
 import '../../../members/domain/entities/store_member.dart';
 
@@ -56,7 +56,7 @@ class OperatorChip extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ProfileAvatar(name: member.displayName, size: 30, ring: false),
+              ProfileAvatar(name: member.displayName, size: 30),
               const SizedBox(width: AppSpacing.sm),
               Flexible(
                 child: Text(
@@ -133,11 +133,7 @@ class _OperatorMenu extends ConsumerWidget {
               child: MergeSemantics(
                 child: Row(
                   children: [
-                    ProfileAvatar(
-                      name: member.displayName,
-                      size: 48,
-                      ring: false,
-                    ),
+                    ProfileAvatar(name: member.displayName, size: 48),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

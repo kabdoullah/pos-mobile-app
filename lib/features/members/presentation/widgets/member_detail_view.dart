@@ -16,7 +16,7 @@ import '../../../../core/widgets/index.dart';
 import '../../../activity/domain/entities/activity_item.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
-import '../../../auth/presentation/widgets/profile_strip.dart';
+import '../../../auth/presentation/widgets/profile_avatar.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
@@ -55,7 +55,7 @@ class MemberDetailView extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              ProfileAvatar(name: member.displayName, size: 56, ring: false),
+              ProfileAvatar(name: member.displayName, size: 56),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(

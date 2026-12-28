@@ -41,8 +41,8 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-32 | Animations | Tous | P1, P2, puis chaque écran | **En cours** : touches, feuilles et chargements en P2 ; le reste avec chaque écran | Animations réduites | En attente |
 | D-33 | Navigation adaptative | Navigation | P3 | **Validé** | 599/600, 1199/1200, rotation, texte à 200 % | Validée le 28/12 |
 | D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : base `SplitView` faite, écrans dans leur phase | Portrait, paysage, rotation | En attente |
-| D-35 | Choix du profil | Profils | P4 | **Bloqué** (A-12) ; recherche : F-08 | Dernier profil | En attente |
-| D-36 | Saisie du PIN | PIN | P4 | **À faire** | Tentatives, blocage | En attente |
+| D-35 | Choix du profil | Profils | P4 | **Validé** (A-12 : deux écrans, dernier profil ouvert directement) ; recherche : F-08 | Retour aux profils, dernier profil, images | Validée le 28/12 |
+| D-36 | Saisie du PIN | PIN | P4 | **Validé** | Tentatives, blocage, images | Validée le 28/12 |
 | D-37 | Passation facultative | Passation | P9 | **À faire** | Trois actions | En attente |
 | D-38 | Gestion de l'équipe | Équipe | P10 | **À faire** | Recherche, filtres | En attente |
 | D-39 | Fiche employé | Fiche employé | P10 | **À faire** selon la maquette ; onglets : F-09, B-06 | Droits | En attente |
@@ -55,7 +55,7 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-46 | Accessibilité | Tous | Chaque phase | **À faire** | 320 de large, texte à 200 % | En attente |
 | D-47 | Montants complets | Tous | P2 | **Testé** : composant refait en P2 ; à revérifier sur chaque écran | 9 chiffres | Composants validés le 28/12 |
 | D-48 | Clavier 00 et 000 | Encaisser, Caisse | Hors refonte | **Bloqué** (F-11) | — | En attente |
-| D-49 | Inscription en 3 étapes | Inscription | P4 | **À faire**. Étapes et reprise déjà présentes | Reprise | En attente |
+| D-49 | Inscription en 3 étapes | Inscription | P4 | **Validé** | Reprise, retour, images | Validée le 28/12 |
 | D-50 | Reçus avec aperçu | Reçus | P11 | **À faire** selon la maquette ; PDF et 58 mm : F-12 | Aperçu | En attente |
 
 **Bilan au 27 décembre 2026** : 41 à faire, 9 bloquées, 0 implémentée, 0 validée.

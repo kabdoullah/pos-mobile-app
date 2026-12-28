@@ -39,6 +39,23 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('code refusé : points tous rouges, saisie annoncée vide', (
+    tester,
+  ) async {
+    final theme = AppTheme.light();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: PinDots(filledCount: 0, length: 6, tone: PinTone.error),
+        ),
+      ),
+    );
+    final colors = theme.extension<AppColors>()!;
+    expect(_firstDotColor(tester), colors.error);
+    expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
+  });
+
   testWidgets('points : cacao en saisie, couleur d’état sinon', (tester) async {
     final theme = AppTheme.light();
     final colors = theme.extension<AppColors>()!;
