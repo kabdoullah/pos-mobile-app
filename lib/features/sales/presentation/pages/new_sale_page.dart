@@ -16,6 +16,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/router/main_shell.dart';
 import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../../core/widgets/tab_back_scope.dart';
 import '../../../cash_register/presentation/providers/cash_register_providers.dart';
 import '../../../cash_register/presentation/pages/open_cash_session_page.dart';
 import '../../../catalog/domain/entities/product.dart';
@@ -36,8 +37,6 @@ import '../widgets/sale_cart_panel.dart';
 import '../widgets/sale_checkout_view.dart';
 import '../widgets/sale_confirmation_view.dart';
 import '../widgets/sale_layout_toggle.dart';
-import '../widgets/sale_search_bar.dart';
-import '../widgets/sale_step_back_scope.dart';
 import '../widgets/sale_step_layout.dart';
 import '../widgets/sale_toast.dart';
 import 'sale_scanner_page.dart';
@@ -413,7 +412,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
     // est déjà là.
     final hasCart = !catalogEmpty && (products.hasValue || !cart.isEmpty);
 
-    return SaleStepBackScope(
+    return TabBackScope(
       isActive: _hasStep && (branch == null || branch == ShellBranch.sale),
       onBack: _backFromStep,
       child: Scaffold(
@@ -603,7 +602,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
         .watch(permissionsProvider)
         .can(AppPermission.catalogEdit);
     final inset = EdgeInsets.symmetric(horizontal: margin);
-    final search = SaleSearchBar(
+    final search = ProductSearchBar(
       key: _searchKey,
       controller: _searchController,
       focusNode: _searchFocus,
@@ -633,7 +632,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
               ? Row(
                   spacing: AppSpacing.sm,
                   children: [
-                    const _Title(style: AppTypography.screenTitle),
+                    const TabTitle('Vendre', style: AppTypography.screenTitle),
                     const OfflineStatusIndicator(iconOnly: true),
                     if (catalogEmpty)
                       const Spacer()
@@ -742,7 +741,10 @@ class _Header extends StatelessWidget {
                 constraints: BoxConstraints(
                   maxWidth: math.max(0, constraints.maxWidth - 10 - 24),
                 ),
-                child: const FittedBox(fit: BoxFit.scaleDown, child: _Title()),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: TabTitle('Vendre'),
+                ),
               ),
               Expanded(
                 child: LayoutBuilder(
@@ -773,34 +775,4 @@ class _Header extends StatelessWidget {
       toggle,
     ],
   );
-}
-
-/// Titre de l'onglet, à la taille de l'appareil.
-class _Title extends StatelessWidget {
-  const _Title({this.style});
-
-  /// Style imposé ; `null` = celui d'un titre d'onglet.
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final style =
-        this.style ??
-        (MediaQuery.sizeOf(context).shortestSide >= ResponsiveBreakpoints.medium
-            ? AppTypography.tabTitleWide
-            : Theme.of(context).platform == TargetPlatform.iOS
-            ? AppTypography.tabTitleIos
-            : AppTypography.tabTitle);
-    return Semantics(
-      header: true,
-      child: Text(
-        'Vendre',
-        maxLines: 1,
-        // Le titre grandit moins que le reste : les touches à droite gardent
-        // leur place.
-        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-        style: style.copyWith(color: AppColors.of(context).textPrimary),
-      ),
-    );
-  }
 }

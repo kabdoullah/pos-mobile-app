@@ -42,8 +42,8 @@ void main() {
       expect(summary.productCount, 5);
       // 24×2500 + 2×500 + 3×500 (rupture et non suivi : 0)
       expect(summary.stockValue, Decimal.parse('62500'));
-      // Stock faible inclut les ruptures (même règle que l'accueil).
-      expect(summary.lowStockCount, 3);
+      // Les ruptures sont comptées à part.
+      expect(summary.lowStockCount, 2);
       expect(summary.outOfStockCount, 1);
     });
 
@@ -68,10 +68,44 @@ void main() {
       ]);
     });
 
-    test('stock faible : ruptures d’abord, puis stock croissant', () {
+    test(
+      'tous, alertes d’abord : ruptures, stock bas, puis ordre d’origine',
+      () {
+        expect(
+          names(
+            filterStockProducts(
+              catalog,
+              filter: StockFilter.all,
+              alertsFirst: true,
+            ),
+          ),
+          ['Riz', 'Eau', 'Sucre', 'Coca-Cola', 'Pain'],
+        );
+      },
+    );
+
+    test('alertes d’abord : un stock négatif compte comme une rupture', () {
+      final products = [
+        product('Ananas', stock: 8),
+        product('Beurre', stock: 1, min: 5),
+        product('Café', stock: -2),
+      ];
+      expect(
+        names(
+          filterStockProducts(
+            products,
+            filter: StockFilter.all,
+            alertsFirst: true,
+          ),
+        ),
+        ['Café', 'Beurre', 'Ananas'],
+      );
+    });
+
+    test('stock bas : sans les ruptures, stock croissant', () {
       expect(
         names(filterStockProducts(catalog, filter: StockFilter.lowStock)),
-        ['Riz', 'Eau', 'Sucre'],
+        ['Eau', 'Sucre'],
       );
     });
 

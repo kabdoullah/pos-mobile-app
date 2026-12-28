@@ -59,7 +59,7 @@ final class ProductEditorProvider
   }
 }
 
-String _$productEditorHash() => r'443fa25ab64e338a74c7c8fd6c7b98bfe45c2f04';
+String _$productEditorHash() => r'df97f4103ed6635aeb1dbaf4c5f8dc90a83b7f39';
 
 /// Écritures sur les produits (création, modification, suppression).
 ///

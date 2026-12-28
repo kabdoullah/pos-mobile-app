@@ -10,9 +10,79 @@
 | P5 Accueil | Terminée | `feat/refonte-p5-accueil` | Validée le 28 décembre 2026 |
 | P6a Vendre | Terminée | `feat/refonte-p6a-vendre` | Validée le 28 décembre 2026 |
 | P6b Encaisser | Terminée | `feat/refonte-p6b-encaisser` | Validée le 28 décembre 2026 |
-| P7 à P13 | À faire | | |
+| P7 Produits et stock | Terminée | `feat/refonte-p7-stock` | Validée le 28 décembre 2026 |
+| P8 à P13 | À faire | | |
 
 Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026.
+
+## P7 — 28 décembre 2026
+
+**Fait**
+
+- Stock : les alertes en premier, « Ajuster » sur chaque ligne, « Catégories » visible sans menu, « Nouveau produit » fixé en bas.
+- Fiche produit : stock en grand dans un bandeau, prix et marge, trois derniers mouvements, photo.
+- « Ajuster le stock » : entrée ou sortie, motifs en touches, ancien et nouveau stock avant de valider.
+- Mouvements rangés par jour, avec une icône par motif.
+- « Nouveau produit » : nom et prix d'abord, le reste sous « Facultatif ». « Modifier le produit », catégories et import redessinés.
+- Tablette et téléphone en paysage : la liste à gauche, la fiche à droite. Sur tablette, « Nouveau produit » s'ouvre aussi à droite.
+- Calculs, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
+- Captures dans [captures-p7](captures-p7/).
+
+**Décisions rendues pour cette phase**
+
+| Sujet | Décision |
+|---|---|
+| Prix dans la liste Stock | Retiré, comme la maquette ; il est dans la fiche |
+| Filtre « Stock bas » | Ne compte plus les ruptures, qui ont leur propre filtre, comme sur la maquette. L'alerte de l'accueil réunit toujours les deux |
+| Ordre du filtre « Tous » | Ruptures, puis stocks bas, puis le reste par ordre alphabétique |
+| Photo à la création | Ajoutée. Le produit est enregistré d'abord ; si la photo ne part pas, il reste et un message le dit |
+
+**Protections**
+
+| Risque | Ce qui l'empêche |
+|---|---|
+| Le caissier voit le prix d'achat ou la marge (B-01) | Fiche : lignes absentes sans le droit de gérer le catalogue. La donnée est toujours envoyée au téléphone par le serveur |
+| Deux produits pour un double appui | Formulaire verrouillé dès le premier appui, vérification du nom comprise |
+| Produit perdu parce que la photo échoue | Deux étapes séparées ; l'envoi continue après la fermeture du formulaire |
+| Stock écrasé en modifiant un produit | Stock non modifiable dans le formulaire, et relu au moment d'enregistrer |
+| Saisie perdue sur tablette en touchant la liste | Confirmation « Abandonner ce produit ? » |
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Employé sans le droit d'ajuster | « Ajuster » affiché dans la liste et dans l'historique d'un produit | Absent |
+| Hors ligne, dans la fiche | Erreur au chargement des mouvements | Un bandeau explique ; vendre reste possible |
+| Code-barres à la création | Champ et bouton « Scanner » | Touche « Scanner », et un lien pour le saisir à la main |
+| Historique depuis « Modifier » | Lien dans le formulaire | « Voir tout », dans la fiche |
+| Produit sans catégorie, dans le formulaire | « Sans catégorie » | « Aucune » : le texte tient dans le demi-champ |
+| Note libre d'un ajustement | Champ toujours affiché | Après avoir choisi « Autre » |
+
+**Écarts gardés avec les maquettes**
+
+- Texte du résultat d'import : la maquette dit de corriger puis de réimporter le fichier. Le serveur ne reconnaît un produit déjà importé qu'à son code-barres : réimporter tout le fichier créerait des doublons. Le texte demande donc de ne garder que les lignes en erreur.
+- Filtre « Catégorie », recherche en paysage, saisie manuelle du code et modèle CSV : absents des maquettes, présents dans l'app, donc gardés.
+- Inventaire physique (F-04) et troisième action sur un doublon (F-03) : hors de cette phase.
+
+**Défauts déjà présents, non corrigés ici**
+
+- Import : « Ligne 18 » compte les produits, sans la ligne de titres ; dans Excel, c'est la ligne 19. Certains messages d'erreur du serveur peuvent être en anglais.
+- Après « Supprimer le produit », on revient sur sa fiche, qui affiche « Produit introuvable ».
+
+**Tests** — ajoutés : `catalog_product_photo`, `inventory_product_permissions`, `inventory_tablet`, l'ordre des alertes dans `inventory_stock_summary`, et 43 images de référence. Adaptés aux nouveaux textes et à l'ordre des champs : `catalog_product_form_*`, `catalog_barcode_reference`, `inventory_initial_stock`, `inventory_stock_adjustment`, `inventory_pages_layout`. `sales_side_panel` : un import, le composant de recherche ayant changé de dossier.
+
+**Vérifié**
+
+- 1 844 tests réussis, aucun échec. Analyse et format sans remarque.
+- iPhone 18 Pro et iPad (A16) simulés, 1 000 produits, parcours joué par un robot : ajuster, fiche, mouvements, modifier, nouveau produit avec rotation et clavier ouvert, catégorie créée. « Ajouter 3 au stock » et « Enregistrer le produit » reçoivent un double appui.
+- Base de données de chaque simulateur relue après le parcours : stock passé de 0 à 3 une seule fois, un seul produit créé, une catégorie ajoutée.
+- iPhone simulé, photo choisie dans la galerie puis envoi impossible : le produit est gardé et le message s'affiche.
+
+**Non vérifié**
+
+- Envoi réussi d'une photo à un vrai serveur depuis « Nouveau produit » : seulement avec un serveur simulé.
+- Choix d'une photo sur iPad : le robot n'a pas réussi à toucher la galerie.
+- Android et appareils réels ; import d'un vrai fichier ; lecteur d'écran.
 
 ## P6b — 28 décembre 2026
 
@@ -277,7 +347,7 @@ Avant correction, le passage de la grille à la liste montait à 44 ms : les hau
 
 | Défaut | Phase |
 |---|---|
-| Dans Vendre et Stock, la page ne sait pas que le clavier est ouvert : la barre du panier et « Nouveau produit » restent affichés pendant la recherche, alors que le code veut les masquer | Corrigé dans Vendre (P6a) ; Stock : P7 |
+| Dans Vendre et Stock, la page ne sait pas que le clavier est ouvert : la barre du panier et « Nouveau produit » restent affichés pendant la recherche, alors que le code veut les masquer | Corrigé dans Vendre (P6a) et Stock (P7) |
 | Les textes de Flutter (calendrier, menus du système) sont en anglais : l'app ne charge pas `flutter_localizations` | À décider |
 | Vendre en paysage sur téléphone : une seule rangée de produits visible, tant que le panier n'est pas à droite | Corrigé (P6a) |
 

@@ -3,8 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../icons/app_icons.dart';
 import 'app_sheet.dart';
+import 'icon_row.dart';
+import 'icon_tile.dart';
 
 /// Côté maximal envoyé au serveur : la photo est redimensionnée sur le
 /// téléphone avant l'envoi (données mobiles), le serveur la ramène ensuite à
@@ -22,31 +26,56 @@ Future<Object?> showImageSourceSheet(
   final choice = await showAppSheet<Object>(
     context: context,
     builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: AppSpacing.sm),
-          ListTile(title: Text(title)),
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Prendre une photo'),
-            onTap: () => Navigator.of(context).pop(ImageSource.camera),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Choisir dans la galerie'),
-            onTap: () => Navigator.of(context).pop(ImageSource.gallery),
-          ),
-          if (canRemove)
-            ListTile(
-              // Action destructive : icône et libellé en couleur d'erreur.
-              iconColor: Theme.of(context).colorScheme.error,
-              textColor: Theme.of(context).colorScheme.error,
-              leading: const Icon(Icons.delete_outline),
-              title: const Text('Retirer'),
-              onTap: () => Navigator.of(context).pop(ImageSourceChoice.remove),
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 26),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: AppSpacing.s20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.md, right: 6),
+              child: AppSheetHeader(
+                title: title,
+                onClose: () => Navigator.of(context).pop(),
+              ),
             ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.s12,
+                AppSpacing.md,
+                0,
+              ),
+              child: Column(
+                children: [
+                  IconRow(
+                    leading: const IconTile(AppIcons.camera),
+                    title: 'Prendre une photo',
+                    onTap: () => Navigator.of(context).pop(ImageSource.camera),
+                  ),
+                  IconRow(
+                    leading: const IconTile(AppIcons.deviceMobile),
+                    title: 'Choisir dans la galerie',
+                    onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+                  ),
+                  if (canRemove)
+                    IconRow(
+                      leading: IconTile(
+                        AppIcons.trash,
+                        color: AppColors.of(context).error,
+                      ),
+                      title: 'Retirer',
+                      titleColor: AppColors.of(context).error,
+                      onTap: () =>
+                          Navigator.of(context).pop(ImageSourceChoice.remove),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

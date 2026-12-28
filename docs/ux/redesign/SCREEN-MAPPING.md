@@ -58,14 +58,14 @@ Le panier dépliable sans quitter le catalogue (D-07) n'est dessiné que sur tab
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Stock`, `Stock-Sombre`, `Stock-Filtre-Vide`, `Stock-Vide`, `Stock-Erreur`, `Role-Caissier-Stock`, `Role-Caissier-Stock-Vide` | `/stock` | inventory/…/stock_overview_page, stock_product_tile, stock_summary_header | 1, 2 : « Catégories » sort du menu ⋮ (UX-06) | Moyen | P7 |
-| `Stock-Fiche`, `Stock-Fiche-Hors-Ligne`, `Produit-Photo` | `/catalog/:id` | product_detail_page | 1 | Moyen | P7 |
+| `Stock`, `Stock-Sombre`, `Stock-Filtre-Vide`, `Stock-Vide`, `Stock-Erreur`, `Role-Caissier-Stock`, `Role-Caissier-Stock-Vide` | `/stock` | inventory/…/stock_overview_page, stock_header, stock_product_list, stock_product_tile | 1, 2 : « Catégories » sort du menu ⋮ (UX-06) | Moyen | P7 |
+| `Stock-Fiche`, `Stock-Fiche-Hors-Ligne`, `Produit-Photo` | `/catalog/:id` | product_detail_page, product_detail_view, stock_level_banner | 1 | Moyen | P7 |
 | `Stock-Fiche-Caissier` | `/catalog/:id` | product_detail_page | 3 : masquer prix d'achat et marge au caissier (déjà décidé, B-01) | Élevé : donnée confidentielle | P7 |
 | `Stock-Ajuster`, `Stock-Ajuster-Sombre` | feuille | stock_adjustment_sheet | 1. L'inventaire physique (D-16) n'est pas dessiné (A-10) | Élevé : stock réel | P7 |
 | `Stock-Mouvements`, `Stock-Mouvements-Hors-Ligne` | `/stock/movements`, `/catalog/:id/movements` | stock_history_page, stock_movement_tile | 1 | Faible | P7 |
-| `Stock-Nouveau`, `Stock-Nouveau-Erreur`, `Produit-Modifier`, `Produit-Supprimer` | `/catalog/new`, `/catalog/:id/edit` | catalog/…/product_form_page, category_picker | 1, 2 : champs facultatifs regroupés | Élevé : prix | P7 |
+| `Stock-Nouveau`, `Stock-Nouveau-Erreur`, `Produit-Modifier`, `Produit-Supprimer` | `/catalog/new`, `/catalog/:id/edit` | catalog/…/product_form, product_form_parts, category_picker, category_choice | 1, 2 : champs facultatifs regroupés | Élevé : prix | P7 |
 | `Stock-Doublon` | dialogue | product_form_page | 1. La 3ᵉ action de D-15 n'est pas dessinée (A-10) | Moyen | P7 |
-| `Stock-Categories`, `Stock-Categories-Vide`, `Stock-Categorie-Modifier`, `Stock-Categorie-Supprimer` | `/categories` | categories_page, category_name_dialog | 1 | Faible | P7 |
+| `Stock-Categories`, `Stock-Categories-Vide`, `Stock-Categorie-Modifier`, `Stock-Categorie-Supprimer` | `/categories` | categories_page, category_sheet, category_filter_sheet | 1 | Faible | P7 |
 | `Stock-Importer`, `Stock-Import-Resultat` | `/catalog/import` | product_import_page | 1 | Moyen : doublons à la réimportation | P7 |
 
 ## Historique et retours (P8)

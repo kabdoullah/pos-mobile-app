@@ -28,7 +28,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  final purchaseField = find.widgetWithText(AppTextField, "Prix d'achat");
+  final purchaseField = find.widgetWithText(AppTextField, 'Prix d’achat');
   final sellingField = find.widgetWithText(AppTextField, 'Prix de vente');
 
   testWidgets(
@@ -70,6 +70,6 @@ void main() {
     await tester.enterText(sellingField, '1500');
     await tester.pump();
 
-    expect(find.textContaining('Marge estimée : + 500'), findsOneWidget);
+    expect(find.textContaining('Marge estimée : 500'), findsOneWidget);
   });
 }

@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 /// Donne le bouton Retour d'Android à l'étape en cours, au lieu de quitter
 /// l'app.
 ///
-/// L'écran Vendre est dans un onglet : son navigateur est posé sur une page du
-/// navigateur racine, et c'est la dernière annonce faite à Android qui compte.
+/// Un onglet a son propre navigateur, et ce navigateur est posé sur une page
+/// du navigateur racine : c'est la dernière annonce faite à Android qui compte.
 /// Quand une feuille ou une page de la racine se ferme, la racine annoncerait
 /// « rien à fermer » si elle ignorait l'étape. L'étape est donc déclarée aux
 /// deux navigateurs, ce que `PopScope` ne fait pas.
-class SaleStepBackScope extends StatefulWidget {
+class TabBackScope extends StatefulWidget {
   /// Crée la garde.
-  const SaleStepBackScope({
+  const TabBackScope({
     required this.isActive,
     required this.onBack,
     required this.child,
@@ -28,10 +28,10 @@ class SaleStepBackScope extends StatefulWidget {
   final Widget child;
 
   @override
-  State<SaleStepBackScope> createState() => _SaleStepBackScopeState();
+  State<TabBackScope> createState() => _TabBackScopeState();
 }
 
-class _SaleStepBackScopeState extends State<SaleStepBackScope>
+class _TabBackScopeState extends State<TabBackScope>
     implements PopEntry<Object?> {
   /// Page de l'onglet, puis page de la racine qui porte les onglets.
   List<ModalRoute<Object?>> _routes = const [];
@@ -68,7 +68,7 @@ class _SaleStepBackScopeState extends State<SaleStepBackScope>
   }
 
   @override
-  void didUpdateWidget(SaleStepBackScope oldWidget) {
+  void didUpdateWidget(TabBackScope oldWidget) {
     super.didUpdateWidget(oldWidget);
     canPopNotifier.value = !widget.isActive;
   }

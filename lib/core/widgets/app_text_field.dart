@@ -24,6 +24,7 @@ class AppTextField extends StatefulWidget {
     this.errorText,
     this.prefixIcon,
     this.suffixIcon,
+    this.suffixAction,
     this.inputFormatters,
     this.onChanged,
     this.maxLines = 1,
@@ -74,6 +75,10 @@ class AppTextField extends StatefulWidget {
 
   /// Icône affichée à la fin du champ.
   final IconData? suffixIcon;
+
+  /// Bouton à la fin du champ (scanner) ; prime sur [suffixIcon] et
+  /// [suffixText].
+  final Widget? suffixAction;
 
   /// Formateurs de saisie appliqués au champ (ex.
   /// [FilteringTextInputFormatter.digitsOnly]).
@@ -219,37 +224,40 @@ class _AppTextFieldState extends State<AppTextField> {
             prefixIcon: widget.prefixIcon != null
                 ? Icon(widget.prefixIcon, color: colors.textSecondary)
                 : null,
-            suffixIcon: widget.obscureText
-                ? IconButton(
-                    tooltip: _isObscured
-                        ? 'Afficher le mot de passe'
-                        : 'Masquer le mot de passe',
-                    icon: Icon(
-                      _isObscured ? AppIcons.eye : AppIcons.eyeSlash,
-                      size: 24,
-                      color: colors.textPrimary,
-                    ),
-                    onPressed: () => setState(() => _isObscured = !_isObscured),
-                  )
-                : widget.suffixIcon != null
-                ? Icon(widget.suffixIcon, color: colors.textSecondary)
-                : suffixText == null
-                ? null
-                // En icône plutôt qu'en `suffixText` : Material cache ce
-                // dernier tant que le champ est vide.
-                : Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpacing.sm,
-                      right: 14,
-                    ),
-                    child: Text(
-                      suffixText,
-                      style: AppTypography.weight(
-                        AppTypography.meta,
-                        700,
-                      ).copyWith(color: colors.textPrimary),
-                    ),
-                  ),
+            suffixIcon:
+                widget.suffixAction ??
+                (widget.obscureText
+                    ? IconButton(
+                        tooltip: _isObscured
+                            ? 'Afficher le mot de passe'
+                            : 'Masquer le mot de passe',
+                        icon: Icon(
+                          _isObscured ? AppIcons.eye : AppIcons.eyeSlash,
+                          size: 24,
+                          color: colors.textPrimary,
+                        ),
+                        onPressed: () =>
+                            setState(() => _isObscured = !_isObscured),
+                      )
+                    : widget.suffixIcon != null
+                    ? Icon(widget.suffixIcon, color: colors.textSecondary)
+                    : suffixText == null
+                    ? null
+                    // En icône plutôt qu'en `suffixText` : Material cache ce
+                    // dernier tant que le champ est vide.
+                    : Padding(
+                        padding: const EdgeInsets.only(
+                          left: AppSpacing.sm,
+                          right: 14,
+                        ),
+                        child: Text(
+                          suffixText,
+                          style: AppTypography.weight(
+                            AppTypography.meta,
+                            700,
+                          ).copyWith(color: colors.textPrimary),
+                        ),
+                      )),
             suffixIconConstraints:
                 suffixText != null &&
                     widget.suffixIcon == null &&

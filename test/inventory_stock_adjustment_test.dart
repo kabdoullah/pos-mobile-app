@@ -84,8 +84,8 @@ void main() {
     );
     await tester.enterText(find.byType(TextField).first, '2,5');
     await tester.pump();
-    await tester.ensureVisible(find.text('Valider l\'ajustement'));
-    await tester.tap(find.text('Valider l\'ajustement'));
+    await tester.ensureVisible(find.text('Valider l’ajustement'));
+    await tester.tap(find.text('Valider l’ajustement'));
     await tester.pump();
 
     expect(find.text(wholeQuantityError), findsOneWidget);
@@ -138,7 +138,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Céleste · 3 en stock'), findsOneWidget);
+    expect(find.text('Céleste'), findsOneWidget);
+    expect(find.text('3 en stock'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '5');
     await tester.pump();
