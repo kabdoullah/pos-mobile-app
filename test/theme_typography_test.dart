@@ -44,6 +44,7 @@ void main() {
     'meta': (AppTypography.meta, 15, 600, 100),
     'metaRegular': (AppTypography.metaRegular, 15, 500, 100),
     'caption': (AppTypography.caption, 15, 500, 100),
+    'navTitle': (AppTypography.navTitle, 17, 800, 108),
     'navLabel': (AppTypography.navLabel, 12, 600, 100),
   };
 

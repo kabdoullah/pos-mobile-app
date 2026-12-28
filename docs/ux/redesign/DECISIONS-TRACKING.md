@@ -9,7 +9,7 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 |---|---|---|---|---|---|---|
 | D-01 | Palette cacao et or ambré | Tous | P1 | **Validé** | Contraste, images | Validée le 28/12 |
 | D-02 | Police : **Archivo** (remplace Manrope, ton choix du 27/12) | Tous | P1 | **Validé** | Styles, images | Validée le 28/12 |
-| D-03 | Cinq onglets, Android et iPhone | Navigation | P3 | **Bloqué** (A-03) | Navigation | En attente |
+| D-03 | Cinq onglets, Android et iPhone | Navigation | P3 | **Validé** (A-03 : vraie barre d'iOS) | Onglets, accessibilité, images | Validée le 28/12 |
 | D-04 | Boutons avec relief | Tous | P1, P2 | **Testé** : tous les boutons partagés ; les boutons Material bruts suivent avec leur écran | États, double appui | Composants validés le 28/12 |
 | D-05 | Grille par défaut, 2 colonnes, choix gardé | Vendre | P6a | **Bloqué** (A-08) | Préférence, colonnes | En attente |
 | D-06 | Illustrations des produits | Vendre, Stock | P6a, P7 | **Bloqué** (A-05) | Ordre de priorité | En attente |
@@ -39,8 +39,8 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-30 | Rappels d'expiration | Accueil | Hors refonte | **Bloqué** (F-07) | — | En attente |
 | D-31 | Thèmes clair, sombre, système | Tous | P1 | **Validé**. Mécanisme déjà présent, couleurs changées | Démarrage, contraste | Validée le 28/12 |
 | D-32 | Animations | Tous | P1, P2, puis chaque écran | **En cours** : touches, feuilles et chargements en P2 ; le reste avec chaque écran | Animations réduites | En attente |
-| D-33 | Navigation adaptative | Navigation | P3 | **À faire** | 599/600, 1199/1200 | En attente |
-| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **À faire** | Portrait, paysage, rotation | En attente |
+| D-33 | Navigation adaptative | Navigation | P3 | **Validé** | 599/600, 1199/1200, rotation, texte à 200 % | Validée le 28/12 |
+| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : base `SplitView` faite, écrans dans leur phase | Portrait, paysage, rotation | En attente |
 | D-35 | Choix du profil | Profils | P4 | **Bloqué** (A-12) ; recherche : F-08 | Dernier profil | En attente |
 | D-36 | Saisie du PIN | PIN | P4 | **À faire** | Tentatives, blocage | En attente |
 | D-37 | Passation facultative | Passation | P9 | **À faire** | Trois actions | En attente |

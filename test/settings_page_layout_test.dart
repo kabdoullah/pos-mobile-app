@@ -30,6 +30,7 @@ import 'package:mobile/features/settings/presentation/pages/settings_page.dart';
 import 'package:mobile/features/settings/presentation/widgets/receipt_settings_sheet.dart';
 
 import 'permission_fixtures.dart';
+import 'under_bar_harness.dart';
 
 class _Authenticated extends Auth {
   @override
@@ -246,4 +247,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('sous la barre d’iPhone : la fin des Paramètres reste visible', (
+    tester,
+  ) async {
+    await pump(tester, const SettingsPage(), AppTheme.light());
+    await expectEndsAboveTabBar(tester, find.byType(ListView).first);
+  });
 }

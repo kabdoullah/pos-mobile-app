@@ -5,9 +5,58 @@
 | P0 Audit et préparation | Terminée | `docs/refonte-p0` | Validée le 27 décembre 2026 |
 | P1 Fondations | Terminée | `feat/refonte-p1-fondations` | Validée le 28 décembre 2026 |
 | P2 Composants partagés | Terminée | `feat/refonte-p2-composants` | Validée le 28 décembre 2026 |
-| P3 à P13 | À faire | | |
+| P3 Navigation | Terminée | `feat/refonte-p3-navigation` | Validée le 28 décembre 2026 |
+| P4 à P13 | À faire | | |
 
-Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026.
+Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), le 28 décembre 2026.
+
+## P3 — 28 décembre 2026
+
+**Fait**
+
+- La navigation change de forme avec la place : barre sous 600, rail de 600 à 1199, menu latéral à partir de 1200. Un téléphone Android en paysage a le rail, un iPhone garde sa barre, qu'iOS fait flotter.
+- iPhone : vraie `UITabBar` (`ios/Runner/NativeTabBar.swift`), sans paquet ajouté. Repli : `useNativeTabBar` à `false`.
+- Rotation : l'onglet, la saisie, le défilement et le panier sont gardés. La page reste à la même place dans l'arbre des widgets.
+- Les cinq pages d'onglet laissent la place de la barre en bas de leur contenu.
+- `SplitView` : liste et détail côte à côte. Première utilisatrice : la page Équipe, à l'aspect inchangé.
+- Onglets, adresses, droits par rôle et verrouillage : inchangés.
+- Captures dans [captures-p3](captures-p3/).
+
+**Choix**
+
+| Sujet | Choix |
+|---|---|
+| Rail en paysage sur téléphone | 84 de large et sans logo, comme la maquette, dès que la fenêtre fait moins de 480 de haut |
+| Bas de la barre Android | 10 sous les onglets, ou la marge du système si elle est plus grande |
+| Libellé trop large (320, texte à 200 %) | Il rétrécit, il n'est jamais coupé |
+| Clavier ouvert sur tablette | Le rail ne change pas de forme |
+
+**Vérifié**
+
+- iPhone 18 Pro simulé (iOS 27) : cinq pages en portrait, paysage et sombre ; appuis réels sur les cinq onglets par un test d'interface Apple ; la feuille « Ajuster le stock » couvre la barre et la rend inaccessible.
+- 1 417 tests passent, analyse sans remarque. Les 197 captures d'écran de la P2 sont inchangées, à l'heure affichée près.
+- iPad Pro 11 simulé : cinq pages en portrait, clair et sombre.
+- Android, tablette en paysage et menu latéral : tests et images seulement, aucun appareil Android disponible.
+- Non vérifié : iPhone sous iOS 15 à 18, et cette version sur l'iPhone réel (seul le prototype y a été essayé).
+
+**Défauts déjà présents, non corrigés ici**
+
+| Défaut | Phase |
+|---|---|
+| Dans Vendre et Stock, la page ne sait pas que le clavier est ouvert : la barre du panier et « Nouveau produit » restent affichés pendant la recherche, alors que le code veut les masquer | P6a, P7 |
+| Les textes de Flutter (calendrier, menus du système) sont en anglais : l'app ne charge pas `flutter_localizations` | À décider |
+| Vendre en paysage sur téléphone : une seule rangée de produits visible, tant que le panier n'est pas à droite | P6a |
+
+## P3 — prototype de la barre iPhone (A-03), 28 décembre 2026
+
+Essai fait dans une copie jetable, sur iPhone 18 Pro simulé (iOS 27). Aucun code n'est dans le dépôt. [Captures](captures-p3/prototype-barre-iphone.png).
+
+- **Principe** : une vraie `UITabBar`, écrite en Swift (environ 130 lignes), placée en bas de l'écran Flutter par une vue native. Aucun paquet ajouté. Les icônes et la police viennent des fichiers déjà embarqués par Flutter.
+- **Rendu** : Liquid Glass dessiné par iOS, clair et sombre ; en paysage, iOS affiche seul la barre flottante.
+- **Vérifié par un test d'interface Apple** : les cinq onglets répondent, leurs noms et leur état choisi sont exposés à l'accessibilité, et une feuille ouverte rend la barre inaccessible.
+- **Piège trouvé et corrigé** : le reflet du verre dépasse la vue native d'un point et apparaissait en fin trait par-dessus les feuilles. La vue native est plus haute de 16 points et coupe ce qui dépasse.
+- **Fluidité** : temps de dessin Flutter identiques avec et sans la barre (moins de 5 ms sur 99 % des images). Indicatif : simulateur, mode debug, et ces mesures ne comptent pas le travail d'iOS pour le verre.
+- **Non vérifié** : iPhone réel, mode release, iOS 15 à 18. iOS 27 ignore `UIDesignRequiresCompatibility`, et aucun ancien simulateur n'est installé.
 
 ## P2 — 28 décembre 2026
 

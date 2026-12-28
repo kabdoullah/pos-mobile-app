@@ -21,6 +21,7 @@ import 'package:mobile/features/inventory/presentation/pages/product_detail_page
 import 'package:mobile/features/inventory/presentation/pages/stock_overview_page.dart';
 import 'package:mobile/features/inventory/providers/inventory_di_providers.dart';
 import 'permission_fixtures.dart';
+import 'under_bar_harness.dart';
 
 /// Évite l'initialisation de la vraie authentification (via la synchro).
 class _NoAuth extends Auth {
@@ -259,4 +260,16 @@ void main() {
       expect(find.textContaining('Ajuster le stock'), findsNothing);
     });
   });
+
+  testWidgets(
+    'Stock sous la barre d’iPhone : fin de liste et bouton visibles',
+    (tester) async {
+      await pump(tester, const StockOverviewPage(), theme: AppTheme.light());
+      await expectEndsAboveTabBar(tester, find.byType(CustomScrollView));
+      expect(
+        tester.getBottomLeft(find.byType(FloatingActionButton)).dy,
+        lessThanOrEqualTo(640 - iosTabBarHeight),
+      );
+    },
+  );
 }

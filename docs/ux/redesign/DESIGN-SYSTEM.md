@@ -77,6 +77,7 @@ La maquette charge Archivo en police variable et utilise deux axes : la graisse 
 | Ligne, prix, bouton | `bodyStrong`, `label` | 16 / 1,3 | 700 / 100 | 16 |
 | Explication | `body` | 16 / 1,45 | 500 / 100 | 16 |
 | Complément | `meta`, `metaRegular`, `caption` | 15 / 1,35 | 600 et 500 / 100 | 14, 13 |
+| Boutique, menu latéral | ★ `navTitle` | 17 / 1,2 | 800 / 108 | |
 | Onglet Android | `navLabel` | 12 | 600 / 100 | 12 |
 
 Les tailles viennent de `DS-Typographie`. Les couples graisse / largeur sont les plus fréquents, mesurés sur les 225 maquettes claires. « FCFA » s'affiche à la moitié de la taille du montant (`AmountDisplay`).
@@ -177,4 +178,13 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | Téléphone Android en paysage | Rail | Deux panneaux, en-têtes compacts |
 | iPhone en paysage | Barre d'onglets flottante | Deux panneaux |
 
-Aujourd'hui, `responsive.dart` (360 / 600 / 900) n'est utilisé que par deux écrans, et la barre basse reste affichée partout. La règle devient : **mesurer l'espace reçu par le widget** (`LayoutBuilder`), pas la taille de l'appareil.
+`navigationLayoutFor` (`main_shell.dart`) choisit la forme d'après la fenêtre, pas d'après l'appareil : un iPad en écran partagé étroit reçoit la barre d'un iPhone. Dans les pages, la règle est la même : **mesurer l'espace reçu par le widget** (`LayoutBuilder`, ou `SplitView` pour une liste et son détail), car le rail et le menu en prennent une partie.
+
+| Forme | Mesures |
+|---|---|
+| Barre Android (`AppTabBar`) | Onglet de 64, pastille de 60 × 32, icône de 25, libellé 12 |
+| Barre iPhone (`NativeTabBar`) | Vraie `UITabBar` : iOS décide de ses mesures |
+| Rail (`AppRail`) | 92 de large, logo de 44, onglets de 68 ; 84 sans logo sous 480 de haut |
+| Menu latéral (`AppSidebar`) | 232 de large, nom de la boutique, lignes de 52 |
+
+Sur iPhone, les pages passent sous la barre translucide. La marge à laisser en bas est annoncée par `MediaQuery.paddingOf(context).bottom` : toute page d'onglet l'ajoute à la fin de son contenu.

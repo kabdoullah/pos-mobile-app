@@ -1,10 +1,15 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_spacing.dart';
-import '../../app/theme/app_typography.dart';
-import '../widgets/stroke_icon.dart';
+import '../../features/auth/providers/store_provider.dart';
+import '../icons/app_icons.dart';
+import '../responsive/responsive.dart';
+import '../widgets/app_navigation.dart';
+import '../widgets/native_tab_bar.dart';
 
 /// Onglets de la [MainShell], dans l'ordre des branches de la
 /// [StatefulShellRoute] (`app_router.dart`) et des destinations ci-dessous —
@@ -26,12 +31,50 @@ enum ShellBranch {
   settings,
 }
 
-/// Coquille principale : Scaffold + [_AppBottomNav] pilotés par
+/// Forme de la navigation, selon la place disponible.
+enum NavigationLayout {
+  /// Vraie barre d'onglets d'iOS.
+  nativeBar,
+
+  /// Barre d'onglets du bas.
+  bar,
+
+  /// Rail à gauche.
+  rail,
+
+  /// Menu latéral avec libellés.
+  sidebar,
+}
+
+/// Barre d'iOS sur iPhone. À `false`, l'iPhone reprend la barre dessinée par
+/// Flutter, sans autre changement.
+const bool useNativeTabBar = true;
+
+/// Forme de la navigation pour une fenêtre de taille [window].
+///
+/// La place compte, pas l'appareil : un iPad en écran partagé étroit reçoit la
+/// barre d'un iPhone. L'iPhone la garde en paysage, où iOS la fait flotter.
+NavigationLayout navigationLayoutFor(Size window, TargetPlatform platform) {
+  if (useNativeTabBar &&
+      platform == TargetPlatform.iOS &&
+      window.shortestSide < ResponsiveBreakpoints.medium) {
+    return NavigationLayout.nativeBar;
+  }
+  return switch (window.width) {
+    < ResponsiveBreakpoints.medium => NavigationLayout.bar,
+    < ResponsiveBreakpoints.wide => NavigationLayout.rail,
+    _ => NavigationLayout.sidebar,
+  };
+}
+
+/// Coquille principale : les cinq onglets et leur navigation, pilotés par
 /// [StatefulNavigationShell].
 ///
 /// Chaque onglet correspond à une branche de la [StatefulShellRoute] déclarée
 /// dans `app_router.dart` — l'état de navigation (index actif, pile de chaque
 /// branche) est géré nativement par go_router, plus besoin de provider dédié.
+/// La page garde sa place dans l'arbre quand la navigation change de forme :
+/// une rotation ne perd ni l'onglet, ni la saisie, ni le défilement.
 class MainShell extends StatelessWidget {
   /// Crée la coquille principale à partir de la shell de navigation active.
   const MainShell({required this.navigationShell, super.key});
@@ -40,22 +83,100 @@ class MainShell extends StatelessWidget {
   /// courant et le changement de branche.
   final StatefulNavigationShell navigationShell;
 
+  // `initialLocation: true` quand on retape l'onglet déjà actif : réinitialise
+  // la branche à sa route de départ.
+  void _select(int index) => navigationShell.goBranch(
+    index,
+    initialLocation: index == navigationShell.currentIndex,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final layout = navigationLayoutFor(
+      MediaQuery.sizeOf(context),
+      defaultTargetPlatform,
+    );
+    final selectedIndex = navigationShell.currentIndex;
     return Scaffold(
-      body: ActiveShellBranch(
-        branch: ShellBranch.values[navigationShell.currentIndex],
-        child: navigationShell,
-      ),
-      bottomNavigationBar: _AppBottomNav(
-        selectedIndex: navigationShell.currentIndex,
-        // `initialLocation: true` quand on retape l'onglet déjà actif :
-        // réinitialise la branche à sa route de départ.
-        onSelected: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
+      // La page passe sous la barre d'iOS, translucide.
+      extendBody: layout == NavigationLayout.nativeBar,
+      bottomNavigationBar: switch (layout) {
+        NavigationLayout.nativeBar => NativeTabBar(
+          destinations: _destinations,
+          selectedIndex: selectedIndex,
+          onSelected: _select,
+        ),
+        NavigationLayout.bar => AppTabBar(
+          destinations: _destinations,
+          selectedIndex: selectedIndex,
+          onSelected: _select,
+        ),
+        NavigationLayout.rail || NavigationLayout.sidebar => null,
+      },
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Toujours un élément à gauche, même vide : la page reste le
+            // deuxième enfant et garde son état.
+            switch (layout) {
+              NavigationLayout.rail => AppRail(
+                destinations: _destinations,
+                selectedIndex: selectedIndex,
+                onSelected: _select,
+              ),
+              NavigationLayout.sidebar => Consumer(
+                builder: (context, ref, _) {
+                  final name = ref.watch(
+                    storeConfigProvider.select((store) => store.value?.name),
+                  );
+                  return AppSidebar(
+                    storeName: name == null || name.isEmpty
+                        ? 'Ma Caisse'
+                        : name,
+                    destinations: _destinations,
+                    selectedIndex: selectedIndex,
+                    onSelected: _select,
+                  );
+                },
+              ),
+              _ => const SizedBox.shrink(),
+            },
+            Expanded(
+              child: _PageInsets(
+                child: ActiveShellBranch(
+                  branch: ShellBranch.values[selectedIndex],
+                  child: navigationShell,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Fait connaître aux pages la hauteur de la barre sous laquelle elles
+/// passent : `Scaffold` ne l'annonce que dans `padding`, alors qu'un bouton
+/// flottant se place d'après `viewPadding`.
+class _PageInsets extends StatelessWidget {
+  const _PageInsets({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(
+        viewPadding: media.viewPadding.copyWith(
+          bottom: math.max(media.viewPadding.bottom, media.padding.bottom),
+        ),
+      ),
+      child: child,
     );
   }
 }
@@ -85,112 +206,30 @@ class ActiveShellBranch extends InheritedWidget {
 }
 
 /// Destinations, dans l'ordre de [ShellBranch].
-/// Pictogrammes dessinés de la maquette : le même au trait, actif ou non
-/// (seules la couleur et la graisse du libellé changent).
-const _destinations = <(DesignIcon, String)>[
-  (DesignIcon.home, 'Accueil'),
-  (DesignIcon.sell, 'Vendre'),
-  (DesignIcon.stock, 'Stock'),
-  (DesignIcon.history, 'Historique'),
-  (DesignIcon.settings, 'Paramètres'),
+const _destinations = <NavigationDestinationData>[
+  NavigationDestinationData(
+    label: 'Accueil',
+    icon: AppIcons.storefront,
+    selectedIcon: AppIcons.storefrontFill,
+  ),
+  NavigationDestinationData(
+    label: 'Vendre',
+    icon: AppIcons.cashRegister,
+    selectedIcon: AppIcons.cashRegisterFill,
+  ),
+  NavigationDestinationData(
+    label: 'Stock',
+    icon: AppIcons.package,
+    selectedIcon: AppIcons.packageFill,
+  ),
+  NavigationDestinationData(
+    label: 'Historique',
+    icon: AppIcons.receipt,
+    selectedIcon: AppIcons.receiptFill,
+  ),
+  NavigationDestinationData(
+    label: 'Paramètres',
+    icon: AppIcons.gearSix,
+    selectedIcon: AppIcons.gearSixFill,
+  ),
 ];
-
-/// Barre de navigation v2 (remplace `NavigationBar`) : plate, 64 dp, filet
-/// en haut, libellés toujours visibles ; l'onglet actif est marqué par un
-/// trait `action` de 2 dp au-dessus de lui (pas d'indicateur en pilule).
-class _AppBottomNav extends StatelessWidget {
-  const _AppBottomNav({required this.selectedIndex, required this.onSelected});
-
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              for (final (index, (icon, label)) in _destinations.indexed)
-                Expanded(
-                  child: _NavItem(
-                    icon: icon,
-                    label: label,
-                    selected: index == selectedIndex,
-                    onTap: () => onSelected(index),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final DesignIcon icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final color = selected ? colors.selectedBorder : colors.textSecondary;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                StrokeIcon(icon, color: color),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.weight(
-                    AppTypography.navLabel,
-                    selected ? 700 : 600,
-                  ).copyWith(color: color),
-                ),
-              ],
-            ),
-            if (selected)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: FractionallySizedBox(
-                  widthFactor: 0.44,
-                  child: Container(height: 2, color: colors.selectedBorder),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
