@@ -212,10 +212,9 @@ class _AppTextFieldState extends State<AppTextField> {
                         ? 'Afficher le mot de passe'
                         : 'Masquer le mot de passe',
                     icon: Icon(
-                      _isObscured
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: colors.textSecondary,
+                      _isObscured ? AppIcons.eye : AppIcons.eyeSlash,
+                      size: 24,
+                      color: colors.textPrimary,
                     ),
                     onPressed: () => setState(() => _isObscured = !_isObscured),
                   )

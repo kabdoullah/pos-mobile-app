@@ -6,9 +6,53 @@
 | P1 Fondations | Terminée | `feat/refonte-p1-fondations` | Validée le 28 décembre 2026 |
 | P2 Composants partagés | Terminée | `feat/refonte-p2-composants` | Validée le 28 décembre 2026 |
 | P3 Navigation | Terminée | `feat/refonte-p3-navigation` | Validée le 28 décembre 2026 |
-| P4 à P13 | À faire | | |
+| P4 Connexion et inscription | Terminée | `feat/refonte-p4-connexion` | Validée le 28 décembre 2026 |
+| P5 à P13 | À faire | | |
 
-Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), le 28 décembre 2026.
+Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS) et A-12 (profils puis PIN, sur deux écrans), le 28 décembre 2026.
+
+## P4 — 28 décembre 2026
+
+**Fait**
+
+- Déverrouillage en deux écrans : les profils, puis le PIN. L'app s'ouvre directement sur le PIN du dernier profil ; la flèche ou le retour du téléphone mène aux profils.
+- Connexion, inscription en trois étapes, création du PIN, activation, mot de passe et PIN oubliés, nouveau mot de passe, boutique suspendue, mise à jour requise : style des maquettes, en clair et en sombre.
+- `AuthScaffold` et `CodeEntryView` portent la mise en page commune ; `ProfileList` et `ProfileAvatar` remplacent `ProfileStrip`.
+- Règles de connexion, blocage, limite de 7 jours et verrouillage automatique : aucun changement, ni dans `auth_providers.dart`, ni dans les dépôts.
+- Captures dans [captures-p4](captures-p4/).
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Identifiants refusés | Message sous le mot de passe | Bandeau en tête |
+| Connexion sans réseau | Rien avant l'essai | Bandeau « Pas de connexion internet » |
+| « Continuer » (inscription, nouveau mot de passe) | Toujours actif | Inactif tant qu'une erreur est affichée |
+| « J'ai déjà un compte » | Lien en bas | Retiré : la flèche ramène à la connexion |
+| Tablette | Profils et clavier côte à côte | Deux écrans, comme la maquette |
+| Pastilles de l'accueil, de l'équipe et de la passation | Deux lettres | Une lettre |
+| Boutique suspendue | Adresse ou numéro sur le bouton | « Écrire au support » (ou « Appeler ») |
+| Mise à jour requise | Dialogue sur l'app | Plein écran, l'app dessous reste inaccessible |
+| Mot de passe oublié | Dialogue | Feuille, bloquée pendant l'envoi |
+
+**Tests existants modifiés**, car ils décrivaient l'ancien écran unique ou d'anciens textes : `auth_pages_ux`, `auth_forgot_password`, `auth_registration_back`, `auth_store_suspended_page` ; `auth_brand_band` devient `core_app_logo`. Tests ajoutés : dernier profil direct, retour aux profils, code commencé effacé, activation étape par étape, boutique sans employé, « Continuer », et 20 images de référence.
+
+**Vérifié**
+
+- 1 442 tests passent, analyse sans remarque.
+- 205 captures comparées à celles de la P3 : hors écrans d'entrée, seuls changent l'œil des mots de passe, les pastilles et l'heure affichée.
+- 320 de large avec un texte à 200 %, sombre, tablette, téléphone en paysage : rien ne déborde.
+- iPhone 18 Pro simulé (iOS 27), connexion simulée : un test d'interface Apple ouvre le dernier profil, change de profil, saisit une activation, provoque un blocage, tourne le téléphone, puis ouvre la connexion et « Mot de passe oublié » avec le clavier. Les vrais comptes et le serveur n'ont pas été utilisés.
+
+**Non fait ou non vérifié**
+
+- Écran de démarrage : la maquette le veut blanc avec le nom de l'app ; il reste brun. C'est une image native, à régénérer dans les dossiers Android et iOS. Android 12 et suivants n'acceptent qu'une icône, sans texte. Proposé en P13, avec les essais sur appareils.
+- Android, iPad et iPhone réels.
+
+**Défauts déjà présents, non corrigés ici**
+
+- « Mettre à jour » ouvre le Play Store, même sur iPhone.
+- Après un refus « internet requis », le clavier reste inactif même si le réseau revient, tant qu'on ne repasse pas par les profils. Une boutique sans employé doit relancer l'app ou utiliser « Code PIN oublié ? ».
 
 ## P3 — 28 décembre 2026
 

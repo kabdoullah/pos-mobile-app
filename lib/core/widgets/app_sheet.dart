@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_animations.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../../app/theme/app_typography.dart';
+import '../icons/app_icons.dart';
 
 /// Clé de la poignée d'une feuille, pour les tests.
 @visibleForTesting
@@ -50,6 +52,40 @@ Future<T?> showAppSheet<T>({
       hasHandle: enableDrag,
       child: Builder(builder: builder),
     ),
+  );
+}
+
+/// En-tête d'une feuille : titre et bouton « Fermer ».
+class AppSheetHeader extends StatelessWidget {
+  /// Crée l'en-tête ; [onClose] nul = fermeture impossible pour l'instant.
+  const AppSheetHeader({required this.title, required this.onClose, super.key});
+
+  /// Titre de la feuille.
+  final String title;
+
+  /// Ferme la feuille.
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: AppTypography.dialogTitle.copyWith(
+              color: AppColors.of(context).textPrimary,
+            ),
+          ),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Fermer',
+        onPressed: onClose,
+        icon: const Icon(AppIcons.x),
+      ),
+    ],
   );
 }
 

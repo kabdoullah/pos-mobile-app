@@ -6,6 +6,7 @@ import '../../app/theme/app_animations.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import 'app_logo.dart';
 
 /// Un onglet de la navigation principale.
 @immutable
@@ -138,7 +139,7 @@ class AppRail extends StatelessWidget {
           if (!compact)
             const Padding(
               padding: EdgeInsets.only(bottom: 10),
-              child: Center(child: _AppLogo(semanticLabel: 'Ma Caisse')),
+              child: Center(child: AppLogo(semanticLabel: 'Ma Caisse')),
             ),
           for (final (index, destination) in destinations.indexed)
             NavigationItem(
@@ -191,7 +192,7 @@ class AppSidebar extends StatelessWidget {
             child: Row(
               spacing: AppSpacing.s12,
               children: [
-                const _AppLogo(),
+                const AppLogo(),
                 Expanded(
                   child: Text(
                     storeName,
@@ -367,24 +368,4 @@ class _SidePanel extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Icône de l'app ; décorative sans [semanticLabel].
-class _AppLogo extends StatelessWidget {
-  const _AppLogo({this.semanticLabel});
-
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(11),
-    child: Image.asset(
-      'assets/images/app_icon.png',
-      width: 44,
-      height: 44,
-      filterQuality: FilterQuality.medium,
-      semanticLabel: semanticLabel,
-      excludeFromSemantics: semanticLabel == null,
-    ),
-  );
 }

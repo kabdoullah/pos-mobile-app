@@ -3,19 +3,19 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/whatsapp_link.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
 
-/// Boutons de contact du support : email (ou appel si le contact est un
-/// numéro) et WhatsApp. Rien n'est affiché pour une coordonnée absente.
+/// Boutons de contact du support : WhatsApp, puis e-mail (ou appel si le
+/// contact est un numéro). Rien n'est affiché pour une coordonnée absente.
 ///
-/// [compact] : boutons-icônes côte à côte (dialogues), sinon des boutons
-/// pleine largeur (écrans).
+/// [prominent] : le premier moyen devient l'action principale de l'écran.
 class SupportContactButtons extends StatelessWidget {
   /// Crée les boutons pour [contact] (email ou numéro) et [whatsApp].
   const SupportContactButtons({
     required this.contact,
     required this.whatsApp,
-    this.compact = false,
+    this.prominent = false,
     super.key,
   });
 
@@ -25,8 +25,8 @@ class SupportContactButtons extends StatelessWidget {
   /// Numéro WhatsApp dédié ; à défaut, [contact] s'il s'agit d'un numéro.
   final String? whatsApp;
 
-  /// Boutons-icônes côte à côte au lieu de boutons pleine largeur.
-  final bool compact;
+  /// Premier bouton en action principale : « Écrire au support ».
+  final bool prominent;
 
   static bool _isEmail(String contact) => contact.contains('@');
 
@@ -51,56 +51,43 @@ class SupportContactButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final contact = this.contact;
     final whatsAppLink = whatsAppUri(whatsApp ?? contact ?? '');
-    final contactUri = contact == null
-        ? null
-        : _isEmail(contact)
-        ? Uri(scheme: 'mailto', path: contact)
-        : Uri(scheme: 'tel', path: contact.replaceAll(' ', ''));
-    final contactIcon = contact != null && _isEmail(contact)
-        ? Icons.mail_outline
-        : Icons.call_outlined;
-
-    if (compact) {
-      // Icônes seules : le libellé passe dans l'infobulle, lue par TalkBack.
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (whatsAppLink != null)
-            IconButton.filledTonal(
-              tooltip: 'Contacter le support sur WhatsApp',
-              onPressed: () => _open(context, whatsAppLink),
-              icon: const Icon(Icons.chat_outlined),
-            ),
-          if (contactUri != null)
-            IconButton.filledTonal(
-              tooltip: _isEmail(contact!)
-                  ? 'Écrire au support'
-                  : 'Appeler le support',
-              onPressed: () => _open(context, contactUri),
-              icon: Icon(contactIcon),
-            ),
-        ],
-      );
-    }
+    final channels = [
+      if (whatsAppLink != null)
+        (label: 'WhatsApp', icon: AppIcons.whatsappLogo, uri: whatsAppLink),
+      if (contact != null)
+        _isEmail(contact)
+            ? (
+                label: contact,
+                icon: AppIcons.envelope,
+                uri: Uri(scheme: 'mailto', path: contact),
+              )
+            : (
+                label: contact,
+                icon: AppIcons.phone,
+                uri: Uri(scheme: 'tel', path: contact.replaceAll(' ', '')),
+              ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (contactUri != null) ...[
-          SecondaryButton(
-            label: contact!,
-            icon: contactIcon,
-            onPressed: () => _open(context, contactUri),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        if (whatsAppLink != null) ...[
-          SecondaryButton(
-            label: 'WhatsApp',
-            icon: Icons.chat_outlined,
-            onPressed: () => _open(context, whatsAppLink),
-          ),
-          const SizedBox(height: AppSpacing.sm),
+        for (final (index, channel) in channels.indexed) ...[
+          if (index > 0) const SizedBox(height: AppSpacing.sm),
+          if (index == 0 && prominent)
+            PrimaryButton(
+              label: channel.uri.scheme == 'tel'
+                  ? 'Appeler le support'
+                  : 'Écrire au support',
+              icon: channel.icon,
+              height: AppSpacing.buttonHeight,
+              onPressed: () => _open(context, channel.uri),
+            )
+          else
+            SecondaryButton(
+              label: channel.label,
+              icon: channel.icon,
+              onPressed: () => _open(context, channel.uri),
+            ),
         ],
       ],
     );

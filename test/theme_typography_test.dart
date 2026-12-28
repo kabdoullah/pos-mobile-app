@@ -31,6 +31,7 @@ void main() {
     'figureInput': (AppTypography.figureInput, 26, 750, 108),
     'figureLarge': (AppTypography.figureLarge, 22, 800, 108),
     'figureSmall': (AppTypography.figureSmall, 19, 800, 108),
+    'entryTitle': (AppTypography.entryTitle, 30, 850, 112),
     'tabTitle': (AppTypography.tabTitle, 28, 850, 112),
     'stepTitle': (AppTypography.stepTitle, 25, 850, 110),
     'screenTitle': (AppTypography.screenTitle, 21, 800, 108),

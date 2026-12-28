@@ -18,6 +18,9 @@ import 'package:mobile/features/auth/presentation/pages/pin_setup_page.dart';
 import 'package:mobile/features/auth/presentation/pages/register_page.dart';
 import 'package:mobile/features/auth/presentation/pages/store_setup_page.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
+import 'package:mobile/features/auth/presentation/widgets/pin_numpad.dart';
+import 'package:mobile/features/auth/presentation/widgets/profile_list.dart';
+import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/providers/store_provider.dart';
 import 'package:mobile/features/cash_register/domain/entities/cash_session.dart';
 import 'package:mobile/features/cash_register/domain/repositories/cash_register_repository.dart';
@@ -154,6 +157,11 @@ Future<void> _tapDigits(WidgetTester tester, String digits) async {
   await tester.pumpAndSettle();
 }
 
+/// Aucune touche de chiffre ne répond.
+void _expectKeypadOff(WidgetTester tester) {
+  expect(tester.widget<PinNumpad>(find.byType(PinNumpad)).enabled, isFalse);
+}
+
 void main() {
   group('mise en page sans débordement', () {
     final pages = <String, (Widget, AuthStatus)>{
@@ -194,7 +202,7 @@ void main() {
   });
 
   group('connexion', () {
-    testWidgets('identifiants refusés : message sous le mot de passe, '
+    testWidgets('identifiants refusés : bandeau en tête, '
         'téléphone conservé', (tester) async {
       await _pump(tester, const PhoneLoginPage());
 
@@ -207,10 +215,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Vérifiez le numéro et le mot de passe, puis réessayez.'),
+        find.text(
+          'Numéro ou mot de passe incorrect. Vérifiez-les, puis réessayez.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('Connexion impossible'), findsNothing);
+      expect(find.text('Connexion impossible'), findsOneWidget);
       expect(find.text('07 00 00 00 01'), findsOneWidget);
     });
 
@@ -255,10 +265,29 @@ void main() {
 
       await tester.enterText(fields.at(3), 'secret123');
       await tester.pump();
-      expect(
-        find.text('Les deux mots de passe sont identiques'),
-        findsOneWidget,
-      );
+      expect(find.text('Identiques'), findsOneWidget);
+    });
+
+    testWidgets('« Continuer » : actif tant que rien n’est signalé, inactif '
+        'tant qu’une erreur est affichée', (tester) async {
+      final auth = await _pump(tester, const RegisterPage());
+      PrimaryButton submit() =>
+          tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      expect(submit().onPressed, isNotNull);
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), '0700000001');
+      await tester.enterText(fields.at(1), 'awa@example.com');
+      await tester.enterText(fields.at(2), 'secret123');
+      await tester.enterText(fields.at(3), 'secret124');
+      await tester.pump();
+      expect(submit().onPressed, isNull);
+
+      await tester.enterText(fields.at(3), 'secret123');
+      await tester.pump();
+      await tester.tap(find.text('Continuer'));
+      await tester.pump();
+      expect(auth.registeredEmail, 'awa@example.com');
     });
 
     testWidgets('email obligatoire : pas d\'inscription sans adresse', (
@@ -278,6 +307,7 @@ void main() {
       expect(auth.registeredEmail, isNull);
 
       await tester.enterText(fields.at(1), 'awa@example.com');
+      await tester.pump();
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pump();
@@ -411,20 +441,25 @@ void main() {
           PinLocked(until: DateTime.now().add(const Duration(minutes: 5))),
         ],
       );
-      expect(find.text('Boutique Awa'), findsOneWidget);
+      await _tapDigits(tester, '1111');
+      expect(
+        find.text('PIN incorrect. Il vous reste 2 tentatives.'),
+        findsOneWidget,
+      );
 
       await _tapDigits(tester, '1111');
-      expect(find.text('Il vous reste 2 tentatives.'), findsOneWidget);
+      expect(
+        find.textContaining('Dernière tentative avant un blocage'),
+        findsOneWidget,
+      );
 
       await _tapDigits(tester, '1111');
-      expect(find.text('Dernière tentative'), findsOneWidget);
+      expect(find.textContaining('réessayez dans 4:'), findsOneWidget);
 
-      await _tapDigits(tester, '1111');
-      expect(find.textContaining('Réessayez dans 4:'), findsOneWidget);
-
-      // Pavé désactivé pendant le blocage : la saisie est ignorée.
-      await _tapDigits(tester, '1');
-      expect(find.bySemanticsLabel('0 chiffre saisi sur 4'), findsOneWidget);
+      // Pavé désactivé pendant le blocage : la saisie est ignorée. Le mot de
+      // passe du compte reste proposé.
+      _expectKeypadOff(tester);
+      expect(find.text('Code PIN oublié ?'), findsOneWidget);
     });
 
     const member = Member(
@@ -450,10 +485,10 @@ void main() {
       expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
 
       await _tapDigits(tester, '111111');
-      expect(find.text('PIN incorrect'), findsOneWidget);
+      expect(find.text('PIN incorrect.'), findsOneWidget);
 
       await _tapDigits(tester, '111111');
-      expect(find.textContaining('Réessayez dans 0:'), findsOneWidget);
+      expect(find.textContaining('réessayez dans 0:'), findsOneWidget);
     });
 
     for (final (failure, title) in [
@@ -533,40 +568,45 @@ void main() {
 
     final team = [ready(owner), ready(koffi), ready(fatou)];
 
-    testWidgets('profil et code sur un seul écran : rangée, accueil du '
-        'membre, consigne', (tester) async {
+    testWidgets('dernier profil connu : l’app s’ouvre sur son code, sans '
+        'passer par les profils', (tester) async {
       await _pump(
         tester,
         const OperatorUnlockPage(),
         status: const AuthPinRequired(member: _cashier),
         overrides: profiles(team),
       );
-      expect(find.text('Qui utilise la caisse ?'), findsOneWidget);
-      expect(find.textContaining('Koffi'), findsWidgets);
-      expect(
-        find.text('Saisissez votre code PIN à 6 chiffres'),
-        findsOneWidget,
-      );
-      expect(find.text('À activer'), findsOneWidget);
+      expect(find.textContaining(', Koffi'), findsOneWidget);
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
+      expect(find.text('Qui utilise la caisse ?'), findsNothing);
+      expect(find.byType(ProfileList), findsNothing);
     });
 
-    testWidgets('toucher un autre avatar : son code, sans changer d’écran', (
-      tester,
-    ) async {
+    testWidgets('retour aux profils, par la flèche ou par le téléphone, puis '
+        'choix d’un autre', (tester) async {
       final auth = await _pump(
         tester,
         const OperatorUnlockPage(),
         status: const AuthPinRequired(member: _cashier),
         overrides: profiles(team),
       );
+      await tester.tap(find.byTooltip('Changer de profil'));
+      await tester.pumpAndSettle();
+      expect(auth.state.value, isA<AuthProfileSelection>());
+      expect(find.text('Qui utilise la caisse ?'), findsOneWidget);
+      expect(find.byType(PinNumpad), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Zoé, Propriétaire'));
       await tester.pumpAndSettle();
       expect((auth.state.value! as AuthPinRequired).member?.id, 'o1');
-      expect(find.textContaining('Zoé'), findsWidgets);
+      expect(find.textContaining(', Zoé'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(auth.state.value, isA<AuthProfileSelection>());
 
       // Employé sans PIN : code d'activation à 8 chiffres.
-      await tester.tap(find.bySemanticsLabel('Fatou, À activer'));
+      await tester.tap(find.bySemanticsLabel('Fatou, Caissier, à activer'));
       await tester.pumpAndSettle();
       expect(auth.state.value, isA<AuthActivationRequired>());
       expect(find.text('Bienvenue, Fatou'), findsOneWidget);
@@ -574,51 +614,78 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('peu de profils : rangée centrée ; rôle masqué quand il '
-        'répète le nom', (tester) async {
-      final named = storeMember('o1', 'Propriétaire', MemberRole.owner);
-      await _pump(
-        tester,
-        const OperatorUnlockPage(),
-        status: const AuthPinRequired(member: _cashier),
-        overrides: profiles([ready(named), ready(koffi)]),
-      );
-      expect(find.text('Propriétaire'), findsOneWidget);
-      expect(find.bySemanticsLabel('Propriétaire'), findsOneWidget);
-
-      final left = tester.getCenter(find.text('Propriétaire')).dx;
-      final right = tester.getCenter(find.text('Koffi')).dx;
-      final screenCenter = tester.view.physicalSize.width / 2;
-      expect(((left + right) / 2 - screenCenter).abs(), lessThan(2));
-    });
-
-    testWidgets('aucun profil choisi : invitation, clavier inactif', (
+    testWidgets('changer de profil ne garde rien du code commencé', (
       tester,
     ) async {
       await _pump(
         tester,
         const OperatorUnlockPage(),
-        status: const AuthProfileSelection(),
+        status: const AuthPinRequired(member: _cashier),
         overrides: profiles(team),
       );
-      expect(find.text('Choisissez votre profil'), findsOneWidget);
+      await _tapDigits(tester, '123');
+      expect(find.bySemanticsLabel('3 chiffres saisis sur 6'), findsOneWidget);
 
-      await _tapDigits(tester, '1');
+      await tester.tap(find.byTooltip('Changer de profil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Koffi, Caissier'));
+      await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
     });
 
-    testWidgets('boutique sans employé : ni rangée ni titre', (tester) async {
+    testWidgets('activation : code visible, puis PIN masqué, retour étape '
+        'par étape', (tester) async {
+      final auth = await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthActivationRequired(member: _cashier),
+        overrides: profiles(team),
+      );
+      await _tapDigits(tester, '4827');
+      final cells = find.byType(CodeCells);
+      expect(
+        find.descendant(of: cells, matching: find.text('8')),
+        findsOneWidget,
+      );
+      await _tapDigits(tester, '4827');
+      expect(find.text('Choisissez votre code PIN'), findsOneWidget);
+      expect(cells, findsNothing);
+
+      await tester.tap(find.byTooltip('Étape précédente'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 8'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(auth.state.value, isA<AuthProfileSelection>());
+    });
+
+    testWidgets('rôle masqué quand il répète le nom', (tester) async {
+      final named = storeMember('o1', 'Propriétaire', MemberRole.owner);
       await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthProfileSelection(),
+        overrides: profiles([ready(named), ready(koffi)]),
+      );
+      expect(find.text('Propriétaire'), findsOneWidget);
+      expect(find.bySemanticsLabel('Propriétaire'), findsOneWidget);
+    });
+
+    testWidgets('boutique sans employé : pas de retour vers les profils', (
+      tester,
+    ) async {
+      final auth = await _pump(
         tester,
         const OperatorUnlockPage(),
         status: const AuthPinRequired(member: _cashier),
         overrides: [hasSeveralProfilesProvider.overrideWithValue(false)],
       );
-      expect(find.text('Qui utilise la caisse ?'), findsNothing);
-      expect(
-        find.text('Saisissez votre code PIN à 6 chiffres'),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Changer de profil'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(auth.state.value, isA<AuthPinRequired>());
+      expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
     });
 
     testWidgets('employé, « Code PIN oublié ? » : demander un code au '
@@ -691,18 +758,21 @@ void main() {
           (member: koffi, available: false, offlineTooLong: false),
         ]),
       );
-      expect(find.text('Propriétaire'), findsOneWidget);
-      expect(find.text('En ligne requis'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('Koffi, En ligne requis'));
+      await tester.tap(
+        find.bySemanticsLabel('Koffi, Caissier, en ligne requis'),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Koffi doit se connecter une fois'), findsOneWidget);
       expect(
-        find.text('Ce code n’a pas encore été vérifié sur ce téléphone.'),
+        find.textContaining('n’a pas encore été vérifié sur ce téléphone'),
         findsOneWidget,
       );
-      await _tapDigits(tester, '1');
-      expect(find.bySemanticsLabel('0 chiffre saisi sur 6'), findsOneWidget);
+      _expectKeypadOff(tester);
+
+      // La raison n'enferme pas : on revient aux profils.
+      await tester.tap(find.byTooltip('Changer de profil'));
+      await tester.pumpAndSettle();
+      expect(find.text('Qui utilise la caisse ?'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -719,24 +789,31 @@ void main() {
         ]),
       );
       expect(
-        find.text('Ce téléphone n’a pas été connecté depuis plus de 7 jours.'),
+        find.textContaining(
+          'n’a pas été connecté depuis plus de 7 jours. Le propriétaire peut',
+        ),
         findsOneWidget,
       );
+      _expectKeypadOff(tester);
     });
 
-    testWidgets('tablette : grille de profils et clavier côte à côte', (
+    testWidgets('tablette : profils en trois colonnes, au milieu', (
       tester,
     ) async {
       await _pump(
         tester,
         const OperatorUnlockPage(),
-        status: const AuthPinRequired(member: _cashier),
+        status: const AuthProfileSelection(),
         size: const Size(1180, 820),
         overrides: profiles(team),
       );
-      final grid = tester.getCenter(find.text('À activer'));
-      final key = tester.getCenter(find.bySemanticsLabel('5'));
-      expect(grid.dx, lessThan(key.dx));
+      final keys = [
+        for (final key in find.byType(KeySurface).evaluate())
+          tester.getRect(find.byWidget(key.widget)),
+      ];
+      expect(keys, hasLength(3));
+      expect(keys.map((r) => (r.top, r.height)).toSet(), hasLength(1));
+      expect(tester.getSize(find.byType(ProfileList)).width, 860);
       expect(tester.takeException(), isNull);
     });
 
@@ -753,10 +830,27 @@ void main() {
       expect(tester.takeException(), isNull);
       final zero = tester.getRect(find.bySemanticsLabel('0'));
       expect(zero.bottom, lessThanOrEqualTo(size.height));
-      final dots = tester.getCenter(
-        find.text('Saisissez votre code PIN à 6 chiffres'),
+      expect(
+        tester.getCenter(find.byType(PinDots)).dx,
+        lessThan(tester.getRect(find.bySemanticsLabel('1')).left),
       );
-      expect(dots.dx, lessThan(zero.left));
+    });
+
+    testWidgets('petit téléphone : tout le clavier à l’écran sans défiler', (
+      tester,
+    ) async {
+      const size = Size(320, 568);
+      await _pump(
+        tester,
+        const OperatorUnlockPage(),
+        status: const AuthPinRequired(member: _cashier),
+        size: size,
+        overrides: profiles(team),
+      );
+      expect(
+        tester.getRect(find.bySemanticsLabel('0')).bottom,
+        lessThanOrEqualTo(size.height),
+      );
     });
 
     for (final size in [const Size(320, 568), const Size(360, 640)]) {

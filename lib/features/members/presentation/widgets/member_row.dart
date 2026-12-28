@@ -5,7 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
-import '../../../auth/presentation/widgets/profile_strip.dart';
+import '../../../auth/presentation/widgets/profile_avatar.dart';
 import '../../domain/entities/store_member.dart';
 import '../member_labels.dart';
 import '../providers/members_providers.dart';
@@ -53,7 +53,7 @@ class MemberRow extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          ProfileAvatar(name: member.displayName, size: 40, ring: false),
+          ProfileAvatar(name: member.displayName, size: 40),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

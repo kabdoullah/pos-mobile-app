@@ -5,15 +5,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/pin_failure.dart';
 import '../../domain/usecases/pin_policy.dart';
 import '../providers/auth_providers.dart';
+import 'auth_layout.dart';
 import 'code_entry_panel.dart';
 import 'forgot_pin_sheet.dart';
 import 'pin_numpad.dart';
 
-/// Saisie du PIN d'un profil, dans l'écran de connexion.
+/// Libellé de la flèche et de la touche qui ramènent aux profils.
+const String changeProfileLabel = 'Changer de profil';
+
+/// Écran de saisie du PIN d'un profil.
 ///
 /// Optimisée pour aller vite à la caisse : la vérification part dès le
 /// dernier chiffre. PIN du membre à 6 chiffres (barème : compte à rebours à
@@ -30,7 +35,6 @@ class PinEntryPanel extends ConsumerStatefulWidget {
     required this.isEmployee,
     this.memberName,
     this.canSwitchProfile = false,
-    this.wide = false,
     super.key,
   });
 
@@ -43,11 +47,8 @@ class PinEntryPanel extends ConsumerStatefulWidget {
   /// Prénom affiché dans l'accueil, s'il est connu.
   final String? memberName;
 
-  /// Plusieurs profils : « Changer de profil » quand le code est bloqué.
+  /// Plusieurs profils : retour vers la liste.
   final bool canSwitchProfile;
-
-  /// Tablette.
-  final bool wide;
 
   @override
   ConsumerState<PinEntryPanel> createState() => _PinEntryPanelState();
@@ -107,7 +108,8 @@ class _PinEntryPanelState extends ConsumerState<PinEntryPanel> {
   }
 
   void _onDigit(String digit) {
-    if (_pin.length >= _length) return;
+    // Saisie complète : la vérification est en cours, rien d'autre à taper.
+    if (_verified || _pin.length >= _length) return;
     setState(() => _pin += digit);
     if (_pin.length == _length) {
       unawaited(ref.read(authProvider.notifier).verifyPin(_pin));
@@ -116,7 +118,7 @@ class _PinEntryPanelState extends ConsumerState<PinEntryPanel> {
   }
 
   void _onBackspace() {
-    if (_pin.isEmpty) return;
+    if (_pin.isEmpty || _pin.length >= _length) return;
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
   }
 
@@ -129,70 +131,73 @@ class _PinEntryPanelState extends ConsumerState<PinEntryPanel> {
   /// peut lui donner un nouveau code d'activation.
   static const _askOwnerForCode = 'Demandez un nouveau code au propriétaire.';
 
-  /// Message sous les points (titre, détail, ton) : vérification, tentatives
-  /// restantes, blocage.
-  (String?, String?, PinTone) _message(AsyncValue<AuthStatus> authValue) {
+  /// Bandeau à la place des points quand il n'y a rien à taper pour
+  /// l'instant : attente imposée, code bloqué, internet requis.
+  Widget? _notice(Object? error) {
     final lockedUntil = _lockedUntil;
     if (lockedUntil != null) {
-      final remaining = _formatRemaining(
-        lockedUntil.difference(DateTime.now()),
-      );
-      return (
-        'Réessayez dans $remaining',
-        widget.legacy
-            ? 'Pour protéger la caisse, le PIN est bloqué '
-                  '${AppConfig.pinLockoutMinutes} minutes. Votre panier est '
-                  'conservé.'
-            : 'Pour protéger la caisse, patientez avant de réessayer. Votre '
-                  'panier est conservé.',
-        PinTone.warning,
+      final remaining = lockedUntil.difference(DateTime.now());
+      const message = 'Pour protéger la caisse. Votre panier est conservé.';
+      final minutes = (remaining.inSeconds / 60).ceil();
+      return Semantics(
+        liveRegion: true,
+        // Annoncé à la minute : le compte à rebours serait relu chaque
+        // seconde.
+        label:
+            'Code bloqué, réessayez dans $minutes '
+            'minute${minutes > 1 ? 's' : ''}. $message',
+        excludeSemantics: true,
+        child: NoticeBanner(
+          title: 'Code bloqué, réessayez dans ${_formatRemaining(remaining)}',
+          message: message,
+          tone: StatusTone.error,
+        ),
       );
     }
-    if (_verified) return ('Code vérifié', null, PinTone.success);
-    if (authValue.isLoading) return (null, 'Vérification…', PinTone.normal);
-    return switch (authValue.error) {
+    return switch (error) {
+      PinBlocked() => AuthBanner(
+        title: 'Code bloqué',
+        message: widget.isEmployee
+            ? _askOwnerForCode
+            : 'Touchez « Code PIN oublié ? » et confirmez avec votre mot de '
+                  'passe.',
+      ),
+      PinNeedsNetwork() => const AuthBanner(
+        title: 'Connexion internet requise pour ce profil',
+        message: 'Ce code n’a pas encore été vérifié sur ce téléphone.',
+        tone: StatusTone.neutral,
+        icon: AppIcons.cloudSlash,
+      ),
+      OfflineTooLong() => const AuthBanner(
+        title: 'Connexion internet requise pour ce profil',
+        message:
+            'Ce téléphone n’a pas été connecté depuis plus de '
+            '${AppConfig.maxOfflineDays} jours.',
+        tone: StatusTone.neutral,
+        icon: AppIcons.cloudSlash,
+      ),
+      _ => null,
+    };
+  }
+
+  /// Phrase sous les points, et sa couleur.
+  (String?, PinTone) _message(bool isLoading, Object? error) {
+    if (_verified) return ('Code vérifié', PinTone.success);
+    if (isLoading) return ('Vérification…', PinTone.normal);
+    return switch (error) {
       WrongPin(remainingAttempts: 1) => (
-        'Dernière tentative',
-        widget.legacy
-            ? 'Avant un blocage de ${AppConfig.pinLockoutMinutes} minutes.'
-            : 'Après une nouvelle erreur, le code sera bloqué un moment.',
-        PinTone.warning,
+        'PIN incorrect. Dernière tentative avant un blocage de '
+            '${AppConfig.pinLockoutMinutes} minutes.',
+        PinTone.error,
       ),
       WrongPin(remainingAttempts: final int remainingAttempts) => (
-        'PIN incorrect',
-        'Il vous reste $remainingAttempts tentatives.',
+        'PIN incorrect. Il vous reste $remainingAttempts tentatives.',
         PinTone.error,
       ),
-      WrongPin() => ('PIN incorrect', null, PinTone.error),
-      PinBlocked() when widget.isEmployee => (
-        'Code bloqué',
-        _askOwnerForCode,
-        PinTone.error,
-      ),
-      PinBlocked() => (
-        'Code bloqué',
-        'Touchez « Code PIN oublié ? » et confirmez avec votre mot de passe.',
-        PinTone.error,
-      ),
-      PinNeedsNetwork() => (
-        'Connexion internet requise pour ce profil',
-        'Ce code n’a pas encore été vérifié sur ce téléphone.',
-        PinTone.normal,
-      ),
-      OfflineTooLong() => (
-        'Connexion internet requise pour ce profil',
-        'Ce téléphone n’a pas été connecté depuis plus de '
-            '${AppConfig.maxOfflineDays} jours.',
-        PinTone.normal,
-      ),
+      WrongPin() => ('PIN incorrect.', PinTone.error),
       // Blocage terminé : on peut réessayer.
-      PinLocked() => (null, null, PinTone.normal),
-      null => (null, null, PinTone.normal),
-      final Object e => (
-        'Déverrouillage impossible',
-        e.toString(),
-        PinTone.error,
-      ),
+      PinLocked() || null => (null, PinTone.normal),
+      final Object e => ('Déverrouillage impossible. $e', PinTone.error),
     };
   }
 
@@ -240,55 +245,48 @@ class _PinEntryPanelState extends ConsumerState<PinEntryPanel> {
     });
 
     final isLoading = authValue.isLoading;
-    final isLocked = _lockedUntil != null;
     final error = isLoading ? null : authValue.error;
-    final blocked = error is PinBlocked;
-    final offlineRefused = error is PinNeedsNetwork || error is OfflineTooLong;
-    final (title, detail, tone) = _message(authValue);
-    final dotsTone = _verified
-        ? PinTone.success
-        : isLocked
-        ? PinTone.warning
-        : error != null
-        ? tone
-        : PinTone.normal;
+    final notice = _notice(error);
+    final (message, tone) = _message(isLoading, error);
+    // Nouvelle saisie après un refus : les points redeviennent neutres, la
+    // phrase reste lisible.
+    final dotsTone = !_verified && _pin.isNotEmpty ? PinTone.normal : tone;
+    final chooseProfile = ref.read(authProvider.notifier).chooseProfile;
 
-    return CodeEntryPanel(
-      title: unlockGreeting(DateTime.now(), widget.memberName),
-      subtitle: 'Saisissez votre code PIN à $_length chiffres',
-      length: _length,
-      filledCount: _verified ? _length : _pin.length,
-      tone: dotsTone,
-      pulsing: isLoading,
-      shakeTrigger: _rejections,
-      messageTitle: title,
-      messageDetail: detail,
+    return CodeEntryView(
+      backLabel: widget.canSwitchProfile ? changeProfileLabel : null,
+      onBack: isLoading || _verified ? null : chooseProfile,
+      header: ProfileGreeting(name: widget.memberName),
+      code: PinDots(
+        filledCount: _verified ? _length : _pin.length,
+        length: _length,
+        tone: dotsTone,
+        pulsing: isLoading,
+      ),
+      message: message,
       messageTone: tone,
+      shakeTrigger: _rejections,
+      notice: notice,
       onDigit: _onDigit,
       onBackspace: _onBackspace,
-      keypadEnabled: !isLoading && !isLocked && !offlineRefused && !_verified,
-      wide: widget.wide,
+      keypadEnabled: notice == null,
       // Code bloqué : plus rien à taper sur ce profil. Un employé change de
       // profil ; le propriétaire se débloque avec son mot de passe.
-      replacement: !blocked
+      replacement: error is! PinBlocked
           ? null
           : !widget.isEmployee
           ? SecondaryButton(label: 'Code PIN oublié ?', onPressed: _onForgotPin)
           : widget.canSwitchProfile
-          ? SecondaryButton(
-              label: 'Changer de profil',
-              onPressed: ref.read(authProvider.notifier).chooseProfile,
-            )
+          ? SecondaryButton(label: changeProfileLabel, onPressed: chooseProfile)
           : const SizedBox.shrink(),
       // Toujours accessible, même pendant un blocage temporaire : le mot de
       // passe du compte remplace le PIN.
-      links: [
-        if (!blocked)
-          TextButton(
-            onPressed: isLoading ? null : _onForgotPin,
-            child: const Text('Code PIN oublié ?'),
-          ),
-      ],
+      footer: error is PinBlocked
+          ? null
+          : TextButton(
+              onPressed: isLoading ? null : _onForgotPin,
+              child: const Text('Code PIN oublié ?'),
+            ),
     );
   }
 }

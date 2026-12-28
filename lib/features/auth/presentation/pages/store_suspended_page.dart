@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/icons/app_icons.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_layout.dart';
@@ -43,51 +43,45 @@ class _StoreSuspendedPageState extends ConsumerState<StoreSuspendedPage> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final status = ref.watch(authProvider).value;
     final contact = status is AuthStoreSuspended ? status.supportContact : null;
     final whatsApp = status is AuthStoreSuspended
         ? status.supportWhatsApp
         : null;
 
+    final hasContact = contact != null || whatsApp != null;
+
     return AuthScaffold(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpacing.xl),
-          Icon(Icons.store_outlined, size: 56, color: cs.error),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Boutique suspendue',
-            style: AppTypography.screenTitle.copyWith(color: cs.onSurface),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            contact != null
-                ? 'Votre boutique a été suspendue. Contactez le support '
-                      'pour la réactiver.'
-                : 'Votre boutique a été suspendue. Contactez le support '
-                      'de l’application pour la réactiver.',
-            style: AppTypography.bodyStrong.copyWith(color: cs.onSurface),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Les ventes et données enregistrées sur ce téléphone sont '
-            'conservées : elles seront envoyées dès la réactivation.',
-            style: AppTypography.body.copyWith(color: cs.onSurfaceVariant),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          SupportContactButtons(contact: contact, whatsApp: whatsApp),
-          PrimaryButton(
-            label: 'Réessayer',
-            loadingLabel: 'Vérification…',
-            isLoading: _checking,
-            icon: Icons.refresh,
-            onPressed: _checking ? null : _retry,
-          ),
+      centered: true,
+      child: AuthStateView(
+        icon: AppIcons.lockSimple,
+        title: 'Boutique suspendue',
+        message:
+            'Contactez le support pour la réactiver. Vos ventes et vos '
+            'données restent sur ce téléphone : elles seront envoyées dès la '
+            'réactivation.',
+        actions: [
+          if (hasContact) ...[
+            SupportContactButtons(
+              contact: contact,
+              whatsApp: whatsApp,
+              prominent: true,
+            ),
+            SecondaryButton(
+              label: _checking ? 'Vérification…' : 'Réessayer',
+              isLoading: _checking,
+              icon: AppIcons.arrowsClockwise,
+              onPressed: _retry,
+            ),
+          ] else
+            PrimaryButton(
+              label: 'Réessayer',
+              loadingLabel: 'Vérification…',
+              isLoading: _checking,
+              icon: AppIcons.arrowsClockwise,
+              height: AppSpacing.buttonHeight,
+              onPressed: _retry,
+            ),
         ],
       ),
     );

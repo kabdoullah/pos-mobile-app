@@ -9,12 +9,23 @@ import '../../../../core/widgets/index.dart';
 ///
 /// Un second Retour ferme la question sans quitter.
 Future<void> confirmRegistrationExit(BuildContext context) async {
-  final leave = await showConfirmDialog(
-    context,
-    title: 'Quitter l’inscription ?',
-    message: 'Votre compte est déjà créé. Vous reprendrez à cette étape.',
-    confirmLabel: 'Quitter',
-    cancelLabel: 'Continuer',
+  final leave = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AppDialog(
+      title: 'Quitter l’inscription ?',
+      message: 'Votre compte est déjà créé. Vous reprendrez à cette étape.',
+      actions: [
+        PrimaryButton(
+          label: 'Continuer l’inscription',
+          onPressed: () => Navigator.pop(context, false),
+        ),
+        AppDialogTextAction(
+          label: 'Quitter',
+          onPressed: () => Navigator.pop(context, true),
+        ),
+      ],
+    ),
   );
-  if (leave) await SystemNavigator.pop();
+  if (leave ?? false) await SystemNavigator.pop();
 }

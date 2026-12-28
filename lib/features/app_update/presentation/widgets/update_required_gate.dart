@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/config.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../providers/update_required_provider.dart';
 
-/// Recouvre toute l'app d'un dialogue non fermable quand une mise à jour est
+/// Recouvre toute l'app d'un écran non fermable quand une mise à jour est
 /// obligatoire (voir [UpdateRequired]).
 ///
 /// Placé dans `MaterialApp.builder`, au-dessus du routeur : il bloque tous
@@ -22,21 +25,19 @@ class UpdateRequiredGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final required = ref.watch(updateRequiredProvider);
     if (!required) return child;
-    final scrim = Theme.of(context).colorScheme.scrim;
     return Stack(
       children: [
         // L'app reste dessous mais n'est plus accessible, ni au toucher ni
         // aux lecteurs d'écran.
-        ExcludeSemantics(child: child),
-        ModalBarrier(dismissible: false, color: scrim.withValues(alpha: 0.54)),
-        const Center(child: _UpdateRequiredDialog()),
+        ExcludeSemantics(child: ExcludeFocus(child: child)),
+        const _UpdateRequiredView(),
       ],
     );
   }
 }
 
-class _UpdateRequiredDialog extends StatelessWidget {
-  const _UpdateRequiredDialog();
+class _UpdateRequiredView extends StatelessWidget {
+  const _UpdateRequiredView();
 
   /// Ouvre la fiche Play Store : l'app Play si présente (lien vérifié),
   /// sinon le navigateur. Pas de `market://` : certains Android (MIUI)
@@ -48,20 +49,29 @@ class _UpdateRequiredDialog extends StatelessWidget {
     try {
       await launchUrl(store, mode: LaunchMode.externalApplication);
     } on Exception catch (_) {
-      // Rien pour ouvrir le lien : le dialogue reste affiché.
+      // Rien pour ouvrir le lien : l'écran reste affiché.
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Une seule sortie : pas d'« Annuler », le dialogue reste affiché.
-    return AppDialog(
-      title: 'Mise à jour requise',
-      message:
-          'Cette version de Ma Caisse n’est plus prise en charge. Installez '
-          'la nouvelle version pour continuer. Vos ventes et données sont '
-          'conservées.',
-      actions: [PrimaryButton(label: 'Mettre à jour', onPressed: _openStore)],
+    // Une seule sortie : ni retour ni « Plus tard ».
+    return AuthScaffold(
+      centered: true,
+      child: AuthStateView(
+        icon: AppIcons.arrowsClockwise,
+        title: 'Mise à jour requise',
+        message:
+            'Cette version n’est plus prise en charge. Installez la nouvelle '
+            'pour continuer. Vos ventes et vos données sont conservées.',
+        actions: [
+          PrimaryButton(
+            label: 'Mettre à jour',
+            height: AppSpacing.buttonHeight,
+            onPressed: _openStore,
+          ),
+        ],
+      ),
     );
   }
 }

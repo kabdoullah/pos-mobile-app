@@ -69,7 +69,8 @@ La maquette charge Archivo en police variable et utilise deux axes : la graisse 
 | Montant principal des autres écrans | `figureHero` | 40 / 1,1 | 800 / 108 | 32 |
 | Montant à saisir | `figureInput` | 26 / 1,2 | 750 / 108 | 28 |
 | Montant mis en avant | `figureLarge` | 22 / 1,2 | 800 / 108 | 24 |
-| Titre d'onglet | ★ `tabTitle` | 28 / 1,15 | 850 / 112 | 22 |
+| Titre d'un écran d'entrée (P4) | ★ `entryTitle` | 30 / 1,12 | 850 / 112 | 24 |
+| Titre d'onglet, accueil par le prénom | ★ `tabTitle` | 28 / 1,15 | 850 / 112 | 22 |
 | Titre d'étape, d'état vide | ★ `stepTitle` | 25 / 1,15 | 850 / 110 | 22 |
 | Titre d'écran avec retour | `screenTitle` | 21 / 1,15 | 800 / 108 | 22 |
 | Section | `sectionTitle`, `groupTitle` | 19 / 1,2 | 800 / 108 | 20, 16 |
