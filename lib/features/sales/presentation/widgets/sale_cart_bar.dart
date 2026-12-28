@@ -81,12 +81,16 @@ class SaleCartBar extends StatelessWidget {
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.border)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm + AppSpacing.xs,
+      // Le fond descend sous la barre d'iOS, pas le contenu.
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm + AppSpacing.xs,
+          ),
+          child: content,
         ),
-        child: content,
       ),
     );
   }

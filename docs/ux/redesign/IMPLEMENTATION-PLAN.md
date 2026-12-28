@@ -248,7 +248,7 @@ test('aucun écran ne surcharge fontWeight', () {
 
 | N° | Question | Recommandation | Phase |
 |---|---|---|---|
-| **A-03** | Barre d'onglets iPhone. Flutter ne dessine pas Liquid Glass : il faut intégrer la vraie barre d'iOS en Swift. Les maquettes utilisent des icônes Phosphor, D-03 demande des SF Symbols | Prototype limité à la barre, sans paquet tiers. S'il n'est pas fluide : barre d'onglets standard. Icônes des maquettes, pour la cohérence | P3 |
+| **A-03** | Barre d'onglets iPhone. Flutter ne dessine pas Liquid Glass : il faut intégrer la vraie barre d'iOS en Swift. Les maquettes utilisent des icônes Phosphor, D-03 demande des SF Symbols | **Tranché le 28 décembre 2026 : barre native adoptée**, après essai sur l'iPhone 12 Pro Max de l'utilisateur (« c'est fluide »). Icônes des maquettes. Repli possible : `useNativeTabBar` à `false` | P3 |
 | **A-04** | Visites guidées : ajouter `showcaseview` 5.1.0 ? | Oui : compatible (vérifié), licence MIT, sans autre dépendance | P12 |
 | **A-05** | Illustrations. D-06 les choisit par **catégorie** ; les maquettes en ont une par **produit** (riz, huile, savon) et affichent deux initiales sinon. Les catégories sont écrites librement par les commerçants | Photo, puis illustration si un mot connu figure dans le nom, puis initiales. Une petite table de mots, sur le téléphone | P6 |
 | **A-06** | D-13 supprime « Premiers pas » et le tutoriel ; les maquettes les dessinent encore | Garder les écrans existants, redessinés, jusqu'à P12. Les retirer quand les visites fonctionnent | P5, P12 |

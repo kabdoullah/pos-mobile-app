@@ -368,7 +368,10 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
               isRegisterClosed: isRegisterClosed,
               onCheckout: _openCheckout,
               onOpenRegister: _openCashSession,
-            ),
+            )
+          else
+            // Rien ne reste caché sous la barre d'onglets de l'iPhone.
+            SizedBox(height: MediaQuery.paddingOf(context).bottom),
         ],
       ),
     );

@@ -118,4 +118,7 @@ abstract class ResponsiveBreakpoints {
 
   /// Seuil grand écran : 900 dp. Grandes tablettes et appareils pliables.
   static const double large = 900;
+
+  /// Seuil du menu latéral avec libellés : 1200 dp.
+  static const double wide = 1200;
 }

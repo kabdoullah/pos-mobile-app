@@ -107,7 +107,9 @@ class HomePage extends ConsumerWidget {
           const _SyncFailedAlert(),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              padding: EdgeInsets.only(
+                bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 const FirstStepsSection(),
                 // Le chiffre d'affaires mène toujours l'écran ; la caisse suit,

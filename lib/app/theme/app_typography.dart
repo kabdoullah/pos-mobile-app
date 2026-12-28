@@ -33,6 +33,7 @@ import 'package:flutter/material.dart';
 /// | [meta] | 15 | 600 / 100 | Métadonnées : horodatage, numéro, stock, message sous un champ |
 /// | [metaRegular] | 15 | 500 / 100 | Métadonnées secondaires, moins appuyées que [meta] |
 /// | [caption] | 15 | 500 / 100 | Légende sous un indicateur |
+/// | [navTitle] | 17 | 800 / 108 | Nom de la boutique en tête du menu latéral |
 /// | [navLabel] | 12 | 600 / 100 | Libellés de la barre de navigation uniquement |
 ///
 /// Pas de `fontSize` à la main : une taille absente de l'échelle est un jeton
@@ -275,6 +276,16 @@ class AppTypography {
     fontWeight: FontWeight.w500,
     fontVariations: [FontVariation('wght', 500), FontVariation('wdth', 100)],
     height: 1.35,
+    letterSpacing: 0,
+  );
+
+  /// Nom de la boutique en tête du menu latéral.
+  static const TextStyle navTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800), FontVariation('wdth', 108)],
+    height: 1.2,
     letterSpacing: 0,
   );
 

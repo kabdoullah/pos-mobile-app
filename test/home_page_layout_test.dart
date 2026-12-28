@@ -33,6 +33,7 @@ import 'package:mobile/features/sales/domain/entities/margin_summary.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/entities/sale_item_brief.dart';
 import 'permission_fixtures.dart';
+import 'under_bar_harness.dart';
 
 /// Évite que l'orchestrateur de synchro (écouté par la pastille réseau)
 /// initialise la vraie authentification.
@@ -657,5 +658,12 @@ void main() {
       await tester.scrollUntilVisible(find.text('Vente n° 10452 · 19:42'), 200);
       expect(find.text('Dernières ventes'), findsOneWidget);
     });
+  });
+
+  testWidgets('sous la barre d’iPhone : la fin de l’accueil reste visible', (
+    tester,
+  ) async {
+    await pumpHome(tester, theme: AppTheme.light(), withData: true);
+    await expectEndsAboveTabBar(tester, find.byType(ListView).first);
   });
 }

@@ -10,6 +10,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../../core/widgets/split_view.dart';
 import '../../../activity/presentation/providers/activity_providers.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
@@ -26,9 +27,6 @@ import '../widgets/team_shortcuts.dart';
 /// Nombre de membres à partir duquel la recherche et les filtres
 /// apparaissent : en dessous, la liste se lit d'un coup d'œil.
 const teamSearchThreshold = 6;
-
-/// Largeur à partir de laquelle la fiche s'affiche à côté de la liste.
-const _wideLayoutWidth = 600.0;
 
 /// « Équipe » (propriétaire, `members.manage`) : opérations à vérifier,
 /// raccourcis vers l'activité et les appareils, puis les membres avec leurs
@@ -64,32 +62,21 @@ class _TeamPageState extends ConsumerState<TeamPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(leading: const BackButton(), title: const Text('Équipe')),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= _wideLayoutWidth;
-          // Le bouton d'ajout reste fixé sous la liste : sur tablette, sous
-          // la colonne de la liste seulement, pas sous la fiche.
-          final list = Column(
-            children: [
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: _buildList(context, wide: wide),
-                ),
+      body: SplitView(
+        // Le bouton d'ajout reste fixé sous la liste : sur tablette, sous la
+        // colonne de la liste seulement, pas sous la fiche.
+        list: (context, {required isSplit}) => Column(
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: _buildList(context, wide: isSplit),
               ),
-              const _AddMemberFooter(),
-            ],
-          );
-          if (!wide) return list;
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: 400, child: list),
-              VerticalDivider(width: 1, color: AppColors.of(context).border),
-              Expanded(child: _buildSidePanel(context)),
-            ],
-          );
-        },
+            ),
+            const _AddMemberFooter(),
+          ],
+        ),
+        detail: _buildSidePanel,
       ),
     );
   }

@@ -96,7 +96,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+        padding: EdgeInsets.only(
+          bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           if (can(AppPermission.storeSettings))
             SettingsSection(

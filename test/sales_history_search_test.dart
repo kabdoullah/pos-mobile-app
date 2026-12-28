@@ -18,6 +18,7 @@ import 'package:mobile/features/sales/presentation/pages/sales_history_page.dart
 import 'package:mobile/features/sales/providers/sales_di_providers.dart';
 
 import 'permission_fixtures.dart';
+import 'under_bar_harness.dart';
 
 class _NoAuth extends Auth {
   @override
@@ -174,5 +175,13 @@ void main() {
     await tester.tap(find.text('Hier'));
     await tester.pumpAndSettle();
     verify(() => repo.watchSalesByDateRange(day(0), day(0))).called(1);
+  });
+
+  testWidgets('sous la barre d’iPhone : la dernière vente reste visible', (
+    tester,
+  ) async {
+    await _pump(tester);
+    tester.view.physicalSize = const Size(360, 480);
+    await expectEndsAboveTabBar(tester, find.byType(CustomScrollView));
   });
 }

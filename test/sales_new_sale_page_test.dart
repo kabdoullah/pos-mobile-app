@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/core/router/main_shell.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/domain/entities/store.dart';
@@ -33,6 +34,8 @@ import 'package:mobile/features/sales/presentation/providers/checkout_provider.d
 import 'package:mobile/features/sales/presentation/widgets/product_browser.dart';
 import 'package:mobile/features/sales/presentation/widgets/product_search_results.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_product_grid.dart';
+
+import 'under_bar_harness.dart';
 
 /// Évite que l'orchestrateur de synchro (pastille réseau) initialise la vraie
 /// authentification.
@@ -87,11 +90,13 @@ final openSession = CashSession(
 ///
 /// [registerOpen] : session ouverte observée par l'écran Vendre.
 /// [sessionAtSubmit] : session lue à la validation (null = caisse fermée).
+/// [inShell] : avec la navigation principale autour.
 Future<ProviderContainer> pumpPage(
   WidgetTester tester, {
   bool registerOpen = true,
   bool sessionAtSubmit = false,
   List<Product>? products,
+  bool inShell = false,
 }) async {
   tester.view.physicalSize = const Size(360, 800);
   tester.view.devicePixelRatio = 1;
@@ -140,7 +145,20 @@ Future<ProviderContainer> pumpPage(
   final router = GoRouter(
     initialLocation: Routes.newSale,
     routes: [
-      GoRoute(path: Routes.newSale, builder: (_, _) => const NewSalePage()),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) =>
+            inShell ? MainShell(navigationShell: shell) : shell,
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.newSale,
+                builder: (_, _) => const NewSalePage(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: Routes.saleCheckout,
         builder: (_, _) => const SaleCheckoutPage(),
@@ -257,6 +275,42 @@ void main() {
       expect(cart.quantityOf('Coca-Cola 33cl'), 1);
       await settleToast(tester);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('rotation pendant une vente : panier et encaissement gardés', (
+      tester,
+    ) async {
+      final container = await pumpPage(tester, inShell: true);
+      final cart = container.read(cartProvider.notifier);
+      await tester.tap(find.text('Coca-Cola 33cl'));
+      await tester.pumpAndSettle();
+      for (final size in const [
+        Size(800, 360),
+        Size(1280, 800),
+        Size(360, 800),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(cart.quantityOf('Coca-Cola 33cl'), 1, reason: '$size');
+        expect(
+          find.textContaining('Encaisser · ').hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull, reason: '$size');
+      }
+    });
+
+    testWidgets('sous la barre d’iPhone : « Encaisser » reste au-dessus', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await tester.tap(find.text('Coca-Cola 33cl'));
+      await tester.pumpAndSettle();
+      await showTabBarInset(tester);
+      expect(
+        tester.getBottomLeft(find.textContaining('Encaisser · ')).dy,
+        lessThan(800 - iosTabBarHeight),
+      );
     });
 
     testWidgets('pas d’ajout au-delà du stock', (tester) async {

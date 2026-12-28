@@ -331,7 +331,9 @@ class _StockList extends ConsumerWidget {
             },
           ),
         // Dégage la dernière ligne du bouton flottant « Nouveau produit ».
-        const SliverToBoxAdapter(child: SizedBox(height: 88)),
+        SliverToBoxAdapter(
+          child: SizedBox(height: 88 + MediaQuery.paddingOf(context).bottom),
+        ),
       ],
     );
   }

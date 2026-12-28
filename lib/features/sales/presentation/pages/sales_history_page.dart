@@ -292,8 +292,12 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
                         ),
                       ),
                     ],
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: AppSpacing.xl),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height:
+                            AppSpacing.xl +
+                            MediaQuery.paddingOf(context).bottom,
+                      ),
                     ),
                   ],
                 );
