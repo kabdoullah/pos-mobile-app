@@ -88,7 +88,7 @@ class ReceiptTicket extends StatelessWidget {
       color: cs.onSurface,
       fontFeatures: AppTypography.tabularFigures,
     );
-    final reduction = muted.copyWith(color: cs.primary);
+    final reduction = muted.copyWith(color: cs.secondary);
     final discount = this.discount;
     final hasDiscount = discount != null && discount > Decimal.zero;
     final title = this.title;

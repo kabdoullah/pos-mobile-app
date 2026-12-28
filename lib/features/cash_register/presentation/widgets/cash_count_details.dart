@@ -77,12 +77,7 @@ class _CashCountDetailsState extends State<CashCountDetails> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              widget.title,
-                              style: AppTypography.bodyStrong.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
+                            Text(widget.title, style: AppTypography.bodyStrong),
                             const SizedBox(height: 2),
                             Text(
                               summary,
@@ -185,7 +180,7 @@ class _CountGrid extends StatelessWidget {
                     cell(
                       '${d.isBill ? 'Billet' : 'Pièce'} '
                       '${formatAmount(Decimal.fromInt(d.value))}',
-                      figures.copyWith(fontWeight: FontWeight.w500),
+                      AppTypography.weight(figures, 700),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),

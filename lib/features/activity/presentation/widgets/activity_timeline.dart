@@ -138,11 +138,11 @@ class ActivityTimelineRow extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 2),
                       child: Text(
                         'SÉCURITÉ',
-                        style: AppTypography.caption.copyWith(
-                          color: colors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
-                        ),
+                        style: AppTypography.weight(AppTypography.caption, 700)
+                            .copyWith(
+                              color: colors.textSecondary,
+                              letterSpacing: 0.5,
+                            ),
                       ),
                     ),
                   Row(

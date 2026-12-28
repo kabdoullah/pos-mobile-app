@@ -197,7 +197,9 @@ class _DenominationRowState extends State<_DenominationRow> {
       foregroundDecoration: BoxDecoration(
         border: Border(
           left: BorderSide(
-            color: _focusNode.hasFocus ? colors.action : Colors.transparent,
+            color: _focusNode.hasFocus
+                ? colors.textPrimary
+                : Colors.transparent,
             width: 3,
           ),
         ),
@@ -215,10 +217,12 @@ class _DenominationRowState extends State<_DenominationRow> {
                 width: 72,
                 child: Text(
                   valueLabel,
-                  style: figures.copyWith(
-                    fontWeight: isZero ? FontWeight.w500 : FontWeight.w600,
-                    color: isZero ? colors.textSecondary : colors.textPrimary,
-                  ),
+                  style: AppTypography.weight(figures, isZero ? 500 : 700)
+                      .copyWith(
+                        color: isZero
+                            ? colors.textSecondary
+                            : colors.textPrimary,
+                      ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -263,10 +267,10 @@ class _DenominationRowState extends State<_DenominationRow> {
                       errorBorder: InputBorder.none,
                       focusedErrorBorder: InputBorder.none,
                       hintText: '0',
-                      hintStyle: figures.copyWith(
-                        color: colors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      hintStyle: AppTypography.weight(
+                        figures,
+                        500,
+                      ).copyWith(color: colors.textSecondary),
                     ),
                   ),
                 ),
@@ -278,10 +282,12 @@ class _DenominationRowState extends State<_DenominationRow> {
                   textAlign: TextAlign.right,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: figures.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: isZero ? colors.textDisabled : colors.textPrimary,
-                  ),
+                  style: AppTypography.weight(figures, isZero ? 500 : 700)
+                      .copyWith(
+                        color: isZero
+                            ? colors.textSecondary
+                            : colors.textPrimary,
+                      ),
                 ),
               ),
             ],
@@ -316,13 +322,7 @@ class _RowMessage extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.xs),
     child: Semantics(
       liveRegion: true,
-      child: Text(
-        text,
-        style: AppTypography.meta.copyWith(
-          color: color,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+      child: Text(text, style: AppTypography.meta.copyWith(color: color)),
     ),
   );
 }

@@ -79,18 +79,21 @@ class _Tab extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: isSelected ? colors.action : Colors.transparent,
+                color: isSelected ? colors.selectedBorder : Colors.transparent,
                 width: 2,
               ),
             ),
           ),
           child: Text(
             label,
-            style: AppTypography.bodyStrong.copyWith(
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              color: isSelected ? colors.textPrimary : colors.textSecondary,
-              fontFeatures: AppTypography.tabularFigures,
-            ),
+            style:
+                AppTypography.weight(
+                  AppTypography.bodyStrong,
+                  isSelected ? 700 : 600,
+                ).copyWith(
+                  color: isSelected ? colors.textPrimary : colors.textSecondary,
+                  fontFeatures: AppTypography.tabularFigures,
+                ),
           ),
         ),
       ),

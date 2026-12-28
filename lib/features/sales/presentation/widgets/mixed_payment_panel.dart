@@ -48,7 +48,7 @@ class MixedPaymentPanel extends StatelessWidget {
               const TextSpan(text: 'Reste en mobile money · '),
               TextSpan(
                 text: mobile == null ? '—' : formatFcfa(mobile),
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: AppTypography.weight(AppTypography.bodyStrong, 800),
               ),
             ],
           ),

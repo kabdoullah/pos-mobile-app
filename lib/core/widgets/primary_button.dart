@@ -67,7 +67,7 @@ class PrimaryButton extends StatelessWidget {
           ? colors.error
           : colors.action,
       foregroundColor: isDisabled
-          ? colors.textDisabled
+          ? colors.textSecondary
           : isDangerous
           ? colors.surface
           : colors.onAction,

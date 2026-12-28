@@ -93,12 +93,15 @@ class _SegmentButton extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: AppTypography.bodyStrong.copyWith(
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected
-                        ? colors.textPrimary
-                        : colors.textSecondary,
-                  ),
+                  style:
+                      AppTypography.weight(
+                        AppTypography.bodyStrong,
+                        isSelected ? 700 : 600,
+                      ).copyWith(
+                        color: isSelected
+                            ? colors.textPrimary
+                            : colors.textSecondary,
+                      ),
                 ),
               ),
             ),

@@ -212,10 +212,7 @@ class _TicketPreview extends StatelessWidget {
                     colorBlendMode: BlendMode.saturation,
                   ),
                 ),
-              Text(
-                store.name,
-                style: style.copyWith(fontWeight: FontWeight.w600),
-              ),
+              Text(store.name, style: AppTypography.weight(style, 700)),
               if (ncc != null && ncc.isNotEmpty) Text('NCC: $ncc'),
               if (address != null && address.isNotEmpty) Text(address),
               if (phone != null && phone.isNotEmpty)

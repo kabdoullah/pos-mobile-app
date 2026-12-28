@@ -110,8 +110,6 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage>
   }
 
   Widget _buildBody(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     if (_isCheckingPermission) {
       return const Center(child: AppLoadingIndicator());
     }
@@ -155,20 +153,19 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 280,
                 height: 280,
                 child: CustomPaint(
-                  // ✨ couleur via colorScheme — AppColors.primary hardcodé supprimé
-                  painter: _ViewfinderPainter(color: cs.secondary),
+                  painter: _ViewfinderPainter(color: AppColors.onCamera),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
               Text(
                 'Alignez le code-barres',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: cs.onPrimary, // ✨ onPrimary — texte sur fond sombre
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(color: AppColors.onCamera),
               ),
             ],
           ),

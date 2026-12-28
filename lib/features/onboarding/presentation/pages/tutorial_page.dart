@@ -148,7 +148,9 @@ class _TutorialPageState extends State<TutorialPage> {
                           duration: const Duration(milliseconds: 150),
                           height: 3,
                           decoration: BoxDecoration(
-                            color: i <= _page ? colors.action : colors.border,
+                            color: i <= _page
+                                ? colors.selectedBorder
+                                : colors.border,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -260,7 +262,7 @@ class _SlideView extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: '${slide.tipTitle} ',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: AppTypography.strong,
                     ),
                     TextSpan(text: slide.tip),
                   ],
@@ -338,8 +340,7 @@ class _MiniRow extends StatelessWidget {
         ),
         Text(
           value,
-          style: AppTypography.meta.copyWith(
-            fontWeight: FontWeight.w600,
+          style: AppTypography.weight(AppTypography.meta, 700).copyWith(
             color: valueColor ?? colors.textPrimary,
             fontFeatures: AppTypography.tabularFigures,
           ),

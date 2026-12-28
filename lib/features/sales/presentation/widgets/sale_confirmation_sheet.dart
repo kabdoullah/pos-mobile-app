@@ -289,9 +289,18 @@ class _SaleConfirmationSheetState extends ConsumerState<SaleConfirmationSheet> {
                       ),
                     ),
                   ),
-                  Text(
-                    formatFcfa(widget.change),
-                    style: AppTypography.figureHero,
+                  const SizedBox(width: AppSpacing.sm),
+                  // Une grosse somme se réduit au lieu d'être coupée.
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        formatFcfa(widget.change),
+                        style: AppTypography.figureHero,
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -229,9 +229,16 @@ class _StoreHeader extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        StatusIndicator(
-          label: online ? 'En ligne' : 'Hors ligne',
-          tone: online ? StatusTone.success : StatusTone.warning,
+        // Texte très agrandi : l'état se réduit, le nom garde une place.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 200),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: StatusIndicator(
+              label: online ? 'En ligne' : 'Hors ligne',
+              tone: online ? StatusTone.success : StatusTone.warning,
+            ),
+          ),
         ),
       ],
     );

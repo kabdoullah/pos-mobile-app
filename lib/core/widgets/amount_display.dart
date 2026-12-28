@@ -6,8 +6,8 @@ import '../../app/theme/app_typography.dart';
 
 /// Formate un montant FCFA avec séparateurs de milliers (ex. « 12 500 »).
 ///
-/// fr_FR sépare les milliers par une espace fine (U+202F) : en Inter
-/// semi-gras elle ne se voit presque pas (« 1500 » sur le bouton Encaisser).
+/// fr_FR sépare les milliers par une espace fine (U+202F), absente de la police
+/// Archivo.
 /// L'espace insécable ordinaire (U+00A0) reste lisible et ne coupe pas le
 /// montant en fin de ligne.
 String formatAmount(Decimal amount) => NumberFormat(

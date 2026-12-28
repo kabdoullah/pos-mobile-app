@@ -17,8 +17,14 @@ class AppSpacing {
   /// serré.
   static const double sm = 8;
 
+  /// 12 pt — entre les éléments d'une même ligne.
+  static const double s12 = 12;
+
   /// Espacement moyen. 16 pt — padding standard des cartes, champs, sections.
   static const double md = 16;
+
+  /// 20 pt — padding d'une feuille ou d'un bandeau.
+  static const double s20 = 20;
 
   /// Grand espacement. 24 pt — padding des sections principales et rythme
   /// vertical.
@@ -30,15 +36,26 @@ class AppSpacing {
   /// Espacement 2XL. 48 pt — espace entre les grands blocs de mise en page.
   static const double xxl = 48;
 
-  /// Espacement 3XL. 64 pt — très grand espace vertical pour l'onboarding et
-  /// les états vides.
-  static const double xxxl = 64;
+  // Jetons de rayon de bordure
+  /// Rayon d'un filtre et des touches − et +. 10 pt.
+  static const double radiusFilter = 10;
 
-  // Jetons de rayon de bordure (v2 : deux rayons utiles, 8 et 12)
-  /// Rayon des contrôles. 8 pt — boutons, champs, chips, stepper.
-  static const double radiusControl = 8;
+  /// Rayon d'une touche et d'un champ. 12 pt.
+  static const double radiusKey = 12;
 
-  /// Rayon des surfaces. 12 pt — feuilles, dialogues, vignettes, encadrés.
+  /// Rayon d'un bandeau de message. 16 pt.
+  static const double radiusBanner = 16;
+
+  /// Rayon d'une feuille et d'un dialogue. 24 pt.
+  static const double radiusSheet = 24;
+
+  /// Rayon d'une feuille flottante et d'un dialogue sur iPhone. 30 pt.
+  static const double radiusSheetIos = 30;
+
+  /// Rayon des contrôles pas encore redessinés : celui des touches.
+  static const double radiusControl = radiusKey;
+
+  /// Rayon des surfaces : vignettes, encadrés. 12 pt.
   static const double radiusSurface = 12;
 
   /// Entièrement arrondi. 999 pt — points de statut uniquement.
@@ -56,6 +73,12 @@ class AppSpacing {
   /// Hauteur de champ de saisie : 48 pt, comme les contrôles (v2).
   /// Usage : TextField, TextFormField, champs de recherche, listes déroulantes.
   static const double inputHeight = 48;
+
+  /// Hauteur d'un champ de montant. 60 pt.
+  static const double amountFieldHeight = 60;
+
+  /// Hauteur minimale d'une ligne de liste. 64 pt.
+  static const double rowHeight = 64;
 
   /// Taille de bouton icône — 48 pt minimum pour la zone tactile, peut grandir
   /// pour des icônes plus grandes.

@@ -151,8 +151,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    // Onglet actif en cacao (v3) : sur la surface, le cacao 600 passe l'AA.
-    final color = selected ? colors.action : colors.textSecondary;
+    final color = selected ? colors.selectedBorder : colors.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -172,10 +171,10 @@ class _NavItem extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.navLabel.copyWith(
-                    color: color,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
+                  style: AppTypography.weight(
+                    AppTypography.navLabel,
+                    selected ? 700 : 600,
+                  ).copyWith(color: color),
                 ),
               ],
             ),
@@ -186,7 +185,7 @@ class _NavItem extends StatelessWidget {
                 right: 0,
                 child: FractionallySizedBox(
                   widthFactor: 0.44,
-                  child: Container(height: 2, color: colors.action),
+                  child: Container(height: 2, color: colors.selectedBorder),
                 ),
               ),
           ],

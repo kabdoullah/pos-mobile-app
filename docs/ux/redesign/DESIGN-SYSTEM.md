@@ -39,7 +39,8 @@ Les jetons d'`AppColors` gardent leur nom quand leur rôle ne change pas : les 1
 Écarts à connaître :
 
 - **`performance*` et `compare*` (sarcelle, indigo) disparaissent.** 19 usages dans 2 fichiers (`today_summary.dart`, `activity_timeline.dart`). En P1 ils reçoivent des valeurs du nouveau système, en P5 et P10 ils sont supprimés.
-- **`ColorScheme.secondary`** vaut aujourd'hui la couleur de réussite ; la maquette y met la couleur de lien. Sans risque pour nos écrans : aucun ne lit `colorScheme.secondary` ni `tertiary`. Seuls des composants Material pourraient changer de teinte.
+- **`ColorScheme.secondary`** valait la couleur de réussite ; la maquette y met la couleur de lien. Un seul écran la lisait, le scanner de produit (cadre de visée) : il utilise désormais `AppColors.onCamera`, lisible sur l'image de la caméra dans les deux thèmes.
+- **`action` ne sert plus qu'aux fonds.** En sombre, la nouvelle valeur n'atteint pas 4,5:1 sur le fond de l'app : les textes, icônes et contours qui l'utilisaient passent à `actionText` ou `selectedBorder`.
 - **Fond et surface deviennent tous deux blancs en clair.** Les blocs distingués par leur seule couleur (`FlatList`, `AppCard`) reposent désormais sur les filets.
 - **`textDisabled`** n'est pas défini par la maquette. Une touche inactive y est une zone de repos avec un texte secondaire : on supprime ce jeton au profit de cette règle.
 
@@ -64,11 +65,12 @@ La maquette charge Archivo en police variable et utilise deux axes : la graisse 
 
 | Rôle maquette | Style `AppTypography` | Taille / interligne | Graisse / largeur | Avant |
 |---|---|---|---|---|
-| Montant principal | `figureHero` | 52 / 1,1 (44 ou 40 si la place manque) | 800 / 108 | 32 |
+| Montant du jour, sur l'Accueil | ★ `figureDisplay` | 52 / 1,1 | 800 / 108 | 32 |
+| Montant principal des autres écrans | `figureHero` | 40 / 1,1 | 800 / 108 | 32 |
 | Montant à saisir | `figureInput` | 26 / 1,2 | 750 / 108 | 28 |
 | Montant mis en avant | `figureLarge` | 22 / 1,2 | 800 / 108 | 24 |
 | Titre d'onglet | ★ `tabTitle` | 28 / 1,15 | 850 / 112 | 22 |
-| Titre d'étape | ★ `stepTitle` | 25 / 1,15 | 850 / 110 | 22 |
+| Titre d'étape, d'état vide | ★ `stepTitle` | 25 / 1,15 | 850 / 110 | 22 |
 | Titre d'écran avec retour | `screenTitle` | 21 / 1,15 | 800 / 108 | 22 |
 | Section | `sectionTitle`, `groupTitle` | 19 / 1,2 | 800 / 108 | 20, 16 |
 | Action principale | ★ `actionLabel` | 19 | 800 / 106 | 16 |
@@ -79,7 +81,11 @@ La maquette charge Archivo en police variable et utilise deux axes : la graisse 
 
 Les tailles viennent de `DS-Typographie`. Les couples graisse / largeur sont les plus fréquents, mesurés sur les 225 maquettes claires. « FCFA » s'affiche à la moitié de la taille du montant (`AmountDisplay`).
 
-**Fichier.** `Archivo[wdth,wght].ttf`, 659 Ko, licence OFL. Il remplace les trois fichiers Inter (1,23 Mo) : l'app s'allège d'environ 570 Ko. Rendu vérifié sous Flutter 3.44 dans un projet jetable : graisse 850 et largeur 112 s'appliquent.
+**État vide.** `heading` garde 18 / 600 jusqu'à P2, où `EmptyState` prend `stepTitle`.
+
+**Milliers.** Archivo n'a pas l'espace fine de `fr_FR` ; `formatAmount` la remplace déjà par une espace insécable, qu'Archivo contient. Un test le garantit.
+
+**Fichier.** `Archivo[wdth,wght].ttf`, 659 Ko, licence OFL. Il remplace les trois fichiers Inter (1,23 Mo) : une fois compressé dans l'app Android, le gain est de 336 Ko (mesuré en P1). Rendu vérifié sous Flutter 3.44 dans un projet jetable : graisse 850 et largeur 112 s'appliquent.
 
 **Piège.** Avec une police variable pilotée par `fontVariations`, `copyWith(fontWeight: …)` reste **sans effet**, car l'axe `wght` garde la valeur du style (vérifié : largeur du texte identique au point près). Or l'app contient **31 surcharges de `fontWeight` dans 24 fichiers**. P1 fournit `AppTypography.weight(style, 700)` et remplace ces surcharges, avec un test qui interdit d'en recréer.
 
@@ -99,7 +105,11 @@ Les tailles viennent de `DS-Typographie`. Les couples graisse / largeur sont les
 | Filtre, −/+, lien | 44, et 48 de zone tactile sur Android | `minTapTarget` |
 | Ligne de liste | 64 à 68 | ★ `rowHeight` |
 
-**États d'une touche** : au repos, appuyée (descend de 2, le bord passe de 4 à 2), choisie (or pâle, contour de 2), inactive (zone de repos, sans relief), en cours (indicateur dans la touche, largeur constante).
+**États d'une touche** : au repos, appuyée (descend de 2, le bord passe de 4 à 2), choisie (or pâle, contour de 2 et bord de 4 en cacao ; sans bord pour un filtre), inactive (zone de repos, sans relief), en cours (indicateur dans la touche, largeur constante).
+
+**Champ actif** : contour de 2 dans la couleur du texte (relevé sur les maquettes).
+
+**Hauteurs.** Les hauteurs d'action, de bouton et de champ changent en P2, avec les composants : un test existant fixe les boutons de dialogue à 48.
 
 ## 4. Mouvement
 

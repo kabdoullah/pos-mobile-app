@@ -1,26 +1,23 @@
 import 'package:flutter/material.dart';
 
-/// Palette v3 « Cacao, Teal & Indigo » : une instance claire, une sombre.
+/// Palette de la refonte « Les touches » : une instance claire, une sombre.
 ///
-/// Trois couleurs de marque, chacune avec un rôle : le cacao pour agir
-/// ([action], [brand]), le teal pour la performance ([performance] :
-/// bénéfice, marge, activité) et l'indigo pour comparer ([compare] :
-/// répartitions, séries secondaires). Les statuts ([success], [warning],
-/// [error]) restent à part et s'accompagnent toujours d'un mot. Le reste est
-/// neutre.
+/// Le cacao sert à agir ([action]) et à montrer ce qui est choisi
+/// ([selectedBorder], sur le fond or pâle [actionSubtle]). Les statuts
+/// ([success], [warning], [error]) ne servent qu'à un état, toujours avec un
+/// mot ou une icône. Le reste est neutre.
 ///
-/// Règles d'usage : une seule surface teintée par écran, un seul bouton cacao
-/// plein par écran, pas de dégradé ni d'ombre colorée. Une couleur de marque
-/// « 500 » ([brand], [performance], [compare]) ne sert au texte qu'à partir
-/// de 24 pt ; en dessous, on prend sa variante texte.
+/// Règles d'usage : une seule touche cacao pleine par écran, pas de dégradé ni
+/// d'ombre floue. [action] est un **fond** : en sombre il est trop foncé pour
+/// un texte ou un trait. Pour un lien prendre [actionText], pour un contour ou
+/// une icône [selectedBorder].
 ///
 /// Le [ColorScheme] du thème est construit à partir de ces jetons (voir
 /// `app_theme.dart`) : les widgets Material les reçoivent sans rien faire. Les
 /// jetons sans emplacement dans [ColorScheme] se lisent avec [AppColors.of].
 ///
-/// Tous les couples texte/fond passent l'AA (4,5:1) dans les deux modes ; le
-/// vert de succès est volontairement éloigné du teal (ΔE ≈ 29, ≈ 26 pour un
-/// deutéranope) pour qu'un bénéfice ne se lise jamais comme un statut.
+/// Les contrastes sont vérifiés par `test/core_dark_mode_contrast_test.dart` :
+/// 4,5:1 pour les textes, 3:1 pour les contours de champ et de choix.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   /// Crée un jeu de jetons de couleur.
@@ -32,7 +29,6 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.borderStrong,
     required this.textPrimary,
     required this.textSecondary,
-    required this.textDisabled,
     required this.brand,
     required this.action,
     required this.onAction,
@@ -54,41 +50,40 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.error,
     required this.errorSubtle,
     required this.onErrorSubtle,
+    required this.keyBorder,
+    required this.keyEdge,
+    required this.actionEdge,
+    required this.selectedBorder,
+    required this.chartActive,
+    required this.chartMuted,
     required this.elevationShadow,
   });
 
-  /// Fond d'écran. Un cran plus foncé que la v3 d'origine pour détacher
-  /// les surfaces blanches.
+  /// Fond d'écran.
   final Color canvas;
 
-  /// Listes, champs, feuilles.
+  /// Touches, champs, listes, feuilles.
   final Color surface;
 
-  /// Vignettes, piste du contrôle segmenté, état désactivé, recherche.
-  /// En sombre, c'est le troisième palier (surface élevée).
+  /// Zone de repos : vignettes, piste d'un choix, commande inactive.
   final Color surfaceSunken;
 
   /// Filets et séparateurs.
   final Color border;
 
-  /// Bord de champ, stepper, bouton secondaire (3:1 non-texte).
+  /// Contour de champ (3:1).
   final Color borderStrong;
 
   /// Texte et montants.
   final Color textPrimary;
 
-  /// Libellés et métadonnées.
+  /// Libellés, métadonnées, texte d'une commande inactive.
   final Color textSecondary;
 
-  /// Texte désactivé seulement (jamais pour une information).
-  final Color textDisabled;
-
-  /// Cacao 500 : logo, indicateurs, grands chiffres (24 pt et plus).
-  /// Jamais pour du texte courant.
+  /// Grands montants mis en avant. Provisoire : l'Accueil le remplace en P5.
   final Color brand;
 
-  /// Cacao 600 : bouton principal, onglet actif, sélection. Sur le fond,
-  /// un texte cliquable prend [actionText].
+  /// Fond de l'action principale. Jamais un texte ni un trait.
   final Color action;
 
   /// Texte et icônes sur [action].
@@ -97,36 +92,34 @@ class AppColors extends ThemeExtension<AppColors> {
   /// [action] pressé.
   final Color actionPressed;
 
-  /// Cacao 700 : liens et boutons texte, lisibles sur le fond comme sur
-  /// la surface.
+  /// Liens et boutons texte.
   final Color actionText;
 
-  /// Fond d'une ligne sélectionnée.
+  /// Fond d'un élément choisi.
   final Color actionSubtle;
 
   /// Texte sur [actionSubtle].
   final Color onActionSubtle;
 
-  /// Teal 500 : graphiques de performance (barre en avant), grands
-  /// chiffres de bénéfice. Jamais pour un succès.
+  /// Graphiques d'activité. Provisoire, supprimé en P5 et P10.
   final Color performance;
 
-  /// Teal 700 : texte de performance (bénéfice, marge).
+  /// Texte de performance. Provisoire, supprimé en P5 et P10.
   final Color performanceText;
 
-  /// Teal 100 : bande teintée du bénéfice.
+  /// Bande du bénéfice. Provisoire, supprimée en P5 et P10.
   final Color performanceSubtle;
 
-  /// Teal 300 : barres secondaires d'un graphique de performance.
+  /// Barres secondaires. Provisoire, supprimé en P5 et P10.
   final Color performanceMuted;
 
-  /// Indigo 500 : comparaisons, série principale d'une répartition.
+  /// Série principale d'une répartition. Provisoire, supprimé en P5 et P10.
   final Color compare;
 
-  /// Indigo 300 : série secondaire d'une répartition.
+  /// Série secondaire d'une répartition. Provisoire, supprimé en P5 et P10.
   final Color compareMuted;
 
-  /// Indigo 700 : texte de comparaison (« par rapport à hier »).
+  /// Texte de comparaison. Provisoire, supprimé en P5 et P10.
   final Color compareText;
 
   /// Statut positif (texte, point de statut).
@@ -150,75 +143,104 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Texte du message bloquant.
   final Color onErrorSubtle;
 
+  /// Contour d'une touche au repos. Sous 3:1 : une touche a toujours un
+  /// libellé ou une icône.
+  final Color keyBorder;
+
+  /// Bord inférieur d'une touche : son relief.
+  final Color keyEdge;
+
+  /// Bord inférieur de la touche d'action.
+  final Color actionEdge;
+
+  /// Contour d'un élément choisi, trait et icône de l'onglet courant.
+  final Color selectedBorder;
+
+  /// Barre en cours d'un graphique.
+  final Color chartActive;
+
+  /// Autres barres d'un graphique.
+  final Color chartMuted;
+
   /// Ombre des éléments flottants (feuille, menu, toast). Transparente en
   /// sombre : l'élévation s'y lit par un filet [border].
   final Color elevationShadow;
 
   /// Mode clair (par défaut).
   static const light = AppColors(
-    canvas: Color(0xFFF0EEE9),
+    canvas: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    surfaceSunken: Color(0xFFEAE7E1),
-    border: Color(0xFFE5E2DA),
-    borderStrong: Color(0xFF848880),
-    textPrimary: Color(0xFF252923),
-    textSecondary: Color(0xFF63675F),
-    textDisabled: Color(0xFFA3A79E),
-    brand: Color(0xFFB96F43),
-    action: Color(0xFFA8653D),
+    surfaceSunken: Color(0xFFF5F3F2),
+    border: Color(0xFFEAE6E3),
+    borderStrong: Color(0xFF8C827B),
+    textPrimary: Color(0xFF1C1107),
+    textSecondary: Color(0xFF5C534D),
+    brand: Color(0xFF9A5527),
+    action: Color(0xFF9A5527),
     onAction: Color(0xFFFFFFFF),
-    actionPressed: Color(0xFF945935),
-    actionText: Color(0xFF945935),
-    actionSubtle: Color(0xFFF1E4DA),
-    onActionSubtle: Color(0xFF945935),
-    performance: Color(0xFF398477),
-    performanceText: Color(0xFF327469),
-    performanceSubtle: Color(0xFFE0EFEB),
-    performanceMuted: Color(0xFFB4D3CD),
-    compare: Color(0xFF6879A5),
-    compareMuted: Color(0xFFBBC3D6),
-    compareText: Color(0xFF596A95),
-    success: Color(0xFF28793C),
-    successSubtle: Color(0xFFE2F0E4),
-    warning: Color(0xFF8D641C),
-    warningSubtle: Color(0xFFF9F1E2),
-    error: Color(0xFFCA2B2B),
-    errorSubtle: Color(0xFFFAE6E6),
-    onErrorSubtle: Color(0xFFCA2B2B),
-    elevationShadow: Color(0xFF252923),
+    actionPressed: Color(0xFF8A4A20),
+    actionText: Color(0xFF8A4A20),
+    actionSubtle: Color(0xFFFEF3C7),
+    onActionSubtle: Color(0xFF1C1107),
+    performance: Color(0xFF9A5527),
+    performanceText: Color(0xFF8A4A20),
+    performanceSubtle: Color(0xFFF5F3F2),
+    performanceMuted: Color(0xFFF1D6C1),
+    compare: Color(0xFF5C534D),
+    compareMuted: Color(0xFFDAD3CE),
+    compareText: Color(0xFF5C534D),
+    success: Color(0xFF166534),
+    successSubtle: Color(0xFFE9F5ED),
+    warning: Color(0xFF8A4B00),
+    warningSubtle: Color(0xFFFFF2DE),
+    error: Color(0xFFB3261E),
+    errorSubtle: Color(0xFFFDEDEB),
+    onErrorSubtle: Color(0xFFB3261E),
+    keyBorder: Color(0xFFDAD3CE),
+    keyEdge: Color(0xFFC9BFB8),
+    actionEdge: Color(0xFF6E3A17),
+    selectedBorder: Color(0xFF9A5527),
+    chartActive: Color(0xFF9A5527),
+    chartMuted: Color(0xFFF1D6C1),
+    elevationShadow: Color(0xFF1C1107),
   );
 
   /// Mode sombre.
   static const dark = AppColors(
-    canvas: Color(0xFF151713),
-    surface: Color(0xFF1E211D),
-    surfaceSunken: Color(0xFF282C27),
-    border: Color(0xFF33382F),
-    borderStrong: Color(0xFF737869),
-    textPrimary: Color(0xFFF1F0EB),
-    textSecondary: Color(0xFFA5AAA0),
-    textDisabled: Color(0xFF5C6157),
-    brand: Color(0xFFC98D69),
-    action: Color(0xFFC98D69),
-    onAction: Color(0xFF1F140D),
-    actionPressed: Color(0xFFD9A585),
-    actionText: Color(0xFFC98D69),
-    actionSubtle: Color(0xFF3D3125),
-    onActionSubtle: Color(0xFFE0B497),
-    performance: Color(0xFF48A897),
-    performanceText: Color(0xFF48A897),
-    performanceSubtle: Color(0xFF23352F),
-    performanceMuted: Color(0xFF2F5048),
-    compare: Color(0xFF8D9ABB),
-    compareMuted: Color(0xFF3E465A),
-    compareText: Color(0xFF8D9ABB),
-    success: Color(0xFF3FB25E),
-    successSubtle: Color(0xFF1E3524),
-    warning: Color(0xFFD69A32),
-    warningSubtle: Color(0xFF433921),
-    error: Color(0xFFE27878),
-    errorSubtle: Color(0xFF432A26),
-    onErrorSubtle: Color(0xFFF09A9A),
+    canvas: Color(0xFF14100C),
+    surface: Color(0xFF261E17),
+    surfaceSunken: Color(0xFF211A14),
+    border: Color(0xFF362C23),
+    borderStrong: Color(0xFF9C8F84),
+    textPrimary: Color(0xFFF5F0E8),
+    textSecondary: Color(0xFFCFC3B8),
+    brand: Color(0xFFE3A979),
+    action: Color(0xFFA65D2C),
+    onAction: Color(0xFFFFFFFF),
+    actionPressed: Color(0xFF8A4A20),
+    actionText: Color(0xFFE3A979),
+    actionSubtle: Color(0xFF48371A),
+    onActionSubtle: Color(0xFFF5F0E8),
+    performance: Color(0xFFE3A979),
+    performanceText: Color(0xFFE3A979),
+    performanceSubtle: Color(0xFF211A14),
+    performanceMuted: Color(0xFF4A3A2C),
+    compare: Color(0xFFCFC3B8),
+    compareMuted: Color(0xFF4A3A2C),
+    compareText: Color(0xFFCFC3B8),
+    success: Color(0xFF8AD6A0),
+    successSubtle: Color(0xFF14301F),
+    warning: Color(0xFFF6C77F),
+    warningSubtle: Color(0xFF37280C),
+    error: Color(0xFFFFB4AB),
+    errorSubtle: Color(0xFF3B1916),
+    onErrorSubtle: Color(0xFFFFB4AB),
+    keyBorder: Color(0xFF43372C),
+    keyEdge: Color(0xFF0B0806),
+    actionEdge: Color(0xFF64360F),
+    selectedBorder: Color(0xFFE3A979),
+    chartActive: Color(0xFFE3A979),
+    chartMuted: Color(0xFF4A3A2C),
     elevationShadow: Color(0x00000000),
   );
 
@@ -253,7 +275,6 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? borderStrong,
     Color? textPrimary,
     Color? textSecondary,
-    Color? textDisabled,
     Color? brand,
     Color? action,
     Color? onAction,
@@ -275,6 +296,12 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? error,
     Color? errorSubtle,
     Color? onErrorSubtle,
+    Color? keyBorder,
+    Color? keyEdge,
+    Color? actionEdge,
+    Color? selectedBorder,
+    Color? chartActive,
+    Color? chartMuted,
     Color? elevationShadow,
   }) {
     return AppColors(
@@ -285,7 +312,6 @@ class AppColors extends ThemeExtension<AppColors> {
       borderStrong: borderStrong ?? this.borderStrong,
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
-      textDisabled: textDisabled ?? this.textDisabled,
       brand: brand ?? this.brand,
       action: action ?? this.action,
       onAction: onAction ?? this.onAction,
@@ -307,6 +333,12 @@ class AppColors extends ThemeExtension<AppColors> {
       error: error ?? this.error,
       errorSubtle: errorSubtle ?? this.errorSubtle,
       onErrorSubtle: onErrorSubtle ?? this.onErrorSubtle,
+      keyBorder: keyBorder ?? this.keyBorder,
+      keyEdge: keyEdge ?? this.keyEdge,
+      actionEdge: actionEdge ?? this.actionEdge,
+      selectedBorder: selectedBorder ?? this.selectedBorder,
+      chartActive: chartActive ?? this.chartActive,
+      chartMuted: chartMuted ?? this.chartMuted,
       elevationShadow: elevationShadow ?? this.elevationShadow,
     );
   }
@@ -323,7 +355,6 @@ class AppColors extends ThemeExtension<AppColors> {
       borderStrong: l(borderStrong, other.borderStrong),
       textPrimary: l(textPrimary, other.textPrimary),
       textSecondary: l(textSecondary, other.textSecondary),
-      textDisabled: l(textDisabled, other.textDisabled),
       brand: l(brand, other.brand),
       action: l(action, other.action),
       onAction: l(onAction, other.onAction),
@@ -345,6 +376,12 @@ class AppColors extends ThemeExtension<AppColors> {
       error: l(error, other.error),
       errorSubtle: l(errorSubtle, other.errorSubtle),
       onErrorSubtle: l(onErrorSubtle, other.onErrorSubtle),
+      keyBorder: l(keyBorder, other.keyBorder),
+      keyEdge: l(keyEdge, other.keyEdge),
+      actionEdge: l(actionEdge, other.actionEdge),
+      selectedBorder: l(selectedBorder, other.selectedBorder),
+      chartActive: l(chartActive, other.chartActive),
+      chartMuted: l(chartMuted, other.chartMuted),
       elevationShadow: l(elevationShadow, other.elevationShadow),
     );
   }

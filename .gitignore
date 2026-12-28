@@ -44,3 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 upload_certificate.pem
+
+# Images d'écart des tests visuels
+/test/failures/

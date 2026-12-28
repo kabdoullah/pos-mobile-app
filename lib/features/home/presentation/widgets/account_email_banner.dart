@@ -95,9 +95,7 @@ class _AccountEmailBannerState extends ConsumerState<AccountEmailBanner> {
                                     ),
                                     TextSpan(
                                       text: email,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: AppTypography.strong,
                                     ),
                                     const TextSpan(text: '.'),
                                   ],

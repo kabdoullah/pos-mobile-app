@@ -412,7 +412,7 @@ class _RegisterClosedNote extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: 'Caisse fermée. ',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: AppTypography.strong,
                     ),
                     TextSpan(
                       text:

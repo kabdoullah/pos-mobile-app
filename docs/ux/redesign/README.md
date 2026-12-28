@@ -2,7 +2,7 @@
 
 Mise en œuvre du « Design définitif » dans l'app Flutter, phase par phase, avec une validation à la fin de chacune.
 
-**Où en est-on ?** P0 terminée, en attente de validation. Voir [PROGRESS](PROGRESS.md).
+**Où en est-on ?** P0 et P1 validées. Prochaine étape : P2, les composants. Voir [PROGRESS](PROGRESS.md).
 
 | Document | Pour quoi faire |
 |---|---|

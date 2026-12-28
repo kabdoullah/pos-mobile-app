@@ -297,10 +297,10 @@ class _Step extends StatelessWidget {
               child: Center(
                 child: Text(
                   '$number',
-                  style: AppTypography.meta.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                  ),
+                  style: AppTypography.weight(
+                    AppTypography.meta,
+                    700,
+                  ).copyWith(color: colors.textPrimary),
                 ),
               ),
             ),

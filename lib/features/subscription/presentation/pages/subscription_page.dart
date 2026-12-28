@@ -284,7 +284,7 @@ class _PlanCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusSurface),
         border: Border.all(
-          color: isCurrent ? colors.action : colors.border,
+          color: isCurrent ? colors.selectedBorder : colors.border,
           width: isCurrent ? 2 : 1,
         ),
       ),

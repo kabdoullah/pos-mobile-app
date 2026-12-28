@@ -714,7 +714,7 @@ class _SuggestedNameHint extends StatelessWidget {
             child: Icon(
               Icons.auto_awesome_outlined,
               size: 16,
-              color: cs.primary,
+              color: cs.secondary,
             ),
           ),
           const SizedBox(width: AppSpacing.xs),

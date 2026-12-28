@@ -454,7 +454,7 @@ class _Totals extends StatelessWidget {
                 children: [
                   Text('Remise sur le total', style: meta),
                   const SizedBox(width: AppSpacing.xs),
-                  Icon(Icons.edit_outlined, size: 16, color: colors.action),
+                  Icon(Icons.edit_outlined, size: 16, color: colors.actionText),
                 ],
               ),
               value: Text('−${formatFcfa(discountAmount)}', style: value),

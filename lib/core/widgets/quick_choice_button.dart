@@ -37,7 +37,7 @@ class QuickChoiceButton extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: isSelected
-              ? BorderSide(color: colors.action, width: 2)
+              ? BorderSide(color: colors.selectedBorder, width: 2)
               : BorderSide(color: colors.border),
         ),
         child: InkWell(
@@ -54,13 +54,14 @@ class QuickChoiceButton extends StatelessWidget {
                   child: Text(
                     label,
                     maxLines: 1,
-                    style: AppTypography.bodyStrong.copyWith(
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      fontFeatures: AppTypography.tabularFigures,
-                      color: colors.textPrimary,
-                    ),
+                    style:
+                        AppTypography.weight(
+                          AppTypography.bodyStrong,
+                          isSelected ? 700 : 600,
+                        ).copyWith(
+                          fontFeatures: AppTypography.tabularFigures,
+                          color: colors.textPrimary,
+                        ),
                   ),
                 ),
               ),
