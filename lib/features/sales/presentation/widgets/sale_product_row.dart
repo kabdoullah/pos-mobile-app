@@ -120,7 +120,7 @@ class SaleProductRow extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 120),
                 width: inCart > 0 ? 3 : 0,
-                color: colors.action,
+                color: colors.selectedBorder,
               ),
             ),
           ],
@@ -183,7 +183,7 @@ class _AddButton extends StatelessWidget {
       icon: const Icon(Icons.add, size: 20),
       style: IconButton.styleFrom(
         foregroundColor: colors.textPrimary,
-        disabledForegroundColor: colors.textDisabled,
+        disabledForegroundColor: colors.textSecondary,
         backgroundColor: colors.surface,
         fixedSize: const Size.square(AppSpacing.iconButtonSize),
         shape: RoundedRectangleBorder(

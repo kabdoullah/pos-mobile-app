@@ -43,9 +43,7 @@ class DefinitionRow extends StatelessWidget {
     final colors = AppColors.of(context);
     final labelColor =
         color ?? (emphasized ? colors.textPrimary : colors.textSecondary);
-    final weight = emphasized || color != null
-        ? FontWeight.w600
-        : FontWeight.w500;
+    final strong = emphasized || color != null;
     return Semantics(
       container: true,
       label: semanticsLabel ?? '$label : $value',
@@ -65,22 +63,22 @@ class DefinitionRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: AppTypography.body.copyWith(
-                    color: labelColor,
-                    fontWeight: emphasized || color != null
-                        ? FontWeight.w600
-                        : null,
-                  ),
+                  style:
+                      (strong ? AppTypography.bodyStrong : AppTypography.body)
+                          .copyWith(color: labelColor),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
                 value,
-                style: AppTypography.bodyStrong.copyWith(
-                  color: color ?? colors.textPrimary,
-                  fontWeight: weight,
-                  fontFeatures: AppTypography.tabularFigures,
-                ),
+                style:
+                    AppTypography.weight(
+                      AppTypography.bodyStrong,
+                      strong ? 800 : 700,
+                    ).copyWith(
+                      color: color ?? colors.textPrimary,
+                      fontFeatures: AppTypography.tabularFigures,
+                    ),
               ),
             ],
           ),

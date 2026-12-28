@@ -142,7 +142,7 @@ class _AppTextFieldState extends State<AppTextField> {
     final cs = Theme.of(context).colorScheme;
     final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
     final borderColor = hasError ? cs.error : cs.outline;
-    final activeBorderColor = hasError ? cs.error : cs.primary;
+    final activeBorderColor = hasError ? cs.error : cs.onSurface;
 
     // mainAxisSize.min : sans lui, le champ s'étire sur toute la hauteur
     // d'une boîte de dialogue.

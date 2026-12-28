@@ -157,7 +157,6 @@ class AuthBrandBand extends StatelessWidget {
               Text(
                 'Ma Caisse',
                 style: AppTypography.bodyStrong.copyWith(
-                  fontWeight: FontWeight.w600,
                   color: colors.textPrimary,
                 ),
               ),

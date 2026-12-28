@@ -3,7 +3,7 @@ import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Fabrique du thème (v3 « Cacao, Teal & Indigo »).
+/// Fabrique du thème « Les touches ».
 ///
 /// Material 3 reste le socle technique ; c'est le thème qui efface
 /// l'esthétique Material : pas d'ondulation (le retour de pression est un
@@ -33,10 +33,10 @@ class AppTheme {
       onPrimary: c.onAction,
       primaryContainer: c.actionSubtle,
       onPrimaryContainer: c.onActionSubtle,
-      secondary: c.success,
+      secondary: c.actionText,
       onSecondary: c.surface,
-      secondaryContainer: c.successSubtle,
-      onSecondaryContainer: c.success,
+      secondaryContainer: c.actionSubtle,
+      onSecondaryContainer: c.onActionSubtle,
       tertiary: c.warning,
       onTertiary: c.surface,
       tertiaryContainer: c.warningSubtle,
@@ -58,7 +58,10 @@ class AppTheme {
       outlineVariant: c.border,
       inverseSurface: c.textPrimary,
       onInverseSurface: c.canvas,
-      inversePrimary: c.brand,
+      // Lien posé sur `inverseSurface` : celui de l'autre mode.
+      inversePrimary: brightness == Brightness.light
+          ? AppColors.dark.actionText
+          : AppColors.light.actionText,
       scrim: c.textPrimary.withValues(alpha: 0.5),
       shadow: c.elevationShadow,
     );
@@ -114,16 +117,27 @@ class AppTheme {
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: c.action,
+        color: c.selectedBorder,
         linearTrackColor: c.surfaceSunken,
         circularTrackColor: c.surfaceSunken,
+      ),
+      datePickerTheme: DatePickerThemeData(
+        // Par défaut, le jour courant prend `primary` : trop foncé en sombre.
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return c.onAction;
+          return states.contains(WidgetState.disabled)
+              ? c.textSecondary
+              : c.actionText;
+        }),
+        todayBorder: BorderSide(color: c.selectedBorder),
       ),
       switchTheme: _buildSwitchTheme(c),
       checkboxTheme: _buildCheckboxTheme(c),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? c.action : c.borderStrong,
+          (states) => states.contains(WidgetState.selected)
+              ? c.selectedBorder
+              : c.borderStrong,
         ),
       ),
     );
@@ -207,7 +221,7 @@ class AppTheme {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: border(c.borderStrong),
       enabledBorder: border(c.borderStrong),
-      focusedBorder: border(c.action, 2),
+      focusedBorder: border(c.textPrimary, 2),
       errorBorder: border(c.error, 2),
       focusedErrorBorder: border(c.error, 2),
       disabledBorder: border(c.border),
@@ -232,8 +246,9 @@ class AppTheme {
         return c.action;
       }),
       foregroundColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.disabled) ? c.textDisabled : c.onAction,
+        (states) => states.contains(WidgetState.disabled)
+            ? c.textSecondary
+            : c.onAction,
       ),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       elevation: const WidgetStatePropertyAll(0),
@@ -265,7 +280,7 @@ class AppTheme {
         }),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? c.textDisabled
+              ? c.textSecondary
               : c.textPrimary,
         ),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -293,13 +308,13 @@ class AppTheme {
   }
 
   /// Action tertiaire (Voir tout, Vider) : texte `actionText` 16/600, 48 dp
-  /// (cacao 700 : le cacao 600 ne passe pas l'AA sur le fond).
+  /// ([AppColors.action] ne passe pas l'AA sur le fond en sombre).
   static TextButtonThemeData _buildTextButtonTheme(AppColors c) {
     return TextButtonThemeData(
       style: ButtonStyle(
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? c.textDisabled
+              ? c.textSecondary
               : c.actionText,
         ),
         backgroundColor: WidgetStateProperty.resolveWith(
@@ -353,7 +368,7 @@ class AppTheme {
               : c.surfaceSunken,
         ),
         foregroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) return c.textDisabled;
+          if (states.contains(WidgetState.disabled)) return c.textSecondary;
           return states.contains(WidgetState.selected)
               ? c.textPrimary
               : c.textSecondary;
@@ -368,8 +383,8 @@ class AppTheme {
         ),
         textStyle: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppTypography.bodyStrong.copyWith(fontWeight: FontWeight.w600)
-              : AppTypography.bodyStrong,
+              ? AppTypography.bodyStrong
+              : AppTypography.weight(AppTypography.bodyStrong, 600),
         ),
       ),
     );
@@ -379,17 +394,15 @@ class AppTheme {
   static TabBarThemeData _buildTabBarTheme(AppColors c) {
     return TabBarThemeData(
       indicator: UnderlineTabIndicator(
-        borderSide: BorderSide(color: c.action, width: 2),
+        borderSide: BorderSide(color: c.selectedBorder, width: 2),
       ),
       indicatorSize: TabBarIndicatorSize.label,
       dividerColor: c.border,
       dividerHeight: 1,
       labelColor: c.textPrimary,
       unselectedLabelColor: c.textSecondary,
-      labelStyle: AppTypography.bodyStrong.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      unselectedLabelStyle: AppTypography.bodyStrong,
+      labelStyle: AppTypography.bodyStrong,
+      unselectedLabelStyle: AppTypography.weight(AppTypography.bodyStrong, 600),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
     );
@@ -415,7 +428,9 @@ class AppTheme {
       ),
       side: WidgetStateBorderSide.resolveWith(
         (states) => BorderSide(
-          color: states.contains(WidgetState.selected) ? c.action : c.border,
+          color: states.contains(WidgetState.selected)
+              ? c.selectedBorder
+              : c.keyBorder,
         ),
       ),
     );
@@ -436,7 +451,7 @@ class AppTheme {
       elevation: 8,
       shadowColor: c.elevationShadow.withValues(alpha: 0.12),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSurface),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSheet),
         side: _floatingSide(c, brightness),
       ),
       titleTextStyle: AppTypography.sectionTitle.copyWith(color: c.textPrimary),
@@ -459,7 +474,7 @@ class AppTheme {
       showDragHandle: false,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppSpacing.radiusSurface),
+          top: Radius.circular(AppSpacing.radiusSheet),
         ),
         side: _floatingSide(c, brightness),
       ),

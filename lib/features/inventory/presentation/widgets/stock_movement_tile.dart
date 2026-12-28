@@ -93,7 +93,6 @@ class StockMovementTile extends StatelessWidget {
                 Text(
                   deltaLabel,
                   style: AppTypography.bodyStrong.copyWith(
-                    fontWeight: FontWeight.w600,
                     color: delta == null
                         ? colors.textSecondary
                         : isPositive

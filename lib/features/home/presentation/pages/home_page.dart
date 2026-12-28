@@ -486,7 +486,7 @@ class _SyncFailedAlert extends ConsumerWidget {
                       text: pending == 1
                           ? '1 envoi en échec. '
                           : '$pending envois en échec. ',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: AppTypography.strong,
                     ),
                     const TextSpan(text: 'Ils sont gardés sur ce téléphone.'),
                   ],

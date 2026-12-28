@@ -141,10 +141,14 @@ class CashSummaryCard extends StatelessWidget {
                 container: true,
                 label: '$expectedLabel : ${formatFcfa(expectedAmount)}',
                 excludeSemantics: true,
-                child: Text(
-                  formatFcfa(expectedAmount),
-                  style: AppTypography.figureHero.copyWith(
-                    color: isNegative ? colors.error : colors.textPrimary,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    formatFcfa(expectedAmount),
+                    style: AppTypography.figureHero.copyWith(
+                      color: isNegative ? colors.error : colors.textPrimary,
+                    ),
                   ),
                 ),
               ),

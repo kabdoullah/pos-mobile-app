@@ -49,7 +49,7 @@ class RegistrationStepper extends StatelessWidget {
                     duration: const Duration(milliseconds: 200),
                     alignment: Alignment.centerLeft,
                     widthFactor: currentStep / total,
-                    child: ColoredBox(color: colors.action),
+                    child: ColoredBox(color: colors.selectedBorder),
                   ),
                 ],
               ),

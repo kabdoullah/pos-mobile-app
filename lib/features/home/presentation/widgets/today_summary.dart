@@ -11,13 +11,11 @@ import '../../../cash_register/presentation/providers/cash_register_providers.da
 import '../../../sales/domain/repositories/sales_repository.dart';
 import '../providers/home_providers.dart';
 
-/// Section « Aujourd'hui », dans l'ordre de lecture de la v3 : chiffre
-/// d'affaires (le chiffre fort de l'accueil, cacao 500 en 32 pt : une
-/// couleur de marque, pas celle des actions, car il ne se touche pas), ventes par heure
-/// (teal), bénéfice estimé et marge moyenne sur une bande teal pleine largeur
-/// — la seule surface teintée de l'accueil —, ventes et panier moyen, puis la
-/// répartition des paiements (indigo). Sous le chiffre d'affaires, l'écart
-/// avec hier à la même heure (indigo). Sans vente, le repère d'hier plutôt
+/// Section « Aujourd'hui » : chiffre d'affaires (le chiffre fort de
+/// l'accueil), ventes par heure, bénéfice estimé et marge moyenne sur une
+/// bande pleine largeur, ventes et panier moyen, puis la répartition des
+/// paiements. Sous le chiffre d'affaires, l'écart avec hier à la même heure.
+/// Sans vente, le repère d'hier plutôt
 /// que des zéros ; caisse fermée et journée vide, le récapitulatif d'hier.
 class TodaySummary extends ConsumerWidget {
   /// Crée la section du jour.
@@ -130,7 +128,7 @@ class _NoSaleYet extends ConsumerWidget {
 }
 
 /// Caisse fermée et aucune vente aujourd'hui : chiffre d'affaires d'hier,
-/// ventes et panier moyen, bénéfice estimé sur la bande teal.
+/// ventes et panier moyen, bénéfice estimé.
 class _YesterdayRecap extends ConsumerWidget {
   const _YesterdayRecap({required this.recap});
 
@@ -182,7 +180,7 @@ class _YesterdayRecap extends ConsumerWidget {
 }
 
 /// Écart du chiffre d'affaires brut du jour avec celui d'hier à la même
-/// heure, en indigo (neutre : une baisse n'est pas une erreur), flèche à
+/// heure (neutre : une baisse n'est pas une erreur), flèche à
 /// l'appui. Rien sans base de comparaison (aucune vente hier à cette heure).
 class _VersusYesterday extends ConsumerWidget {
   const _VersusYesterday({required this.todayGross});
@@ -311,7 +309,7 @@ class _Figures extends ConsumerWidget {
   }
 }
 
-/// Ventes du jour heure par heure, en barres teal : l'heure de pointe en
+/// Ventes du jour heure par heure, en barres : l'heure de pointe en
 /// plein, les autres en teinte claire. La plage couvre au moins 7 h – 19 h ;
 /// l'axe nomme le début, la fin et le pic, sous sa barre.
 class _HourlyBars extends StatelessWidget {
@@ -347,10 +345,10 @@ class _HourlyBars extends StatelessWidget {
     );
     final peakLabel = Text(
       'Pic $peak h',
-      style: meta.copyWith(
-        color: colors.performanceText,
-        fontWeight: FontWeight.w600,
-      ),
+      style: AppTypography.weight(
+        meta,
+        700,
+      ).copyWith(color: colors.performanceText),
     );
 
     return Semantics(
@@ -427,7 +425,7 @@ class _HourlyBars extends StatelessWidget {
   }
 }
 
-/// Bénéfice estimé et marge sur la bande teal (performance), d'un bord à
+/// Bénéfice estimé et marge sur une bande, d'un bord à
 /// l'autre de l'écran. Sans [rate] (récapitulatif d'hier), une seule ligne.
 class _ProfitBand extends StatelessWidget {
   const _ProfitBand({required this.profit, this.rate});
@@ -581,7 +579,7 @@ class _Kpi extends StatelessWidget {
   }
 }
 
-/// « Paiements » : barre espèces / mobile money en indigo, puis une légende
+/// « Paiements » : barre espèces / mobile money, puis une légende
 /// à pastilles avec les deux montants.
 class _PaymentSplit extends StatelessWidget {
   const _PaymentSplit({required this.stats});
@@ -733,7 +731,7 @@ class _SummaryError extends StatelessWidget {
                       children: [
                         TextSpan(
                           text: 'Résumé du jour indisponible. ',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                          style: AppTypography.strong,
                         ),
                         TextSpan(text: 'Vos ventes sont bien enregistrées.'),
                       ],

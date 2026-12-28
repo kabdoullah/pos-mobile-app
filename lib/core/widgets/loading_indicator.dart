@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
+
 /// Widget d'indicateur de chargement cohérent.
 ///
 /// Deux tailles : 40 pt pour un chargement de page ou de liste, 20 pt
@@ -29,7 +31,7 @@ class AppLoadingIndicator extends StatelessWidget {
     return SizedBox.square(
       dimension: _dimension,
       child: CircularProgressIndicator(
-        color: color ?? Theme.of(context).colorScheme.primary,
+        color: color ?? AppColors.of(context).selectedBorder,
         strokeWidth: _strokeWidth,
       ),
     );

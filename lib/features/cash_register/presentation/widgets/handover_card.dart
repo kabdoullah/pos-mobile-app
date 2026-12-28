@@ -104,7 +104,7 @@ class HandoverOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final border = emphasized ? colors.action : colors.borderStrong;
+    final border = emphasized ? colors.selectedBorder : colors.borderStrong;
     return Semantics(
       button: true,
       child: Material(

@@ -104,7 +104,7 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-              borderSide: BorderSide(color: cs.primary),
+              borderSide: BorderSide(color: cs.onSurface),
             ),
           ),
           menuStyle: MenuStyle(
@@ -131,8 +131,8 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
               value: _newCategory,
               label: '+ Nouvelle catégorie…',
               style: MenuItemButton.styleFrom(
-                foregroundColor: cs.primary,
-                textStyle: itemStyle.copyWith(fontWeight: FontWeight.w600),
+                foregroundColor: cs.secondary,
+                textStyle: AppTypography.weight(itemStyle, 700),
               ),
             ),
           ],

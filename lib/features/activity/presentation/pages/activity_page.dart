@@ -507,7 +507,7 @@ class _ChoiceSheet<T> extends StatelessWidget {
                 title: Text(choice.label),
                 selected: choice.selected,
                 trailing: choice.selected
-                    ? Icon(Icons.check, color: colors.action)
+                    ? Icon(Icons.check, color: colors.selectedBorder)
                     : null,
                 onTap: () => Navigator.of(context).pop(choice.value),
               ),

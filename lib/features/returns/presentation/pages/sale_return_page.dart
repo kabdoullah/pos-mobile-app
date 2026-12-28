@@ -465,7 +465,10 @@ class _QuantityCard extends StatelessWidget {
             left: 0,
             top: 0,
             bottom: 0,
-            child: SizedBox(width: 3, child: ColoredBox(color: colors.action)),
+            child: SizedBox(
+              width: 3,
+              child: ColoredBox(color: colors.selectedBorder),
+            ),
           ),
       ],
     );

@@ -47,7 +47,7 @@ class SecondaryButton extends StatelessWidget {
       isLoading: isLoading,
       icon: icon,
       backgroundColor: isDisabled ? colors.surfaceSunken : colors.surface,
-      foregroundColor: isDisabled ? colors.textDisabled : colors.textPrimary,
+      foregroundColor: isDisabled ? colors.textSecondary : colors.textPrimary,
       progressColor: colors.textPrimary,
       pressedColor: colors.surfaceSunken,
       border: Border.all(

@@ -109,6 +109,8 @@ refonte/ui       ●────●────●────●── … ─�
 
 ## 4. Phase 1 en détail
 
+> **Écarts décidés pendant P1** : `figureHero` vaut 40 et `figureDisplay` 52 (Accueil) ; les hauteurs de boutons et de champs changent en P2 ; les polices des tests se chargent par `loadAppFonts()`, sans modifier `flutter_test_config.dart`. Raisons dans [PROGRESS](PROGRESS.md).
+
 Aucun écran n'est redessiné en P1. Après cette phase, l'app a ses nouvelles couleurs et sa nouvelle police, mais encore ses anciennes formes : c'est attendu.
 
 ### Tâche 1 : grille de tests visuels

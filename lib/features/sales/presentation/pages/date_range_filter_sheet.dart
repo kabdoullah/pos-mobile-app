@@ -246,7 +246,9 @@ class _PeriodOption extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isSelected ? colors.action : colors.borderStrong,
+                      color: isSelected
+                          ? colors.selectedBorder
+                          : colors.borderStrong,
                       width: isSelected ? 6 : 2,
                     ),
                   ),
@@ -256,9 +258,7 @@ class _PeriodOption extends StatelessWidget {
                   child: Text(
                     label,
                     style: isSelected
-                        ? AppTypography.body.copyWith(
-                            fontWeight: FontWeight.w600,
-                          )
+                        ? AppTypography.bodyStrong
                         : AppTypography.body,
                   ),
                 ),

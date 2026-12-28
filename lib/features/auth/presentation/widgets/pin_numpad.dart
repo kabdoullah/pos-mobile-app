@@ -107,7 +107,7 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
     final colors = AppColors.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final filledColor = switch (widget.tone) {
-      PinTone.normal => colors.action,
+      PinTone.normal => colors.selectedBorder,
       PinTone.error => colors.error,
       PinTone.warning => colors.warning,
       PinTone.success => colors.success,
@@ -363,10 +363,7 @@ class PinNumpad extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Text(
           key,
-          style: AppTypography.figureLarge.copyWith(
-            fontWeight: FontWeight.w500,
-            color: colors.textPrimary,
-          ),
+          style: AppTypography.figureLarge.copyWith(color: colors.textPrimary),
         ),
       ),
     );

@@ -7,10 +7,10 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 
 | ID | Décision | Écrans | Phase | Statut | Tests | Validation visuelle |
 |---|---|---|---|---|---|---|
-| D-01 | Palette cacao et or ambré | Tous | P1 | **À faire** | Contraste, images | En attente |
-| D-02 | Police : **Archivo** (remplace Manrope, ton choix du 27/12) | Tous | P1 | **À faire** | Styles, images | En attente |
+| D-01 | Palette cacao et or ambré | Tous | P1 | **Validé** | Contraste, images | Validée le 28/12 |
+| D-02 | Police : **Archivo** (remplace Manrope, ton choix du 27/12) | Tous | P1 | **Validé** | Styles, images | Validée le 28/12 |
 | D-03 | Cinq onglets, Android et iPhone | Navigation | P3 | **Bloqué** (A-03) | Navigation | En attente |
-| D-04 | Boutons avec relief | Tous | P1, P2 | **À faire** | États, double appui | En attente |
+| D-04 | Boutons avec relief | Tous | P1, P2 | **En cours** : relief dessiné et testé en P1, boutons en P2 | États, double appui | En attente |
 | D-05 | Grille par défaut, 2 colonnes, choix gardé | Vendre | P6a | **Bloqué** (A-08) | Préférence, colonnes | En attente |
 | D-06 | Illustrations des produits | Vendre, Stock | P6a, P7 | **Bloqué** (A-05) | Ordre de priorité | En attente |
 | D-07 | Panier fixe ; dépliable | Vendre | P6a | **À faire** pour la barre et la tablette ; dépliage : F-01 | Panier, rotation | En attente |
@@ -37,7 +37,7 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-28 | Fonctions Starter et Business | Feuille de formule | P11 | **À faire** | Droits et rôles | En attente |
 | D-29 | Écran des abonnements | Mon abonnement | P11 | **À faire** selon la maquette ; le reste : F-07, B-04 | Statuts | En attente |
 | D-30 | Rappels d'expiration | Accueil | Hors refonte | **Bloqué** (F-07) | — | En attente |
-| D-31 | Thèmes clair, sombre, système | Tous | P1 | **À faire**. Mécanisme déjà présent | Démarrage, contraste | En attente |
+| D-31 | Thèmes clair, sombre, système | Tous | P1 | **Validé**. Mécanisme déjà présent, couleurs changées | Démarrage, contraste | Validée le 28/12 |
 | D-32 | Animations | Tous | P1, P2, puis chaque écran | **À faire** | Animations réduites | En attente |
 | D-33 | Navigation adaptative | Navigation | P3 | **À faire** | 599/600, 1199/1200 | En attente |
 | D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **À faire** | Portrait, paysage, rotation | En attente |

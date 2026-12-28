@@ -2,8 +2,44 @@
 
 | Phase | Statut | Branche | Validation |
 |---|---|---|---|
-| P0 Audit et préparation | Terminée, **en attente de validation** | `docs/refonte-p0`, locale, non poussée | |
-| P1 à P13 | À faire | | |
+| P0 Audit et préparation | Terminée | `docs/refonte-p0` | Validée le 27 décembre 2026 |
+| P1 Fondations | Terminée | `feat/refonte-p1-fondations` | Validée le 28 décembre 2026 |
+| P2 à P13 | À faire | | |
+
+Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026.
+
+## P1 — 28 décembre 2026
+
+**Fait**
+
+- Police Archivo variable, une seule famille ; Inter retirée. Les graisses forcées à la main passent par `AppTypography.weight`.
+- Nouvelles couleurs en clair et en sombre ; `textDisabled` supprimé.
+- Relief des touches (`KeyDecoration`), nouvelles durées et `AppMotion`.
+- 50 icônes Phosphor et 5 versions pleines (`AppIcons`) ; aucune icône d'écran remplacée.
+- Images de référence, [ADR-0013](../../adr/0013-design-system-les-touches.md), captures dans [captures-p1](captures-p1/).
+
+**Tests** : 1 316 réussis, aucun échec (1 207 avant). Les tests existants n'ont pas été modifiés ; deux fichiers ont reçu des cas en plus (contraste, confirmation de vente). Analyse sans remarque.
+
+**Taille de l'app** : 28,70 Mo avant, 28,74 Mo après (+41 Ko), en Android arm64, mode release, variante de développement. Archivo fait gagner 336 Ko sur Inter. Les deux polices Phosphor en ajoutent 376, car elles sont encore entières : Flutter ne retire les icônes inutilisées que d'une police dont l'app utilise au moins une icône, ce qui commence en P2 ou P3. À remesurer à ce moment-là.
+
+**Défauts trouvés et corrigés**
+
+- « À rendre au client » était coupé pour une grosse somme avec la nouvelle police : le montant se réduit. Même protection pour le solde de caisse et l'état « En ligne » du déverrouillage.
+- En sombre, la couleur d'action est trop foncée pour un texte ou un trait : ces usages passent à `actionText` ou `selectedBorder`, jour courant du calendrier compris.
+- Scanner de produit en sombre : la consigne s'affichait en brun très foncé sur la caméra. **Défaut d'avant la refonte**, corrigé au passage.
+
+**Écarts avec le plan**
+
+- `figureHero` = 40 (la taille courante des maquettes) et `figureDisplay` = 52 pour l'Accueil, au lieu de 52 partout.
+- Hauteurs des boutons et des champs reportées en P2 : elles changent avec les composants, et un test existant les fixe.
+- `heading` (titre d'état vide) inchangé jusqu'à P2.
+
+**Coupures de texte déjà présentes avant P1**, à traiter avec leur écran : « Mobile mo… » et « Touchez pour m… » à l'encaissement (P6b), « Propriétai-re » au déverrouillage (P4), « Vente n° 1… » (P8), « En attente d'… » dans l'équipe (P10).
+
+**Non vérifié**
+
+- Aucun essai sur simulateur ni appareil : les captures viennent des tests, avec les vraies polices.
+- Fluidité actuelle non mesurée, alors qu'elle était prévue ici : le mode profil demande un appareil réel.
 
 ## P0 — 27 décembre 2026
 

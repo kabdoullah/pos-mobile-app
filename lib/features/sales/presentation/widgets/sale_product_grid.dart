@@ -214,7 +214,7 @@ class SaleProductTile extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         border: inCart > 0
-            ? Border.all(color: colors.action, width: 2)
+            ? Border.all(color: colors.selectedBorder, width: 2)
             : Border.all(color: colors.border),
       ),
       child: ClipRRect(
@@ -392,8 +392,7 @@ class _QuantityBadge extends StatelessWidget {
                 ),
                 child: Text(
                   '$quantity',
-                  style: AppTypography.meta.copyWith(
-                    fontWeight: FontWeight.w600,
+                  style: AppTypography.weight(AppTypography.meta, 700).copyWith(
                     color: colors.onAction,
                     fontFeatures: AppTypography.tabularFigures,
                   ),

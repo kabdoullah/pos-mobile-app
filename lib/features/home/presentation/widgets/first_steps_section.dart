@@ -108,7 +108,7 @@ class FirstStepsSection extends ConsumerWidget {
             child: LinearProgressIndicator(
               value: doneCount / 3,
               minHeight: 4,
-              color: colors.action,
+              color: colors.selectedBorder,
               backgroundColor: colors.border,
             ),
           ),
@@ -227,10 +227,10 @@ class _StepRow extends StatelessWidget {
                           child: Center(
                             child: Text(
                               '$number',
-                              style: AppTypography.meta.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: colors.textPrimary,
-                              ),
+                              style: AppTypography.weight(
+                                AppTypography.meta,
+                                700,
+                              ).copyWith(color: colors.textPrimary),
                             ),
                           ),
                         ),
@@ -273,7 +273,7 @@ class _StepRow extends StatelessWidget {
                 bottom: 0,
                 child: SizedBox(
                   width: 3,
-                  child: ColoredBox(color: colors.action),
+                  child: ColoredBox(color: colors.selectedBorder),
                 ),
               ),
           ],

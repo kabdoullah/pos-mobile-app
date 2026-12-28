@@ -140,6 +140,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('grosse monnaie à rendre : affichée en entier', (tester) async {
+    await openSheet(tester, change: '1250000');
+    expect(find.text(formatFcfa(d('1250000'))), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('pas encore synchronisée : en attente, PDF indisponible', (
     tester,
   ) async {

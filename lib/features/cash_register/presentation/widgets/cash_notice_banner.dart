@@ -99,7 +99,7 @@ class CashNoticeBanner extends StatelessWidget {
                         if (title != null)
                           TextSpan(
                             text: '$title. ',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: AppTypography.strong,
                           ),
                         TextSpan(text: message),
                       ],

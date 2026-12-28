@@ -60,8 +60,7 @@ String _semanticLabel(ProfileChoice choice) => switch (_statusLabel(choice)) {
 };
 
 /// Avatar à initiales d'un profil. Choisi : cacao plein, entouré d'un
-/// anneau et légèrement agrandi (160 ms). Les autres restent neutres : la
-/// palette réserve le teal aux performances et l'indigo aux comparaisons.
+/// anneau et légèrement agrandi (160 ms). Les autres restent neutres.
 class ProfileAvatar extends StatelessWidget {
   /// Crée l'avatar.
   const ProfileAvatar({
@@ -128,7 +127,10 @@ class ProfileAvatar extends StatelessWidget {
                   // Anneau : un liseré couleur du fond, puis un trait cacao.
                   boxShadow: selected && ring
                       ? [
-                          BoxShadow(color: colors.action, spreadRadius: 5),
+                          BoxShadow(
+                            color: colors.selectedBorder,
+                            spreadRadius: 5,
+                          ),
                           BoxShadow(color: colors.canvas, spreadRadius: 3),
                         ]
                       : const [],

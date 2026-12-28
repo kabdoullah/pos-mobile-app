@@ -170,7 +170,7 @@ class CartItemTile extends StatelessWidget {
                   bottom: 0,
                   child: SizedBox(
                     width: 3,
-                    child: ColoredBox(color: colors.action),
+                    child: ColoredBox(color: colors.selectedBorder),
                   ),
                 ),
             ],
