@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +10,6 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/fcfa_amount_input.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/discount.dart';
-import 'choice_row.dart';
 
 /// Résultat de la feuille de réduction : réduction appliquée, ou retrait
 /// ([discount] `null`).
@@ -105,116 +106,129 @@ class _DiscountSheetState extends State<_DiscountSheet> {
     final canApply = discount != null && error == null;
     final presets = _presets;
 
-    // Défilante : le clavier peut recouvrir le bas de la feuille.
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+    // Tout défile : clavier ouvert, en paysage ou en texte agrandi, chaque
+    // commande reste atteignable.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(
+            top: AppSpacing.s20,
+            bottom: math.max(26, MediaQuery.paddingOf(context).bottom),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.title, style: AppTypography.sectionTitle),
-              const SizedBox(height: AppSpacing.md),
-              SegmentedControl<DiscountType>(
-                segments: const [
-                  (value: DiscountType.amount, label: 'Montant'),
-                  (value: DiscountType.percentage, label: 'Pourcentage'),
-                ],
-                selected: _type,
-                onChanged: (type) {
-                  if (type == _type) return;
-                  _type = type;
-                  _setText('');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppTextField(
-                label: 'Remise',
-                large: true,
-                suffixText: _isPercent ? '%' : 'FCFA',
-                errorText: error,
-                controller: _controller,
-                keyboardType: TextInputType.numberWithOptions(
-                  decimal: _isPercent,
+              Padding(
+                // Moins de marge à droite : la croix s'aligne sur le contenu.
+                padding: const EdgeInsets.only(left: AppSpacing.md, right: 6),
+                child: AppSheetHeader(
+                  title: widget.title,
+                  onClose: () => Navigator.of(context).pop(),
                 ),
-                inputFormatters: _isPercent
-                    ? [
-                        // Jusqu'à 2 décimales pour un pourcentage (ex. 12,5).
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d{0,3}([.,]\d{0,2})?'),
-                        ),
-                        // Virgule française → point décimal.
-                        TextInputFormatter.withFunction(
-                          (_, next) => next.copyWith(
-                            text: next.text.replaceAll(',', '.'),
-                          ),
-                        ),
-                        LengthLimitingTextInputFormatter(10),
-                      ]
-                    // Montant : virgule gardée visible pour être refusée,
-                    // jamais recollée aux chiffres (« 50,5 » ≠ 505).
-                    : fcfaAmountInputFormatters,
-                onChanged: (_) => setState(() {}),
               ),
-              if (presets.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-                ChoiceRow<Decimal>(
-                  choices: [
-                    for (final preset in presets)
-                      (
-                        value: preset,
-                        label: _isPercent
-                            ? '${preset.toBigInt()} %'
-                            : formatAmount(preset),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.s12,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 14,
+                  children: [
+                    SegmentedControl<DiscountType>(
+                      segments: const [
+                        (value: DiscountType.amount, label: 'Montant'),
+                        (value: DiscountType.percentage, label: 'Pourcentage'),
+                      ],
+                      selected: _type,
+                      onChanged: (type) {
+                        if (type == _type) return;
+                        _type = type;
+                        _setText('');
+                      },
+                    ),
+                    if (presets.isNotEmpty)
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          for (final preset in presets)
+                            QuickChoiceButton(
+                              label: _isPercent
+                                  ? '${preset.toBigInt()} %'
+                                  : formatAmount(preset),
+                              isSelected: preset == value,
+                              onTap: () {
+                                FocusScope.of(context).unfocus();
+                                _setText(preset.toString());
+                              },
+                            ),
+                        ],
                       ),
-                  ],
-                  selected: value,
-                  onSelected: (preset) {
-                    FocusScope.of(context).unfocus();
-                    _setText(preset.toString());
-                  },
-                ),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              _PreviewRow(label: 'Sous-total', amount: widget.gross),
-              _PreviewRow(label: 'Remise', amount: amount, negative: true),
-              _PreviewRow(
-                label: 'Nouveau total',
-                amount: widget.gross - amount,
-                emphasized: true,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: widget.initial == null
-                        ? SecondaryButton(
-                            label: 'Annuler',
-                            onPressed: () => Navigator.of(context).pop(),
-                          )
-                        : SecondaryButton(
-                            label: 'Retirer la remise',
-                            onPressed: () =>
-                                Navigator.of(context).pop((discount: null)),
-                          ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: PrimaryButton(
+                    AppTextField(
+                      label: 'Remise',
+                      large: true,
+                      suffixText: _isPercent ? '%' : 'FCFA',
+                      errorText: error,
+                      controller: _controller,
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: _isPercent,
+                      ),
+                      inputFormatters: _isPercent
+                          ? [
+                              // Jusqu'à 2 décimales pour un pourcentage (ex.
+                              // 12,5).
+                              FilteringTextInputFormatter.allow(
+                                RegExp(r'^\d{0,3}([.,]\d{0,2})?'),
+                              ),
+                              // Virgule française → point décimal.
+                              TextInputFormatter.withFunction(
+                                (_, next) => next.copyWith(
+                                  text: next.text.replaceAll(',', '.'),
+                                ),
+                              ),
+                              LengthLimitingTextInputFormatter(10),
+                            ]
+                          // Montant : virgule gardée visible pour être refusée,
+                          // jamais recollée aux chiffres (« 50,5 » ≠ 505).
+                          : fcfaAmountInputFormatters,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    _PreviewRow(
+                      label: 'Remise',
+                      amount: amount,
+                      negative: true,
+                    ),
+                    _PreviewRow(
+                      label: 'Nouveau total',
+                      amount: widget.gross - amount,
+                      emphasized: true,
+                    ),
+                    PrimaryButton(
                       label: 'Appliquer',
+                      height: 58,
                       onPressed: canApply
                           ? () =>
                                 Navigator.of(context).pop((discount: discount))
                           : null,
                     ),
-                  ),
-                ],
+                    if (widget.initial != null)
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).pop((discount: null)),
+                        child: const Text(
+                          'Retirer la remise',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -224,7 +238,8 @@ class _DiscountSheetState extends State<_DiscountSheet> {
   }
 }
 
-/// Ligne de l'aperçu (définition) : libellé à gauche, montant à droite.
+/// Ligne de l'aperçu : libellé à gauche, montant à droite, ou dessous si la
+/// place manque. Le montant rétrécit au besoin, il n'est jamais coupé.
 class _PreviewRow extends StatelessWidget {
   const _PreviewRow({
     required this.label,
@@ -236,46 +251,45 @@ class _PreviewRow extends StatelessWidget {
   final String label;
   final Decimal amount;
   final bool negative;
+
+  /// Résultat du calcul : en gras, montant agrandi.
   final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final showMinus = negative && amount > Decimal.zero;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          top: emphasized
-              ? BorderSide(color: colors.borderStrong)
-              : BorderSide.none,
-          bottom: emphasized
-              ? BorderSide.none
-              : BorderSide(color: colors.border),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: emphasized ? 44 : 34),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          runAlignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.s12,
           children: [
-            // Le montant garde toute sa largeur ; le libellé cède la place.
-            Expanded(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: emphasized
-                    ? AppTypography.bodyStrong
-                    : AppTypography.body.copyWith(color: colors.textSecondary),
-              ),
-            ),
             Text(
-              '${showMinus ? '−' : ''}${formatFcfa(amount)}',
-              style:
-                  (emphasized
-                          ? AppTypography.sectionTitle
-                          : AppTypography.bodyStrong)
-                      .copyWith(fontFeatures: AppTypography.tabularFigures),
+              label,
+              style: emphasized
+                  ? AppTypography.bodyStrong
+                  : AppTypography.body.copyWith(color: colors.textSecondary),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${showMinus ? '−' : ''}${formatFcfa(amount)}',
+                style:
+                    (emphasized
+                            ? AppTypography.figureLarge
+                            : AppTypography.weight(
+                                AppTypography.bodyStrong,
+                                800,
+                              ))
+                        .copyWith(
+                          color: colors.textPrimary,
+                          fontFeatures: AppTypography.tabularFigures,
+                        ),
+              ),
             ),
           ],
         ),

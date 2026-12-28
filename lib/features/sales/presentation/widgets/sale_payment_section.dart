@@ -1,23 +1,23 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/sale.dart';
 import '../providers/checkout_provider.dart';
 import 'cash_payment_panel.dart';
 import 'mixed_payment_panel.dart';
 import 'payment_method_selector.dart';
 
-/// Section « Paiement » de l'écran Encaisser : mode (Espèces / Mobile money /
-/// Mixte), puis montant reçu, opérateur ou répartition. Le bouton de
-/// validation et la monnaie restent dans la barre fixe de l'écran.
+/// Détail du paiement de l'étape Encaisser, sous le choix du mode : montant
+/// reçu et monnaie, opérateur mobile money, ou répartition entre les deux.
 class SalePaymentSection extends StatelessWidget {
-  /// Crée la section de paiement.
+  /// Crée le détail du paiement.
   const SalePaymentSection({
     required this.total,
     required this.checkout,
     required this.mode,
-    required this.onModeChanged,
     required this.onOperatorSelected,
     required this.onCashChanged,
     required this.onMixedCashChanged,
@@ -30,12 +30,8 @@ class SalePaymentSection extends StatelessWidget {
   /// Brouillon de paiement courant.
   final CheckoutState checkout;
 
-  /// Mode affiché (« Mobile money » peut être actif avant le choix de
-  /// l'opérateur).
+  /// Mode affiché.
   final PaymentMode mode;
-
-  /// Changement de mode.
-  final ValueChanged<PaymentMode> onModeChanged;
 
   /// Choix de l'opérateur mobile money.
   final ValueChanged<PaymentMethod> onOperatorSelected;
@@ -47,39 +43,38 @@ class SalePaymentSection extends StatelessWidget {
   final ValueChanged<Decimal?> onMixedCashChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final operator = mobileMoneyOperators.contains(checkout.method)
-        ? checkout.method
-        : null;
+  Widget build(BuildContext context) => switch (mode) {
+    PaymentMode.cash => CashPaymentPanel(
+      total: total,
+      checkout: checkout,
+      onCashChanged: onCashChanged,
+    ),
+    PaymentMode.mobileMoney => _mobileMoney(context),
+    PaymentMode.mixed => MixedPaymentPanel(
+      total: total,
+      checkout: checkout,
+      onCashChanged: onMixedCashChanged,
+    ),
+  };
+
+  Widget _mobileMoney(BuildContext context) {
+    final operator = checkout.isPickingOperator ? null : checkout.method;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s12,
       children: [
-        PaymentModeSelector(selected: mode, onSelected: onModeChanged),
-        const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-        ...switch (mode) {
-          PaymentMode.cash => [
-            CashPaymentPanel(
-              total: total,
-              checkout: checkout,
-              onCashChanged: onCashChanged,
-            ),
-          ],
-          PaymentMode.mobileMoney => [
-            MobileMoneyOperatorPicker(
-              selected: operator,
-              onSelected: onOperatorSelected,
-            ),
-            const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-            MobileMoneyCheckNote(amount: total),
-          ],
-          PaymentMode.mixed => [
-            MixedPaymentPanel(
-              total: total,
-              checkout: checkout,
-              onCashChanged: onMixedCashChanged,
-            ),
-          ],
-        },
+        Text(
+          'Quel opérateur ?',
+          style: AppTypography.bodyStrong.copyWith(
+            height: 1.4,
+            color: AppColors.of(context).textPrimary,
+          ),
+        ),
+        MobileMoneyOperatorPicker(
+          selected: operator,
+          onSelected: onOperatorSelected,
+        ),
+        if (operator != null) MobileMoneyCheckNote(amount: total),
       ],
     );
   }

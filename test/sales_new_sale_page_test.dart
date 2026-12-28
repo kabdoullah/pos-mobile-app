@@ -37,6 +37,7 @@ import 'package:mobile/features/sales/presentation/providers/sale_catalog_layout
 import 'package:mobile/features/sales/presentation/widgets/product_browser.dart';
 import 'package:mobile/features/sales/presentation/widgets/product_search_results.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_cart_panel.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_checkout_view.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_product_row.dart';
 import 'package:mobile/features/sales/presentation/widgets/sale_product_tile.dart';
 
@@ -562,9 +563,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(cart.quantityOf('Eau 1,5L'), 1);
 
+      // Dans le panneau, sans nouvelle page (`sales_side_panel_test.dart`).
       await tester.tap(find.text('Encaisser'));
       await tester.pumpAndSettle();
-      expect(find.byType(SaleCheckoutPage), findsOneWidget);
+      expect(find.byType(SaleCheckoutView), findsOneWidget);
+      expect(find.byType(SaleCheckoutPage), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -610,20 +613,25 @@ void main() {
       final container = await pumpPage(tester);
       await openCheckoutWithCoca(tester);
 
-      expect(find.text('Articles · 2'), findsOneWidget);
+      expect(find.text('2 articles'), findsNWidgets(2));
+      expect(find.byType(AmountBanner), findsNothing);
+      await tester.tap(find.text('Modifier'));
+      await tester.pumpAndSettle();
       expect(find.text('2 × ${formatFcfa(d('2000'))}'), findsOneWidget);
-      expect(find.text('À rendre au client'), findsOneWidget);
 
       container.read(checkoutProvider.notifier).setCashReceived(d('500'));
       await tester.pumpAndSettle();
-      expect(find.text('Il manque'), findsOneWidget);
-      expect(find.text(formatFcfa(d('3500'))), findsOneWidget);
+      expect(
+        find.textContaining('Il manque ${formatFcfa(d('3500'))}.'),
+        findsOneWidget,
+      );
       expect(primaryButton(tester, 'Valider la vente').onPressed, isNull);
 
       container.read(checkoutProvider.notifier).setCashReceived(d('5000'));
       await tester.pumpAndSettle();
-      expect(find.text('À rendre au client'), findsOneWidget);
-      expect(find.text(formatFcfa(d('1000'))), findsOneWidget);
+      final change = tester.widget<AmountBanner>(find.byType(AmountBanner));
+      expect(change.label, 'À rendre au client');
+      expect(change.amount, d('1000'));
       expect(primaryButton(tester, 'Valider la vente').onPressed, isNotNull);
       expect(tester.takeException(), isNull);
     });
@@ -636,13 +644,13 @@ void main() {
 
       await tester.tap(find.text('Mobile money'));
       await tester.pumpAndSettle();
-      expect(find.text('Choisissez l’opérateur mobile money'), findsOneWidget);
+      expect(find.text('Quel opérateur ?'), findsOneWidget);
       expect(primaryButton(tester, 'Valider la vente').onPressed, isNull);
 
       await tester.tap(find.text('Wave'));
       await tester.pumpAndSettle();
       expect(container.read(checkoutProvider).method, PaymentMethod.wave);
-      expect(find.text('À recevoir · Wave'), findsOneWidget);
+      expect(find.text('Avant de valider'), findsOneWidget);
       expect(primaryButton(tester, 'Valider la vente').onPressed, isNotNull);
     });
 
@@ -658,7 +666,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(checkoutProvider).mobileMoney, d('3000'));
-      expect(find.text('Complet'), findsOneWidget);
+      expect(
+        tester.widget<AmountBanner>(find.byType(AmountBanner)).amount,
+        d('3000'),
+      );
       expect(primaryButton(tester, 'Valider la vente').onPressed, isNotNull);
     });
 
@@ -666,7 +677,7 @@ void main() {
       final container = await pumpPage(tester);
       await openCheckoutWithCoca(tester);
 
-      await tester.tap(find.text('Coca-Cola 33cl'));
+      await tester.tap(find.text('Modifier'));
       await tester.pumpAndSettle();
       expect(find.text('Remise sur la ligne'), findsOneWidget);
       await tester.tap(find.byTooltip('Augmenter'));
@@ -708,6 +719,9 @@ void main() {
       await openCheckoutWithCoca(tester);
 
       await tester.tap(find.widgetWithText(PrimaryButton, 'Valider la vente'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ouvrez la caisse pour encaisser'), findsOneWidget);
+      await tester.tap(find.text('Ouvrir la caisse'));
       await tester.pumpAndSettle();
       expect(find.text('Fond de caisse'), findsOneWidget);
       expect(container.read(cartProvider).unitCount, 2);

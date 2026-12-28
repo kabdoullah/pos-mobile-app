@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../../core/widgets/amount_display.dart';
 import '../../domain/entities/sale.dart';
 
 part 'checkout_provider.g.dart';
@@ -19,10 +20,16 @@ class CheckoutState {
     this.method = PaymentMethod.cash,
     this.cashReceived,
     this.mobileMoney,
+    this.isPickingOperator = false,
   });
 
-  /// Moyen de paiement sélectionné.
+  /// Moyen de paiement sélectionné. Reste en espèces tant que l'opérateur
+  /// mobile money n'est pas choisi ([isPickingOperator]).
   final PaymentMethod method;
+
+  /// « Mobile money » est choisi, mais pas encore l'opérateur : la vente ne
+  /// peut pas être validée.
+  final bool isPickingOperator;
 
   /// Espèces saisies : montant reçu (espèces) ou part espèces (mixte). `null`
   /// si le champ est vide.
@@ -48,14 +55,20 @@ class CheckoutState {
   /// Message d'erreur à afficher sous le champ espèces, sinon `null`.
   String? cashErrorFor(Decimal total) {
     final cash = cashReceived;
-    if (method == PaymentMethod.cash && cash != null && cash < total) {
-      return 'Inférieur au total. Ajoutez des espèces ou choisissez « Les deux ».';
-    }
-    return null;
+    if (cash == null) return null;
+    return switch (method) {
+      PaymentMethod.cash when cash < total =>
+        'Il manque ${formatFcfa(total - cash)}. Ajoutez des espèces ou '
+            'choisissez « Les deux ».',
+      PaymentMethod.mixed when cash > total =>
+        'Dépasse le total de ${formatFcfa(cash - total)}.',
+      _ => null,
+    };
   }
 
   /// Indique si la vente peut être encaissée pour ce [total].
   bool canSubmitFor(Decimal total) {
+    if (isPickingOperator) return false;
     return switch (method) {
       PaymentMethod.cash => cashErrorFor(total) == null,
       PaymentMethod.mixed => remainingFor(total) == Decimal.zero,
@@ -92,12 +105,19 @@ class Checkout extends _$Checkout {
     state = CheckoutState(method: method);
   }
 
+  /// Passe en mobile money et attend le choix de l'opérateur
+  /// ([selectMethod]) ; les montants saisis sont effacés.
+  void pickOperator() {
+    state = const CheckoutState(isPickingOperator: true);
+  }
+
   /// Met à jour le montant espèces saisi.
   void setCashReceived(Decimal? amount) {
     state = CheckoutState(
       method: state.method,
       cashReceived: amount,
       mobileMoney: state.mobileMoney,
+      isPickingOperator: state.isPickingOperator,
     );
   }
 
@@ -107,6 +127,7 @@ class Checkout extends _$Checkout {
       method: state.method,
       cashReceived: state.cashReceived,
       mobileMoney: amount,
+      isPickingOperator: state.isPickingOperator,
     );
   }
 
@@ -123,6 +144,7 @@ class Checkout extends _$Checkout {
           : rest > Decimal.zero
           ? rest
           : Decimal.zero,
+      isPickingOperator: state.isPickingOperator,
     );
   }
 

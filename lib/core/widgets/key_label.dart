@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 /// Libellé d'une petite touche : sur une ligne, sinon deux ; un mot ou un
@@ -38,16 +40,18 @@ double longestWordWidth(
   Iterable<String> labels,
   TextStyle style,
   TextScaler scaler,
-) {
-  var longest = 0.0;
-  for (final word in labels.expand((label) => label.split(' '))) {
-    final painter = TextPainter(
-      text: TextSpan(text: word, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
-    if (painter.width > longest) longest = painter.width;
-    painter.dispose();
-  }
-  return longest;
+) => labels
+    .expand((label) => label.split(' '))
+    .fold(0, (longest, word) => max(longest, lineWidth(word, style, scaler)));
+
+/// Largeur de [text] sur une seule ligne, à la taille de texte [scaler].
+double lineWidth(String text, TextStyle style, TextScaler scaler) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }

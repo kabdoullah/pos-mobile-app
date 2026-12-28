@@ -14,8 +14,8 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-05 | Grille par défaut, 2 colonnes, choix gardé | Vendre | P6a | **Testé** (A-08 : grille pour qui n'a jamais choisi) | Préférence, colonnes, position gardée | En attente |
 | D-06 | Illustrations des produits | Vendre, Stock | P6a, P7 | **Testé** (A-05 : photo, dessin selon le nom, initiales) | Mots reconnus, initiales | En attente |
 | D-07 | Panier fixe ; dépliable | Vendre | P6a | **Testé** pour la barre et le panneau de droite ; dépliage : F-01 | Panier, rotation, stock | En attente |
-| D-08 | Encaissement adaptatif | Encaisser | P6b | **À faire** | Montants, panneau | En attente |
-| D-09 | Confirmation de vente | Vente enregistrée | P6b | **Bloqué** (A-07) | Ordre des actions | En attente |
+| D-08 | Encaissement adaptatif | Encaisser | P6b | **Testé** : page, deux colonnes en paysage, panneau sur tablette | Montants, panneau, rotation, double appui | En attente |
+| D-09 | Confirmation de vente | Vente enregistrée | P6b | **Testé** (A-07 : plein écran, « Nouvelle vente » en principal) | Ordre des actions, impression, hors ligne, Retour | En attente |
 | D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **En cours** : composant en P2 ; accueil en P5 (icône et nombre, bandeaux) ; détail en P11 | Six états | En attente |
 | D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **Validé** | Rôles, états | Validée le 28/12 |
 | D-12 | Graphique interactif | Accueil | P5 | **Validé** pour l'histogramme et son animation ; toucher et filtres : F-02 | Données horaires | Validée le 28/12 |

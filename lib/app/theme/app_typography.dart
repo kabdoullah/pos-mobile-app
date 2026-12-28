@@ -103,6 +103,17 @@ class AppTypography {
     letterSpacing: -1,
   );
 
+  /// Montant d'un bandeau (« À rendre au client »).
+  static const TextStyle figureBanner = TextStyle(
+    fontFamily: fontFamily,
+    fontFeatures: tabularFigures,
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800), FontVariation('wdth', 108)],
+    height: 1.1,
+    letterSpacing: -0.4,
+  );
+
   /// Saisie d'un montant en grand (champ `large`).
   static const TextStyle figureInput = TextStyle(
     fontFamily: fontFamily,

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -12,7 +14,8 @@ typedef Segment<T> = ({T value, String label});
 /// Choix unique en touches séparées, de largeurs égales ; la touche choisie est
 /// or pâle, cerclée de cacao.
 ///
-/// Un mot n'est jamais coupé : si les touches deviennent trop étroites (petit
+/// Sur une seule rangée, un libellé long prend un peu de place aux autres pour
+/// tenir sur une ligne. Un mot n'est jamais coupé : si les touches deviennent trop étroites (petit
 /// écran, texte agrandi), elles passent sur plusieurs rangées.
 class SegmentedControl<T> extends StatelessWidget {
   /// Crée le choix.
@@ -23,7 +26,7 @@ class SegmentedControl<T> extends StatelessWidget {
     super.key,
   });
 
-  /// Segments, de gauche à droite (largeurs égales).
+  /// Segments, de gauche à droite.
   final List<Segment<T>> segments;
 
   /// Valeur sélectionnée ; `null` = aucun segment actif.
@@ -32,7 +35,7 @@ class SegmentedControl<T> extends StatelessWidget {
   /// Appelé au choix d'un segment.
   final ValueChanged<T> onChanged;
 
-  static const double _padding = 6;
+  static const double _padding = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +53,13 @@ class SegmentedControl<T> extends StatelessWidget {
             MediaQuery.textScalerOf(context),
           ),
         );
+        final widths = columns < segments.length
+            ? null
+            : _oneLineWidths(
+                constraints.maxWidth,
+                style,
+                MediaQuery.textScalerOf(context),
+              );
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -61,11 +71,17 @@ class SegmentedControl<T> extends StatelessWidget {
                   children: [
                     for (var i = start; i < start + columns; i++) ...[
                       if (i > start) const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: i < segments.length
-                            ? _key(segments[i], style)
-                            : const SizedBox.shrink(),
-                      ),
+                      if (widths != null)
+                        SizedBox(
+                          width: widths[i],
+                          child: _key(segments[i], style),
+                        )
+                      else
+                        Expanded(
+                          child: i < segments.length
+                              ? _key(segments[i], style)
+                              : const SizedBox.shrink(),
+                        ),
                     ],
                   ],
                 ),
@@ -84,6 +100,33 @@ class SegmentedControl<T> extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: _padding),
     child: Text(segment.label, textAlign: TextAlign.center, style: style),
   );
+
+  /// Largeurs qui gardent chaque libellé sur une ligne : ceux qui dépassent
+  /// d'une part égale prennent leur largeur, les autres se partagent le reste.
+  /// `null` = parts égales, si tout y tient déjà ou si la place manque.
+  List<double>? _oneLineWidths(
+    double width,
+    TextStyle style,
+    TextScaler scaler,
+  ) {
+    final needed = [
+      for (final segment in segments)
+        // Arrondi au-dessus : une fraction en moins couperait la ligne.
+        lineWidth(segment.label, style, scaler).ceilToDouble() + 2 * _padding,
+    ];
+    final available = width - AppSpacing.sm * (segments.length - 1);
+    if (needed.fold(0.0, (sum, w) => sum + w) > available) return null;
+    var share = available / segments.length;
+    if (needed.every((w) => w <= share)) return null;
+    final sorted = [...needed]..sort();
+    var rest = available;
+    for (var count = sorted.length; count > 0; count--) {
+      share = rest / count;
+      if (sorted[count - 1] <= share) break;
+      rest -= sorted[count - 1];
+    }
+    return [for (final w in needed) max(w, share)];
+  }
 
   /// Nombre de touches par rangée : toutes, sinon la moitié, sinon une.
   int _columnsFor(double width, double longestWord) {

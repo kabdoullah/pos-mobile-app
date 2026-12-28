@@ -1,109 +1,38 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:mocktail/mocktail.dart';
 
-import 'package:mobile/app/theme/app_theme.dart';
-import 'package:mobile/core/providers/connectivity_provider.dart';
-import 'package:mobile/core/sync/rejected_operation.dart';
 import 'package:mobile/core/sync/sync_orchestrator.dart';
-import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/widgets/index.dart';
-import 'package:mobile/features/auth/domain/entities/permission.dart';
-import 'package:mobile/features/printing/presentation/providers/printer_provider.dart';
-import 'package:mobile/features/sales/domain/entities/sale.dart';
-import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
-import 'package:mobile/features/sales/presentation/widgets/sale_confirmation_sheet.dart';
-import 'package:mobile/features/sales/providers/sales_di_providers.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_step_layout.dart';
 
-import 'permission_fixtures.dart';
+import 'sales_confirmation_harness.dart';
 
-class _MockSales extends Mock implements SalesRepository {}
+SyncStatusError _errorAt(Duration afterSale) =>
+    SyncStatusError(message: 'injoignable', failedAt: saleDate.add(afterSale));
 
-class _NoPrinter extends Printer {
-  @override
-  PrinterState build() => const PrinterDisconnected();
-}
-
-class _Sync extends SyncOrchestrator {
-  _Sync(this.initial);
-
-  final SyncStatus initial;
-
-  @override
-  SyncStatus build() => initial;
-}
-
-final _createdAt = DateTime(2026, 12, 27, 10);
-
-final _sale = Sale(
-  id: 'v1',
-  receiptNumber: 0,
-  totalAmount: Decimal.parse('3025'),
-  vatAmount: Decimal.zero,
-  paymentMethod: PaymentMethod.cash,
-  createdAt: _createdAt,
-  discountAmount: Decimal.zero,
-);
-
-SyncStatusError _errorAt(Duration afterSale) => SyncStatusError(
-  message: 'injoignable',
-  failedAt: _createdAt.add(afterSale),
-);
-
+/// Ouvre l'étape pour une vente qui n'a pas encore de numéro.
 Future<void> _open(
   WidgetTester tester, {
   bool online = true,
   SyncStatus sync = const SyncStatusSyncing(),
   bool rejected = false,
   bool isOwner = true,
-}) async {
-  tester.view.physicalSize = const Size(360, 800);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-
-  final repo = _MockSales();
-  when(() => repo.watchSale(any())).thenAnswer((_) => Stream.value(null));
-  await tester.pumpWidget(
-    ProviderScope(
-      key: UniqueKey(),
-      overrides: [
-        if (isOwner)
-          allPermissionsOverride
-        else
-          onlyPermissionsOverride({AppPermission.salesCreate}),
-        salesRepositoryProvider.overrideWithValue(repo),
-        isOnlineProvider.overrideWith((ref) => Stream.value(online)),
-        printerProvider.overrideWith(_NoPrinter.new),
-        syncOrchestratorProvider.overrideWith(() => _Sync(sync)),
-        rejectedOperationsProvider.overrideWith(
-          (ref) => Stream.value([
-            if (rejected)
-              RejectedOperation(
-                entityType: 'sale',
-                entityId: 'v1',
-                code: 'member_disabled',
-                createdAt: _createdAt,
-              ),
-          ]),
-        ),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light(),
-        home: Scaffold(
-          body: SaleConfirmationSheet(
-            sale: _sale,
-            items: const [],
-            change: Decimal.zero,
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
+  SaleStepLayout layout = SaleStepLayout.page,
+}) => pumpConfirmation(
+  tester,
+  size: layout == SaleStepLayout.compact
+      ? const Size(740, 360)
+      : const Size(360, 800),
+  layout: layout,
+  completed: sale(receiptNumber: 0),
+  change: '0',
+  hasPrinter: false,
+  online: online,
+  sync: sync,
+  rejected: rejected,
+  isOwner: isOwner,
+);
 
 /// Le statut [label], affiché en entier, dans la tonalité [tone].
 void _expectStatus(WidgetTester tester, String label, StatusTone tone) {
@@ -114,6 +43,21 @@ void _expectStatus(WidgetTester tester, String label, StatusTone tone) {
   final text = tester.renderObject<RenderBox>(find.text(label));
   expect(text.size.width, lessThanOrEqualTo(360));
   expect(tester.widget<Text>(find.text(label)).maxLines, isNull);
+  expect(tester.takeException(), isNull);
+}
+
+/// Le bandeau [title], suivi de [message], dans la tonalité [tone].
+void _expectNotice(
+  WidgetTester tester,
+  String title,
+  String message,
+  StatusTone tone,
+) {
+  final notice = find.widgetWithText(NoticeBanner, title);
+  expect(tester.widget<NoticeBanner>(notice).tone, tone);
+  final text = find.descendant(of: notice, matching: find.text(message));
+  expect(text, findsOneWidget);
+  expect(tester.widget<Text>(text).maxLines, isNull);
   expect(tester.takeException(), isNull);
 }
 
@@ -129,13 +73,23 @@ void main() {
     }
   });
 
-  testWidgets('hors ligne : phrase entière à 360 dp', (tester) async {
-    await _open(tester, online: false, sync: const SyncStatusIdle());
-    _expectStatus(
-      tester,
-      'Reçu numéroté dès le retour d’Internet',
-      StatusTone.warning,
-    );
+  testWidgets('hors ligne : rien d’alarmant, phrases entières à 360 dp', (
+    tester,
+  ) async {
+    for (final layout in SaleStepLayout.values) {
+      await _open(
+        tester,
+        online: false,
+        sync: const SyncStatusIdle(),
+        layout: layout,
+      );
+      _expectNotice(
+        tester,
+        'Pas de réseau, tout va bien',
+        'Vente enregistrée ici. Envoi réessayé automatiquement.',
+        StatusTone.neutral,
+      );
+    }
   });
 
   testWidgets('envoi échoué : la vente est gardée, l’envoi recommencera', (
@@ -154,7 +108,7 @@ void main() {
     await _open(
       tester,
       sync: SyncStatusIdle(
-        lastSyncAt: _createdAt.add(const Duration(seconds: 4)),
+        lastSyncAt: saleDate.add(const Duration(seconds: 4)),
       ),
     );
     _expectStatus(
@@ -167,7 +121,7 @@ void main() {
     await _open(
       tester,
       sync: SyncStatusIdle(
-        lastSyncAt: _createdAt.subtract(const Duration(seconds: 4)),
+        lastSyncAt: saleDate.subtract(const Duration(seconds: 4)),
       ),
     );
     _expectStatus(tester, 'Numéro du reçu en cours…', StatusTone.neutral);
@@ -185,19 +139,27 @@ void main() {
   ) async {
     const pdfHint =
         'Le reçu PDF sera disponible une fois la vente synchronisée.';
-    await _open(tester, rejected: true);
-    _expectStatus(
-      tester,
-      'Vente refusée par le serveur. Voir « Opérations refusées ».',
-      StatusTone.error,
-    );
-    expect(find.text(pdfHint), findsNothing);
+    for (final layout in SaleStepLayout.values) {
+      // Même hors ligne : le refus est définitif, il passe avant l'attente.
+      for (final online in [true, false]) {
+        await _open(tester, rejected: true, online: online, layout: layout);
+        _expectNotice(
+          tester,
+          'Vente refusée par le serveur',
+          'Voir « Opérations refusées ».',
+          StatusTone.error,
+        );
+        expect(find.text(pdfHint), findsNothing);
+        expect(find.text('Pas de réseau, tout va bien'), findsNothing);
+      }
+    }
 
     // « Opérations refusées » n'est visible que du propriétaire.
     await _open(tester, rejected: true, isOwner: false);
-    _expectStatus(
+    _expectNotice(
       tester,
-      'Vente refusée par le serveur. Prévenez le propriétaire.',
+      'Vente refusée par le serveur',
+      'Prévenez le propriétaire.',
       StatusTone.error,
     );
   });

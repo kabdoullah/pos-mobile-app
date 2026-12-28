@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mobile/core/widgets/amount_display.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/presentation/providers/cart_provider.dart';
@@ -36,7 +37,8 @@ void main() {
       final state = CheckoutState(cashReceived: d('10000'));
       expect(
         state.cashErrorFor(d('10500')),
-        'Inférieur au total. Ajoutez des espèces ou choisissez « Les deux ».',
+        'Il manque ${formatFcfa(d('500'))}. Ajoutez des espèces ou choisissez '
+        '« Les deux ».',
       );
       expect(state.canSubmitFor(d('10500')), isFalse);
       expect(state.changeFor(d('10500')), Decimal.zero);
@@ -70,6 +72,42 @@ void main() {
       expect(state.remainingFor(d('10500')), d('-1000'));
       expect(state.canSubmitFor(d('10500')), isFalse);
     });
+  });
+
+  test('mixte : des espèces au-dessus du total sont signalées', () {
+    final state = CheckoutState(
+      method: PaymentMethod.mixed,
+      cashReceived: d('11000'),
+      mobileMoney: Decimal.zero,
+    );
+    expect(
+      state.cashErrorFor(d('10500')),
+      'Dépasse le total de ${formatFcfa(d('500'))}.',
+    );
+    expect(state.cashErrorFor(d('11000')), isNull);
+  });
+
+  test('mobile money sans opérateur : pas encaissable', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.listen(checkoutProvider, (_, _) {});
+    final notifier = container.read(checkoutProvider.notifier)
+      ..setCashReceived(d('15000'))
+      ..pickOperator();
+    var state = container.read(checkoutProvider);
+    expect(state.isPickingOperator, isTrue);
+    expect(state.cashReceived, isNull);
+    expect(state.canSubmitFor(d('10500')), isFalse);
+
+    notifier.selectMethod(PaymentMethod.wave);
+    state = container.read(checkoutProvider);
+    expect(state.isPickingOperator, isFalse);
+    expect(state.canSubmitFor(d('10500')), isTrue);
+
+    notifier
+      ..pickOperator()
+      ..reset();
+    expect(container.read(checkoutProvider).isPickingOperator, isFalse);
   });
 
   test('mobile money : toujours encaissable, sans monnaie', () {

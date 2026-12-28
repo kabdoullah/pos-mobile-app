@@ -49,9 +49,9 @@ Le panier dépliable sans quitter le catalogue (D-07) n'est dessiné que sur tab
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Encaisser-Especes`, `Encaisser-Especes-Sombre`, `Encaisser-Manque`, `Encaisser-Mobile`, `Encaisser-Mixte` | `/sales/checkout` | sale_checkout_page, sale_payment_section, payment_method_selector, cash_payment_panel, mixed_payment_panel, amount_input | 1, 2 : articles repliés en une ligne « Modifier » | **Critique** : montants, double validation | P6 |
-| `Encaisser-Remise`, `Encaisser-Vider`, `Encaisser-Caisse-Fermee` | feuille, dialogue | discount_sheet, sale_checkout_page | 1 | Élevé | P6 |
-| `Vente-Reussie`, `Vente-Reussie-Sombre`, `Vente-Hors-Ligne`, `Vente-Non-Imprimee` | feuille de confirmation | sale_confirmation_sheet, receipt_ticket | 1, 2, 5 : plein écran ou feuille (A-07) | **Critique** : retour arrière, numéro du reçu | P6 |
+| `Encaisser-Especes`, `Encaisser-Especes-Sombre`, `Encaisser-Manque`, `Encaisser-Mobile`, `Encaisser-Mixte` | `/sales/checkout` | sale_checkout_page, sale_checkout_view, checkout_header, checkout_summary, sale_payment_section, payment_method_selector, cash_payment_panel, mixed_payment_panel, amount_input | 1, 2 : articles repliés en une ligne « Modifier » | **Critique** : montants, double validation | P6 |
+| `Encaisser-Remise`, `Encaisser-Vider`, `Encaisser-Caisse-Fermee` | feuille, dialogue | discount_sheet, cart_actions, sale_checkout_view | 1 | Élevé | P6 |
+| `Vente-Reussie`, `Vente-Reussie-Sombre`, `Vente-Hors-Ligne`, `Vente-Non-Imprimee` | `/sales/checkout`, à la place d'Encaisser | sale_confirmation_view, confirmation_header, confirmation_ticket | 1, 2, 5 : plein écran (A-07) | **Critique** : retour arrière, numéro du reçu | P6 |
 | `Vente-WhatsApp` | feuille | whatsapp_receipt_sheet | 1 | Moyen | P6 |
 
 ## Stock et produits (P7)

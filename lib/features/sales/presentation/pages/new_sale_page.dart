@@ -13,6 +13,7 @@ import '../../../../core/icons/app_icons.dart';
 import '../../../../core/responsive/keyboard_builder.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/main_shell.dart';
 import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../cash_register/presentation/providers/cash_register_providers.dart';
@@ -32,9 +33,12 @@ import '../widgets/product_search_results.dart';
 import '../widgets/quantity_sheet.dart';
 import '../widgets/sale_cart_bar.dart';
 import '../widgets/sale_cart_panel.dart';
-import '../widgets/sale_confirmation_sheet.dart';
+import '../widgets/sale_checkout_view.dart';
+import '../widgets/sale_confirmation_view.dart';
 import '../widgets/sale_layout_toggle.dart';
 import '../widgets/sale_search_bar.dart';
+import '../widgets/sale_step_back_scope.dart';
+import '../widgets/sale_step_layout.dart';
 import '../widgets/sale_toast.dart';
 import 'sale_scanner_page.dart';
 import '../../../auth/domain/entities/permission.dart';
@@ -42,11 +46,14 @@ import '../../../auth/presentation/providers/permissions_provider.dart';
 
 /// Écran Vendre (onglet) : recherche et « Scanner » en haut, filtres par
 /// catégorie, puis le catalogue où toucher un produit ajoute une unité. Le
-/// panier est dans la barre du bas, ou à droite quand la place le permet, et
-/// mène à l'écran Encaisser ; la confirmation de vente s'affiche ici au retour,
-/// et l'écran est aussitôt prêt pour la vente suivante.
+/// panier est dans la barre du bas, ou à droite quand la place le permet.
 ///
-/// La page reste montée quand on change d'onglet : le panier est conservé.
+/// Téléphone : « Encaisser » ouvre une page, qui montre aussi la confirmation.
+/// Tablette : ces deux étapes remplacent le panier dans le panneau de droite,
+/// et le catalogue reste utilisable.
+///
+/// La page reste montée quand on change d'onglet : le panier et l'étape en
+/// cours sont conservés.
 class NewSalePage extends ConsumerStatefulWidget {
   /// Crée l'écran Vendre.
   const NewSalePage({super.key});
@@ -67,6 +74,30 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
 
   SaleToastData? _toast;
   Timer? _toastTimer;
+
+  /// Étapes ouvertes dans l'écran : elles passent du panneau à toute la largeur
+  /// (rotation, écran partagé) sans perdre leur saisie.
+  final _checkoutKey = GlobalKey();
+  final _confirmationKey = GlobalKey();
+
+  /// « Encaisser » est ouvert dans l'écran.
+  bool _isCheckingOut = false;
+
+  /// Vente qui vient d'être enregistrée, tant que sa confirmation est affichée
+  /// dans l'écran.
+  CompletedSale? _completed;
+
+  /// Place pour les étapes à droite du catalogue, au dernier affichage.
+  bool _hasRoomForSteps = false;
+
+  /// La page Encaisser est ouverte par-dessus (téléphone).
+  bool _isCheckoutPageOpen = false;
+
+  bool get _hasStep => _isCheckingOut || _completed != null;
+
+  /// Vente en cours d'enregistrement : le panier sera vidé à la fin, un article
+  /// ajouté maintenant serait perdu.
+  bool get _isCartLocked => ref.read(saleSubmissionProvider);
 
   @override
   void dispose() {
@@ -123,6 +154,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   /// immédiat au catalogue. Au-delà du stock, rien n'est ajouté et l'écran dit
   /// ce qui reste.
   void _addProduct(Product product, {int quantity = 1}) {
+    if (_isCartLocked) return;
     final added = ref
         .read(cartProvider.notifier)
         .addItem(product, quantity: quantity);
@@ -137,6 +169,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   void _decrease(Product product) => _decreaseById(product.id);
 
   void _decreaseById(String productId) {
+    if (_isCartLocked) return;
     final quantity = ref.read(cartProvider.notifier).quantityOf(productId);
     if (quantity <= 1) {
       _removeCartItem(productId);
@@ -156,6 +189,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   /// « + » du panier affiché à côté du catalogue : mêmes règles qu'une tuile,
   /// sans fermer la recherche.
   void _increaseItem(CartItem item) {
+    if (_isCartLocked) return;
     final product = _productOf(item);
     final stock = product?.currentStock ?? item.availableStock;
     if (stock != null && item.quantity >= stock) {
@@ -172,6 +206,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   }
 
   Future<void> _editItemQuantity(CartItem item) async {
+    if (_isCartLocked) return;
     final product = _productOf(item);
     if (product != null) return _editQuantity(product);
     final result = await showQuantitySheet(
@@ -185,7 +220,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
       removeLabel: 'Retirer du panier',
       discount: item.discount,
     );
-    if (!mounted) return;
+    if (!mounted || _isCartLocked) return;
     switch (result) {
       case QuantityChosen(:final quantity):
         ref
@@ -201,6 +236,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   /// Retire une ligne sans confirmation et propose de l'annuler : un geste
   /// involontaire ne coûte pas la ligne.
   void _removeCartItem(String productId) {
+    if (_isCartLocked) return;
     final items = ref.read(cartProvider).items;
     final index = items.indexWhere((item) => item.productId == productId);
     if (index < 0) return;
@@ -211,8 +247,10 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
         message: '${item.productName} retiré du panier',
         actionLabel: 'Annuler',
         showDismiss: false,
-        onAction: () =>
-            ref.read(cartProvider.notifier).restoreItem(item, index),
+        onAction: () {
+          if (_isCartLocked) return;
+          ref.read(cartProvider.notifier).restoreItem(item, index);
+        },
       ),
       duration: const Duration(seconds: 4),
     );
@@ -221,6 +259,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   /// Saisie détaillée de la quantité (appui long, chiffre entre − et +). Pour
   /// un produit déjà au panier, la feuille propose aussi de le retirer.
   Future<void> _editQuantity(Product product) async {
+    if (_isCartLocked) return;
     final stock = product.currentStock;
     final inCart = ref.read(cartProvider.notifier).quantityOf(product.id);
     if (inCart == 0 && stock != null && stock <= 0) {
@@ -243,7 +282,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
         size: quantitySheetThumbnailSize,
       ),
     );
-    if (!mounted) return;
+    if (!mounted || _isCartLocked) return;
     switch (result) {
       case QuantityChosen(:final quantity) when inCart == 0:
         _addProduct(product, quantity: quantity);
@@ -261,12 +300,16 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   // ---------------------------------------------------------------------------
 
   Future<void> _openScanner() async {
+    if (_isCartLocked) return;
     _clearSearch();
     final exit = await context.push<SaleScannerExit>(Routes.saleScanner);
     if (!mounted) return;
     switch (exit) {
       case SaleScannerExit.checkout:
-        await _openCheckout();
+        // La tablette a pu tourner pendant le scan : attend que cet écran soit
+        // de nouveau mesuré.
+        await WidgetsBinding.instance.endOfFrame;
+        if (mounted) await _openCheckout();
       case SaleScannerExit.manualEntry:
         _searchFocus.requestFocus();
       case null:
@@ -274,16 +317,56 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
     }
   }
 
+  /// « Encaisser » : dans le panneau s'il a sa place, sinon sur une page. Jamais
+  /// les deux : une seule saisie de paiement par panier.
   Future<void> _openCheckout() async {
+    if (_isCheckoutPageOpen || _isCartLocked) return;
     _searchFocus.unfocus();
-    final completed = await context.push<CompletedSale>(Routes.saleCheckout);
-    if (completed == null || !mounted) return;
-    await showSaleConfirmationSheet(
-      context,
-      sale: completed.sale,
-      items: completed.items,
-      change: completed.change,
-    );
+    // Au retour, « Annuler » un retrait viserait la vente suivante.
+    _dismissToast();
+    if (_hasRoomForSteps) {
+      setState(() {
+        _completed = null;
+        _isCheckingOut = true;
+      });
+      return;
+    }
+    _isCheckoutPageOpen = true;
+    try {
+      await context.push(Routes.saleCheckout);
+    } finally {
+      _isCheckoutPageOpen = false;
+    }
+  }
+
+  /// Vente enregistrée dans l'écran : montre la confirmation. Le retrait d'une
+  /// ligne ne s'annule plus : elle irait dans la vente suivante.
+  void _showConfirmation(CompletedSale completed) {
+    _dismissToast();
+    setState(() {
+      _isCheckingOut = false;
+      _completed = completed;
+    });
+  }
+
+  /// Revient au panier : celui de la vente en cours, ou vide après une vente.
+  void _closeStep() => setState(() {
+    _isCheckingOut = false;
+    _completed = null;
+  });
+
+  /// Retour demandé pendant une étape ; sans effet pendant l'enregistrement.
+  void _backFromStep() {
+    if (!_isCartLocked) _closeStep();
+  }
+
+  /// Un article ajouté pendant la confirmation commence la vente suivante ; un
+  /// panier vidé pendant « Encaisser » n'a plus rien à encaisser. Le panier vidé
+  /// par l'enregistrement mène, lui, à la confirmation.
+  void _onCartChanged(CartState cart) {
+    final isNextSale = _completed != null && !cart.isEmpty;
+    final isAbandoned = _isCheckingOut && cart.isEmpty && !_isCartLocked;
+    if (isNextSale || isAbandoned) _closeStep();
   }
 
   Future<void> _openCashSession() async {
@@ -298,6 +381,7 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   /// Recherche sans résultat : crée le produit cherché. Un code-barres remplit
   /// le code, tout autre texte le nom.
   Future<void> _createSearchedProduct() async {
+    if (_isCartLocked) return;
     final query = _query;
     if (RegExp(r'^\d{6,}$').hasMatch(query)) {
       await context.push(Routes.productNew, extra: query);
@@ -311,9 +395,12 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
   @override
   Widget build(BuildContext context) {
     // Garde le brouillon de paiement (auto-dispose) pendant tout le parcours
-    // de vente : l'écran Encaisser s'empile au-dessus de celui-ci.
+    // de vente, que « Encaisser » soit ici ou sur sa page.
     ref.watch(checkoutProvider);
+    ref.listen(cartProvider, (_, cart) => _onCartChanged(cart));
     final cart = ref.watch(cartProvider);
+    final isSubmitting = ref.watch(saleSubmissionProvider);
+    final branch = ActiveShellBranch.maybeOf(context);
     final session = ref.watch(activeCashSessionProvider);
     // Tant que l'état est inconnu, la caisse est supposée ouverte : pas de
     // bandeau qui clignote au démarrage.
@@ -326,104 +413,168 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
     // est déjà là.
     final hasCart = !catalogEmpty && (products.hasValue || !cart.isEmpty);
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        left: false,
-        right: false,
-        child: KeyboardBuilder(
-          builder: (context, keyboardOpen) => LayoutBuilder(
-            builder: (context, constraints) {
-              // Téléphone en paysage : tout l'en-tête tient sur une ligne.
-              final isCompact =
-                  constraints.maxWidth >= ResponsiveBreakpoints.medium &&
-                  MediaQuery.sizeOf(context).height < AppRail.compactHeight;
-              final hasPanel =
-                  hasCart &&
-                  constraints.maxWidth >= ResponsiveBreakpoints.medium &&
-                  // Avec le clavier, il ne reste que les résultats de recherche.
-                  !(isCompact && keyboardOpen);
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Toujours le premier enfant : la recherche et le défilement
-                  // survivent à une rotation.
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _catalog(
-                            context,
-                            products: products,
-                            isRegisterClosed: isRegisterClosed && !catalogEmpty,
-                            catalogEmpty: catalogEmpty,
-                            isCompact: isCompact,
-                            margin:
-                                constraints.maxWidth >=
-                                        ResponsiveBreakpoints.medium &&
-                                    !isCompact
-                                ? AppSpacing.s20
-                                : AppSpacing.md,
+    return SaleStepBackScope(
+      isActive: _hasStep && (branch == null || branch == ShellBranch.sale),
+      onBack: _backFromStep,
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          left: false,
+          right: false,
+          child: KeyboardBuilder(
+            builder: (context, keyboardOpen) => LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide =
+                    constraints.maxWidth >= ResponsiveBreakpoints.medium;
+                // Téléphone en paysage : tout l'en-tête tient sur une ligne.
+                final isCompact =
+                    isWide &&
+                    MediaQuery.sizeOf(context).height < AppRail.compactHeight;
+                _hasRoomForSteps = isWide && !isCompact;
+                final step = _step(
+                  _hasRoomForSteps
+                      ? SaleStepLayout.panel
+                      : isCompact
+                      ? SaleStepLayout.compact
+                      : SaleStepLayout.page,
+                );
+                // Une étape garde le panneau même si le catalogue se vide.
+                final hasPanel = step != null
+                    ? _hasRoomForSteps
+                    : hasCart &&
+                          isWide &&
+                          // Avec le clavier, il ne reste que les résultats de
+                          // recherche.
+                          !(isCompact && keyboardOpen);
+                final isStepAlone = step != null && !hasPanel;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Caché sous une étape sans panneau, le catalogue garde sa
+                    // recherche et son défilement.
+                    Visibility(
+                      visible: !isStepAlone,
+                      maintainState: true,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Toujours le premier enfant : la recherche et le
+                          // défilement survivent à une rotation.
+                          Expanded(
+                            child: AbsorbPointer(
+                              absorbing: isSubmitting,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: _catalog(
+                                      context,
+                                      products: products,
+                                      isRegisterClosed:
+                                          isRegisterClosed && !catalogEmpty,
+                                      catalogEmpty: catalogEmpty,
+                                      isCompact: isCompact,
+                                      margin: _hasRoomForSteps
+                                          ? AppSpacing.s20
+                                          : AppSpacing.md,
+                                    ),
+                                  ),
+                                  // Pendant une saisie au clavier, les résultats
+                                  // prennent la place.
+                                  if (hasCart && !hasPanel && !keyboardOpen)
+                                    SaleCartBar(
+                                      units: cart.unitCount,
+                                      total: cart.total,
+                                      isRegisterClosed: isRegisterClosed,
+                                      onCheckout: _openCheckout,
+                                      onOpenRegister: _openCashSession,
+                                    )
+                                  else
+                                    // Rien ne reste caché sous la barre
+                                    // d'onglets de l'iPhone.
+                                    SizedBox(
+                                      height: MediaQuery.paddingOf(
+                                        context,
+                                      ).bottom,
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                        // Pendant une saisie au clavier, les résultats prennent
-                        // la place.
-                        if (hasCart && !hasPanel && !keyboardOpen)
-                          SaleCartBar(
-                            units: cart.unitCount,
-                            total: cart.total,
-                            isRegisterClosed: isRegisterClosed,
-                            onCheckout: _openCheckout,
-                            onOpenRegister: _openCashSession,
-                          )
-                        else
-                          // Rien ne reste caché sous la barre d'onglets de
-                          // l'iPhone.
-                          SizedBox(
-                            height: MediaQuery.paddingOf(context).bottom,
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (hasPanel) ...[
-                    VerticalDivider(
-                      width: 1,
-                      color: AppColors.of(context).border,
-                    ),
-                    SizedBox(
-                      width: _panelWidth(
-                        constraints.maxWidth,
-                        isCompact: isCompact,
-                      ),
-                      child: SaleCartPanel(
-                        cart: cart,
-                        isRegisterClosed: isRegisterClosed,
-                        isCompact: isCompact,
-                        onIncrease: _increaseItem,
-                        onDecrease: (item) => _decreaseById(item.productId),
-                        onEditQuantity: _editItemQuantity,
-                        onEditDiscount: () => editCartDiscount(context, ref),
-                        onClear: () => confirmClearCart(context, ref),
-                        onCheckout: _openCheckout,
-                        onOpenRegister: _openCashSession,
+                          if (hasPanel) ...[
+                            VerticalDivider(
+                              width: 1,
+                              color: AppColors.of(context).border,
+                            ),
+                            SizedBox(
+                              width: _panelWidth(
+                                constraints.maxWidth,
+                                isCompact: isCompact,
+                                isStep: step != null,
+                              ),
+                              child:
+                                  step ??
+                                  SaleCartPanel(
+                                    cart: cart,
+                                    isRegisterClosed: isRegisterClosed,
+                                    isCompact: isCompact,
+                                    onIncrease: _increaseItem,
+                                    onDecrease: (item) =>
+                                        _decreaseById(item.productId),
+                                    onEditQuantity: _editItemQuantity,
+                                    onEditDiscount: () =>
+                                        editCartDiscount(context, ref),
+                                    onClear: () =>
+                                        confirmClearCart(context, ref),
+                                    onCheckout: _openCheckout,
+                                    onOpenRegister: _openCashSession,
+                                  ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
+                    if (isStepAlone) step,
                   ],
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// Largeur du panier, d'après la place à droite de la navigation.
-  static double _panelWidth(double width, {required bool isCompact}) {
+  /// Étape en cours, pour la place [layout] ; `null` = le panier.
+  Widget? _step(SaleStepLayout layout) {
+    final completed = _completed;
+    if (completed != null) {
+      return SaleConfirmationView(
+        key: _confirmationKey,
+        completed: completed,
+        layout: layout,
+        onNewSale: _closeStep,
+      );
+    }
+    if (!_isCheckingOut) return null;
+    return SaleCheckoutView(
+      key: _checkoutKey,
+      layout: layout,
+      onBack: _backFromStep,
+      onCompleted: _showConfirmation,
+    );
+  }
+
+  /// Largeur du panneau, d'après la place à droite de la navigation. Sur une
+  /// tablette en portrait, une étape est un peu plus large que le panier.
+  static double _panelWidth(
+    double width, {
+    required bool isCompact,
+    required bool isStep,
+  }) {
     if (isCompact) return 300;
     return switch (width) {
-      < 900 => 336,
+      < 900 => isStep ? 352 : 336,
       < 1120 => 372,
       _ => 392,
     };

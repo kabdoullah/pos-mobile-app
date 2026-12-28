@@ -1,24 +1,22 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/responsive/responsive.dart';
+import '../../../../core/utils/measure_label.dart';
 import '../../../../core/widgets/index.dart';
-import '../../../catalog/presentation/widgets/product_thumbnail.dart';
 import '../../domain/entities/cart_item.dart';
 
-/// Ligne d'article de l'écran Encaisser, modifiable en place.
-///
-/// Repliée : nom, « 2 × 1 000 FCFA », total de ligne. Toucher la déplie
-/// ([isExpanded]) : stepper de quantité (chiffre = saisie détaillée), remise
-/// sur la ligne et « Retirer ». Un glissement vers la gauche retire aussi la
-/// ligne. Jamais de prix d'achat : l'écran est visible du client.
+/// Ligne d'article de l'étape Encaisser, modifiable en place : quantité,
+/// remise sur la ligne et retrait. Un glissement vers la gauche retire aussi
+/// la ligne. Jamais de prix d'achat : l'écran est visible du client.
 class CartItemTile extends StatelessWidget {
   /// Crée une ligne d'article.
   const CartItemTile({
     required this.item,
-    required this.isExpanded,
-    required this.onTap,
     required this.onQuantityChanged,
     required this.onEditQuantity,
     required this.onEditDiscount,
@@ -28,12 +26,6 @@ class CartItemTile extends StatelessWidget {
 
   /// Article affiché.
   final CartItem item;
-
-  /// Ligne dépliée (édition en place).
-  final bool isExpanded;
-
-  /// Déplie ou replie la ligne.
-  final VoidCallback onTap;
 
   /// Nouvelle quantité demandée (0 retire la ligne).
   final ValueChanged<int> onQuantityChanged;
@@ -52,13 +44,17 @@ class CartItemTile extends StatelessWidget {
     final colors = AppColors.of(context);
     final stock = item.availableStock;
     final atStockLimit = stock != null && item.quantity >= stock;
-    final meta = AppTypography.metaRegular.copyWith(
-      color: colors.textSecondary,
-      fontFeatures: AppTypography.tabularFigures,
+    final description = _description(colors);
+    final stepper = QuantityStepper(
+      quantity: item.quantity,
+      removeTooltip: 'Retirer ${item.productName}',
+      onDecrease: () => onQuantityChanged(item.quantity - 1),
+      onIncrease: atStockLimit
+          ? null
+          : () => onQuantityChanged(item.quantity + 1),
+      onValueTap: onEditQuantity,
     );
-    final value = AppTypography.bodyStrong.copyWith(
-      fontFeatures: AppTypography.tabularFigures,
-    );
+    final linkStyle = TextButton.styleFrom(padding: EdgeInsets.zero);
 
     return Dismissible(
       key: ValueKey(item.productId),
@@ -70,153 +66,101 @@ class CartItemTile extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Padding(
             padding: const EdgeInsets.only(right: AppSpacing.lg),
-            child: Icon(Icons.delete_outline, color: colors.onErrorSubtle),
+            child: Icon(AppIcons.trash, color: colors.onErrorSubtle),
           ),
         ),
       ),
-      child: Material(
-        color: colors.surface,
-        child: InkWell(
-          onTap: onTap,
-          child: Stack(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.canvas,
+          border: Border(bottom: BorderSide(color: colors.border)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm + AppSpacing.xs,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              // Grand texte : la quantité passe sous le nom, qui reste entier.
+              if (context.hasLargeText) ...[
+                description,
+                Align(alignment: Alignment.centerLeft, child: stepper),
+              ] else
+                Row(
+                  spacing: 10,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ProductThumbnailById(
-                          productId: item.productId,
-                          size: 40,
-                        ),
-                        const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.productName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.bodyStrong.copyWith(
-                                  height: 1.3,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                isExpanded
-                                    ? '${formatFcfa(item.unitPrice)} l’unité'
-                                    : '${item.quantity} × '
-                                          '${formatFcfa(item.unitPrice)}',
-                                style: meta,
-                              ),
-                              if (item.discount != null && !isExpanded)
-                                Text(
-                                  'Remise −${formatFcfa(item.discountAmount)}',
-                                  style: meta,
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(formatFcfa(item.lineTotal), style: value),
-                      ],
-                    ),
-                    if (isExpanded) ...[
-                      const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-                      Row(
-                        children: [
-                          QuantityStepper(
-                            quantity: item.quantity,
-                            removeTooltip: 'Retirer ${item.productName}',
-                            onDecrease: () =>
-                                onQuantityChanged(item.quantity - 1),
-                            onIncrease: atStockLimit
-                                ? null
-                                : () => onQuantityChanged(item.quantity + 1),
-                            onValueTap: onEditQuantity,
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: onRemove,
-                            child: const Text('Retirer'),
-                          ),
-                        ],
-                      ),
-                      if (atStockLimit)
-                        const Padding(
-                          padding: EdgeInsets.only(top: AppSpacing.xs),
-                          child: StatusIndicator(
-                            label: 'Stock maximum atteint',
-                            tone: StatusTone.warning,
-                          ),
-                        ),
-                      _LineDiscount(item: item, onTap: onEditDiscount),
-                    ],
+                    Expanded(child: description),
+                    stepper,
                   ],
                 ),
-              ),
-              // Ligne en cours d'édition : trait gauche couleur action.
-              if (isExpanded)
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  child: SizedBox(
-                    width: 3,
-                    child: ColoredBox(color: colors.selectedBorder),
+              if (atStockLimit)
+                const Padding(
+                  padding: EdgeInsets.only(top: AppSpacing.xs),
+                  child: StatusIndicator(
+                    label: 'Stock maximum atteint',
+                    tone: StatusTone.warning,
+                    wrap: true,
                   ),
                 ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: AppSpacing.md,
+                children: [
+                  TextButton.icon(
+                    onPressed: onEditDiscount,
+                    style: linkStyle,
+                    icon: const Icon(AppIcons.tag),
+                    label: Text(
+                      item.discount == null
+                          ? 'Remise sur la ligne'
+                          : 'Remise sur la ligne : '
+                                '−${_fcfa(item.discountAmount)}',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: onRemove,
+                    style: linkStyle,
+                    child: Text(
+                      'Retirer',
+                      semanticsLabel: 'Retirer ${item.productName}',
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
-}
 
-/// « Remise sur la ligne » : montant en cours, ou invitation à en ajouter.
-class _LineDiscount extends StatelessWidget {
-  const _LineDiscount({required this.item, required this.onTap});
-
-  final CartItem item;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final discount = item.discount;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSpacing.minTapTarget),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Remise sur la ligne',
-                style: AppTypography.bodyStrong,
-              ),
-            ),
-            Text(
-              discount == null
-                  ? 'Ajouter'
-                  : '−${formatFcfa(item.discountAmount)}',
-              style: AppTypography.label.copyWith(
-                color: colors.actionText,
-                fontFeatures: AppTypography.tabularFigures,
-              ),
-            ),
-          ],
+  /// Nom, « 2 × 1 000 FCFA » et total de la ligne.
+  Widget _description(AppColors colors) {
+    final name = AppTypography.weight(
+      AppTypography.bodyStrong,
+      600,
+    ).copyWith(height: 1.25, color: colors.textPrimary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(keepMeasureTogether(item.productName), style: name),
+        Text(
+          '${item.quantity} × ${formatFcfa(item.unitPrice)}',
+          style: AppTypography.metaRegular.copyWith(
+            color: colors.textSecondary,
+            fontFeatures: AppTypography.tabularFigures,
+          ),
         ),
-      ),
+        Text(
+          _fcfa(item.lineTotal),
+          style: AppTypography.weight(
+            name,
+            800,
+          ).copyWith(fontFeatures: AppTypography.tabularFigures),
+        ),
+      ],
     );
   }
+
+  static String _fcfa(Decimal amount) =>
+      keepCurrencyWithAmount(formatFcfa(amount));
 }

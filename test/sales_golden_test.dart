@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
+import 'package:mobile/core/sync/sync_orchestrator.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/cash_register/presentation/providers/cash_register_providers.dart';
@@ -17,14 +18,22 @@ import 'package:mobile/features/catalog/domain/entities/product_page.dart';
 import 'package:mobile/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:mobile/features/catalog/providers/catalog_di_providers.dart';
 import 'package:mobile/features/inventory/presentation/providers/inventory_providers.dart';
+import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
 import 'package:mobile/features/sales/presentation/pages/new_sale_page.dart';
 import 'package:mobile/features/sales/presentation/pages/sale_scanner_page.dart';
 import 'package:mobile/features/sales/presentation/providers/cart_provider.dart';
+import 'package:mobile/features/sales/presentation/providers/checkout_provider.dart';
 import 'package:mobile/features/sales/presentation/providers/sale_catalog_layout_provider.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_checkout_view.dart';
 
 import 'golden_harness.dart';
 import 'home_harness.dart' show NoAuth, openSession;
 import 'permission_fixtures.dart';
+import 'sales_checkout_harness.dart' show checkoutSale;
+import 'sales_confirmation_harness.dart'
+    show FakePrinter, confirmationOverrides;
+
+class _Sales extends Mock implements SalesRepository {}
 
 class _Catalog extends Mock implements CatalogRepository {}
 
@@ -112,6 +121,8 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(permissions, null));
 
     final list = products ?? _products;
+    final sales = _Sales();
+    when(() => sales.watchSale(any())).thenAnswer((_) => const Stream.empty());
     final repo = _Catalog();
     when(repo.watchCategories).thenAnswer(
       (_) => Stream.value(const [
@@ -137,6 +148,11 @@ void main() {
           cashier ? onlyPermissionsOverride(const {}) : allPermissionsOverride,
           authProvider.overrideWith(NoAuth.new),
           catalogRepositoryProvider.overrideWithValue(repo),
+          ...confirmationOverrides(
+            sales: sales,
+            printer: FakePrinter([], hasPrinter: true),
+            sync: const SyncStatusIdle(),
+          ),
           isOnlineProvider.overrideWith((ref) => Stream.value(true)),
           pendingSyncCountProvider.overrideWith((ref) => Stream.value(pending)),
           activeCashSessionProvider.overrideWith(
@@ -261,6 +277,32 @@ void main() {
   );
   golden('tablet_portrait', (t) => sale(t, size: const Size(728, 1180)));
   golden('tablet_wide', (t) => sale(t, size: const Size(1126, 1024)));
+  // Étapes dans le panneau de la tablette.
+  Future<ProviderContainer> checkout(WidgetTester t, Size size) async {
+    final container = await sale(t, size: size);
+    await t.tap(find.text('Encaisser'));
+    await t.pumpAndSettle();
+    container
+        .read(checkoutProvider.notifier)
+        .setCashReceived(Decimal.fromInt(10000));
+    await t.pumpAndSettle();
+    return container;
+  }
+
+  golden('tablet_checkout', (t) => checkout(t, const Size(1088, 820)));
+  golden('tablet_portrait_checkout', (t) => checkout(t, const Size(728, 1180)));
+  golden('tablet_confirmation', (t) async {
+    final container = await checkout(t, const Size(1088, 820));
+    final items = container.read(cartProvider).items;
+    container.read(cartProvider.notifier).clear();
+    t.widget<SaleCheckoutView>(find.byType(SaleCheckoutView)).onCompleted((
+      sale: checkoutSale(9000),
+      items: items,
+      change: Decimal.fromInt(1000),
+      mobileMoney: null,
+    ));
+    await t.pumpAndSettle();
+  });
   golden(
     'camera_blocked',
     (t) => sale(t, page: const SaleScannerPage(), cart: 0),

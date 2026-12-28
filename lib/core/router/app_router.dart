@@ -145,8 +145,8 @@ abstract class Routes {
   /// Onglet Vendre : catalogue, recherche et panier en cours.
   static const String newSale = '/sales/new';
 
-  /// Écran Encaisser : articles, remise, paiement et validation. Se ferme avec
-  /// la vente enregistrée (`CompletedSale`), ou `null` si on revient.
+  /// Fin de vente sur téléphone : Encaisser, puis « Vente enregistrée » à la
+  /// même place. Se ferme sans résultat.
   static const String saleCheckout = '/sales/checkout';
 
   /// Scanner de vente plein écran, en continu. Se ferme avec un
