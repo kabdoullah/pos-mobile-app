@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -13,6 +14,7 @@ import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/core/router/main_shell.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/widgets/index.dart';
+import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/auth/domain/entities/store.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/auth/providers/store_provider.dart';
@@ -31,10 +33,14 @@ import 'package:mobile/features/sales/presentation/pages/sale_checkout_page.dart
 import 'package:mobile/features/sales/presentation/pages/sale_scanner_page.dart';
 import 'package:mobile/features/sales/presentation/providers/cart_provider.dart';
 import 'package:mobile/features/sales/presentation/providers/checkout_provider.dart';
+import 'package:mobile/features/sales/presentation/providers/sale_catalog_layout_provider.dart';
 import 'package:mobile/features/sales/presentation/widgets/product_browser.dart';
 import 'package:mobile/features/sales/presentation/widgets/product_search_results.dart';
-import 'package:mobile/features/sales/presentation/widgets/sale_product_grid.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_cart_panel.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_product_row.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_product_tile.dart';
 
+import 'permission_fixtures.dart';
 import 'under_bar_harness.dart';
 
 /// Évite que l'orchestrateur de synchro (pastille réseau) initialise la vraie
@@ -97,8 +103,10 @@ Future<ProviderContainer> pumpPage(
   bool sessionAtSubmit = false,
   List<Product>? products,
   bool inShell = false,
+  Override? rights,
+  Size size = const Size(360, 800),
 }) async {
-  tester.view.physicalSize = const Size(360, 800);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
@@ -164,6 +172,13 @@ Future<ProviderContainer> pumpPage(
         builder: (_, _) => const SaleCheckoutPage(),
       ),
       GoRoute(
+        path: Routes.productNew,
+        builder: (_, state) => Text(
+          'nom=${state.uri.queryParameters[Routes.newProductNameParameter]} '
+          'code=${state.extra}',
+        ),
+      ),
+      GoRoute(
         path: Routes.saleScanner,
         builder: (_, _) => const SaleScannerPage(),
       ),
@@ -175,6 +190,7 @@ Future<ProviderContainer> pumpPage(
     ProviderScope(
       overrides: [
         authProvider.overrideWith(_NoAuth.new),
+        ?rights,
         cashRegisterRepositoryProvider.overrideWithValue(cash),
         storeConfigProvider.overrideWith(_Store.new),
         isOnlineProvider.overrideWith((ref) => Stream.value(true)),
@@ -203,7 +219,7 @@ Future<void> openCheckoutWithCoca(WidgetTester tester, {int times = 2}) async {
     await tester.tap(find.text('Coca-Cola 33cl'));
     await tester.pump();
   }
-  await tester.tap(find.textContaining('Encaisser · '));
+  await tester.tap(find.text('Encaisser'));
   await tester.pumpAndSettle();
   expect(find.byType(SaleCheckoutPage), findsOneWidget);
 }
@@ -252,8 +268,9 @@ void main() {
       expect(cart.quantityOf('Coca-Cola 33cl'), 1);
       expect(find.text('1 article'), findsOneWidget);
       expect(
-        find.text(
-          keepCurrencyWithAmount('Encaisser · ${formatFcfa(d('2000'))}'),
+        find.descendant(
+          of: find.byType(SaleCartBar),
+          matching: find.text(keepCurrencyWithAmount(formatFcfa(d('2000')))),
         ),
         findsOneWidget,
       );
@@ -265,7 +282,7 @@ void main() {
       await tester.pump();
       expect(cart.quantityOf('Coca-Cola 33cl'), 1);
 
-      // À 1, « − » devient la corbeille : retrait annulable.
+      // À 1, « − » retire le produit, et le retrait s'annule.
       await tester.tap(find.byTooltip('Retirer Coca-Cola 33cl'));
       await tester.pump();
       expect(container.read(cartProvider).isEmpty, isTrue);
@@ -292,10 +309,7 @@ void main() {
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
         expect(cart.quantityOf('Coca-Cola 33cl'), 1, reason: '$size');
-        expect(
-          find.textContaining('Encaisser · ').hitTestable(),
-          findsOneWidget,
-        );
+        expect(find.text('Encaisser').hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull, reason: '$size');
       }
     });
@@ -308,7 +322,7 @@ void main() {
       await tester.pumpAndSettle();
       await showTabBarInset(tester);
       expect(
-        tester.getBottomLeft(find.textContaining('Encaisser · ')).dy,
+        tester.getBottomLeft(find.text('Encaisser')).dy,
         lessThan(800 - iosTabBarHeight),
       );
     });
@@ -321,7 +335,7 @@ void main() {
       await tester.pump();
 
       expect(container.read(cartProvider.notifier).quantityOf('Eau 1,5L'), 1);
-      expect(find.text('Stock insuffisant · disponible : 1'), findsOneWidget);
+      expect(find.text('Stock insuffisant, il en reste 1'), findsOneWidget);
       await settleToast(tester);
     });
 
@@ -329,17 +343,30 @@ void main() {
       final container = await pumpPage(tester);
       expect(find.textContaining('Rupture'), findsOneWidget);
       await tester.tap(find.text('Fanta'));
-      await tester.tap(find.byTooltip('Ajouter Fanta'));
       await tester.pump();
       expect(container.read(cartProvider).isEmpty, isTrue);
     });
 
-    testWidgets('grille : ajout, pastille, retrait annulable', (tester) async {
+    testWidgets('grille au départ ; le choix de la liste est gardé', (
+      tester,
+    ) async {
       final container = await pumpPage(tester);
-      await tester.tap(find.byTooltip('Afficher en grille'));
-      await tester.pumpAndSettle();
       expect(find.byType(SaleProductTile), findsWidgets);
-      expect(find.byTooltip('Afficher en liste'), findsOneWidget);
+      await tester.tap(find.byTooltip('Afficher en liste'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SaleProductTile), findsNothing);
+      expect(find.byType(SaleProductRow), findsWidgets);
+      expect(
+        container.read(saleCatalogLayoutPreferenceProvider).value,
+        SaleCatalogLayout.list,
+      );
+      await tester.tap(find.byTooltip('Ajouter Coca-Cola 33cl'));
+      await tester.pump();
+      expect(container.read(cartProvider).unitCount, 1);
+    });
+
+    testWidgets('grille : ajout, quantité, retrait annulable', (tester) async {
+      final container = await pumpPage(tester);
 
       await tester.tap(find.text('Coca-Cola 33cl'));
       await tester.tap(find.text('Coca-Cola 33cl'));
@@ -391,7 +418,7 @@ void main() {
       expect(find.text('Coca-Cola 33cl'), findsNothing);
 
       // Ajout depuis la recherche : la recherche se vide, le catalogue revient.
-      await tester.tap(find.byTooltip('Ajouter Eau 1,5L'));
+      await tester.tap(find.text('Eau 1,5L'));
       await tester.pumpAndSettle();
       expect(find.byType(ProductSearchResults), findsNothing);
       expect(find.byType(ProductBrowser), findsOneWidget);
@@ -405,7 +432,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Aucun produit trouvé'), findsOneWidget);
 
-      await tester.tap(find.text('Scanner un code-barres'));
+      await tester.tap(find.text('Scanner'));
       await tester.pumpAndSettle();
       expect(find.byType(SaleScannerPage), findsOneWidget);
       expect(find.text('La caméra est bloquée'), findsOneWidget);
@@ -437,6 +464,129 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  group('Créer le produit cherché', () {
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('le nom tapé remplit le formulaire', (tester) async {
+      await pumpPage(tester, rights: allPermissionsOverride);
+      await search(tester, 'savon noir & co');
+      await tester.tap(find.text('Créer « savon noir & co »'));
+      await tester.pumpAndSettle();
+      expect(find.text('nom=savon noir & co code=null'), findsOneWidget);
+    });
+
+    testWidgets('un code-barres remplit le code, pas le nom', (tester) async {
+      await pumpPage(tester, rights: allPermissionsOverride);
+      await search(tester, '6181234567890');
+      await tester.tap(find.text('Créer « 6181234567890 »'));
+      await tester.pumpAndSettle();
+      expect(find.text('nom=null code=6181234567890'), findsOneWidget);
+    });
+
+    testWidgets('sans le droit de créer : effacer la recherche', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        rights: onlyPermissionsOverride({AppPermission.salesCreate}),
+      );
+      await search(tester, 'xyz');
+      expect(find.textContaining('Créer'), findsNothing);
+      await tester.tap(find.text('Effacer la recherche'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductBrowser), findsOneWidget);
+      expect(find.text('Coca-Cola 33cl'), findsOneWidget);
+    });
+  });
+
+  testWidgets(
+    'clavier fermé après une autre page : la barre revient',
+    (tester) async {
+      await pumpPage(tester, registerOpen: false, inShell: true);
+      await tester.tap(find.text('Coca-Cola 33cl'));
+      await tester.pump();
+      await tester.tap(find.text('Ouvrir la caisse'));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      // La page se ferme alors que le clavier est encore là.
+      Navigator.of(tester.element(find.text('Fond de caisse'))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(find.byType(SaleCartBar), findsOneWidget);
+      expect(find.text('1 article'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.mobile(),
+  );
+
+  testWidgets('caisse fermée : filtres masqués, tout le catalogue', (
+    tester,
+  ) async {
+    await pumpPage(tester, registerOpen: false);
+    expect(find.text('Boissons'), findsNothing);
+    expect(find.text('Coca-Cola 33cl'), findsOneWidget);
+    expect(find.text('Fanta'), findsOneWidget);
+  });
+
+  group('panier à côté du catalogue (tablette)', () {
+    testWidgets('mêmes règles : stock, retrait annulable, encaisser', (
+      tester,
+    ) async {
+      final container = await pumpPage(tester, size: const Size(1024, 768));
+      final cart = container.read(cartProvider.notifier);
+      expect(find.byType(SaleCartPanel), findsOneWidget);
+      expect(find.byType(SaleCartBar), findsNothing);
+      expect(primaryButton(tester, 'Encaisser').onPressed, isNull);
+
+      await tester.tap(find.text('Eau 1,5L'));
+      await tester.pumpAndSettle();
+      Finder inPanel(Finder finder) =>
+          find.descendant(of: find.byType(SaleCartPanel), matching: finder);
+      await tester.tap(inPanel(find.byTooltip('Augmenter')));
+      await tester.pump();
+      expect(cart.quantityOf('Eau 1,5L'), 1);
+      expect(find.text('Stock insuffisant, il en reste 1'), findsOneWidget);
+
+      await tester.tap(inPanel(find.byTooltip('Retirer Eau 1,5L')));
+      await tester.pumpAndSettle();
+      expect(container.read(cartProvider).isEmpty, isTrue);
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      expect(cart.quantityOf('Eau 1,5L'), 1);
+
+      await tester.tap(find.text('Encaisser'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SaleCheckoutPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Vider demande confirmation et laisse le catalogue', (
+      tester,
+    ) async {
+      final container = await pumpPage(tester, size: const Size(1024, 768));
+      await tester.tap(find.text('Coca-Cola 33cl'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vider'));
+      await tester.pumpAndSettle();
+      expect(container.read(cartProvider).unitCount, 1);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Vider le panier'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(container.read(cartProvider).isEmpty, isTrue);
+      expect(find.byType(NewSalePage), findsOneWidget);
+    });
   });
 
   testWidgets(

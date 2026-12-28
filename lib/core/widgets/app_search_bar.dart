@@ -15,6 +15,7 @@ class AppSearchBar extends StatelessWidget {
     this.focusNode,
     this.keyboardType,
     this.actions = const [],
+    this.height = AppSpacing.searchHeight,
     super.key,
   });
 
@@ -36,6 +37,9 @@ class AppSearchBar extends StatelessWidget {
   /// Boutons supplémentaires après « Effacer ».
   final List<Widget> actions;
 
+  /// Hauteur du champ.
+  final double height;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -56,11 +60,15 @@ class AppSearchBar extends StatelessWidget {
         ),
       ),
       side: const WidgetStatePropertyAll(BorderSide.none),
-      constraints: const BoxConstraints(minHeight: AppSpacing.searchHeight),
+      constraints: BoxConstraints(minHeight: height),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.only(left: AppSpacing.s12, right: 6),
       ),
-      leading: Icon(AppIcons.magnifyingGlass, color: cs.onSurfaceVariant),
+      leading: Icon(
+        AppIcons.magnifyingGlass,
+        size: 20,
+        color: cs.onSurfaceVariant,
+      ),
       trailing: [
         ListenableBuilder(
           listenable: controller,

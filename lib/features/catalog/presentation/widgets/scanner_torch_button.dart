@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../../core/icons/app_icons.dart';
+
 /// Bouton « Lampe » de la barre d'un scanner : allume ou éteint le flash.
 ///
 /// L'état affiché vient du contrôleur (pas d'un booléen local) : il reste
@@ -26,10 +28,7 @@ class ScannerTorchButton extends StatelessWidget {
         final isOn = state.torchState == TorchState.on;
         return TextButton.icon(
           onPressed: () => unawaited(controller.toggleTorch()),
-          icon: Icon(
-            isOn ? Icons.flashlight_off : Icons.flashlight_on,
-            size: 20,
-          ),
+          icon: const Icon(AppIcons.flashlight, size: 20),
           label: Text(isOn ? 'Éteindre' : 'Lampe'),
         );
       },

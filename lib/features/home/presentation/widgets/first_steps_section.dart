@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../app/theme/key_decoration.dart';
 import '../../../../core/icons/app_icons.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/router/main_shell.dart';
@@ -254,19 +253,12 @@ class NewStoreView extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: [
-                  for (final goods in Goods.values)
-                    Container(
-                      width: 84,
-                      height: 88,
-                      padding: const EdgeInsets.only(bottom: 4),
-                      alignment: Alignment.center,
-                      decoration: KeyDecoration(
-                        face: colors.surfaceSunken,
-                        edgeColor: colors.keyEdge,
-                        borderColor: colors.keyBorder,
-                      ),
-                      child: GoodsPictogram(goods),
-                    ),
+                  for (final goods in const [
+                    Goods.sack,
+                    Goods.bottle,
+                    Goods.soap,
+                  ])
+                    RestingKey(child: GoodsPictogram(goods)),
                 ],
               ),
               const SizedBox(height: 22),

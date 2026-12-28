@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_spacing.dart';
 import 'stroke_icon.dart';
 
-/// Vignette carrée d'une image, ou pictogramme « colis » de la maquette v2 si
-/// aucune image, pendant le chargement ou en cas d'erreur.
+/// Rayon des coins, en part du côté : 8 pour 44, 10 pour 52.
+const double _radiusRatio = 0.19;
+
+/// Vignette carrée d'une image, ou [placeholder] si aucune image, pendant le
+/// chargement ou en cas d'erreur.
 class AppThumbnail extends StatelessWidget {
   /// Crée une vignette de [size] points.
-  const AppThumbnail({required this.image, this.size = 44, super.key});
+  const AppThumbnail({
+    required this.image,
+    this.size = 44,
+    this.placeholder,
+    super.key,
+  });
 
-  /// Image affichée (null = pictogramme).
+  /// Image affichée ; `null` = [placeholder].
   final ImageProvider? image;
+
+  /// Dessin sans image ; par défaut, le pictogramme « colis ».
+  final Widget? placeholder;
 
   /// Côté de la vignette.
   final double size;
@@ -24,10 +34,10 @@ class AppThumbnail extends StatelessWidget {
     final cacheSize = (size * MediaQuery.devicePixelRatioOf(context)).round();
     final fallback = ColoredBox(
       color: colors.surfaceSunken,
-      child: Center(child: PackageIcon(size: size * 0.5)),
+      child: Center(child: placeholder ?? PackageIcon(size: size * 0.5)),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+      borderRadius: BorderRadius.circular(size * _radiusRatio),
       child: SizedBox.square(
         dimension: size,
         child: image == null

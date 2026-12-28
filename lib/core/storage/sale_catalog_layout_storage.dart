@@ -1,11 +1,11 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Mémorise l'affichage du catalogue de l'écran Vendre : liste (par défaut)
-/// ou grille. Clé : `sale_catalog_grid`.
+/// Mémorise l'affichage du catalogue de l'écran Vendre : grille ou liste.
+/// Clé : `sale_catalog_grid`.
 ///
 /// Préférence de l'appareil, gardée au changement de compte. Une préférence
-/// perdue n'est pas grave : toute erreur est ignorée et la lecture retombe
-/// sur la liste.
+/// perdue n'est pas grave : toute erreur est ignorée, comme si rien n'avait
+/// été choisi.
 class SaleCatalogLayoutStorage {
   /// Crée le stockage de l'affichage du catalogue.
   SaleCatalogLayoutStorage({FlutterSecureStorage? secureStorage})
@@ -15,12 +15,17 @@ class SaleCatalogLayoutStorage {
 
   static const _key = 'sale_catalog_grid';
 
-  /// Vrai si le catalogue s'affiche en grille.
-  Future<bool> readGrid() async {
+  /// Vrai pour la grille, faux pour la liste, `null` si le commerçant n'a
+  /// jamais choisi.
+  Future<bool?> readGrid() async {
     try {
-      return await _storage.read(key: _key) == 'true';
+      return switch (await _storage.read(key: _key)) {
+        'true' => true,
+        'false' => false,
+        _ => null,
+      };
     } catch (_) {
-      return false;
+      return null;
     }
   }
 

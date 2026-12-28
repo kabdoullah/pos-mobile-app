@@ -37,11 +37,11 @@
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Vendre-Grille`, `Vendre-Grille-Sombre`, `Vendre-Liste`, `Vendre-Liste-Sombre`, `Vendre-Noms-Longs` | `/sales/new` | sales/…/new_sale_page, product_browser, sale_product_grid, sale_product_row, sale_cart_bar ; core/storage/sale_catalog_layout_storage | 1, 2 : 3 → 2 colonnes, −/+ dans la tuile, grille par défaut (A-08) ; 3 : illustrations (A-05) | **Critique** : ajout, quantités, stock | P6 |
-| `Vendre-Chargement`, `Vendre-Vide`, `Vendre-Recherche-Vide`, `Role-Caissier-Recherche` | `/sales/new` | product_browser, product_search_results | 1 | Moyen | P6 |
-| `Vendre-Caisse-Fermee` | `/sales/new` | new_sale_page | 1 | Élevé : panier gardé | P6 |
-| `Vendre-Quantite`, `Vendre-Stock-Insuffisant` | feuille, message | quantity_sheet, sale_toast | 1 | Élevé : limite du stock | P6 |
-| `Vendre-Scanner`, `Vendre-Camera-Bloquee` | `/sales/scan` | sale_scanner_page, sale_scanner_panel | 1 | Moyen : caméra réelle à tester | P6 |
+| `Vendre-Grille`, `Vendre-Grille-Sombre`, `Vendre-Liste`, `Vendre-Liste-Sombre`, `Vendre-Noms-Longs` | `/sales/new` | sales/…/new_sale_page, product_browser, sale_catalog_view, sale_product_tile, sale_product_row, sale_layout_toggle, sale_cart_bar ; catalog/…/product_pictogram ; core/storage/sale_catalog_layout_storage | Fait en P6a | **Critique** : ajout, quantités, stock | P6 |
+| `Vendre-Chargement`, `Vendre-Vide`, `Vendre-Recherche-Vide`, `Role-Caissier-Recherche` | `/sales/new` | product_browser, product_search_results | Fait en P6a | Moyen | P6 |
+| `Vendre-Caisse-Fermee` | `/sales/new` | new_sale_page | Fait en P6a | Élevé : panier gardé | P6 |
+| `Vendre-Quantite`, `Vendre-Stock-Insuffisant` | feuille, message | quantity_sheet, sale_toast | Fait en P6a, raccourcis gardés | Élevé : limite du stock | P6 |
+| `Vendre-Scanner`, `Vendre-Camera-Bloquee` | `/sales/scan` | sale_scanner_page, sale_scanner_panel, sale_cart_bar | Fait en P6a | Moyen : caméra réelle à tester | P6 |
 
 Le panier dépliable sans quitter le catalogue (D-07) n'est dessiné que sur tablette : A-10.
 

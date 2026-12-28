@@ -14,6 +14,7 @@ class FilterKeys<T> extends StatelessWidget {
     required this.filters,
     required this.selected,
     required this.onSelected,
+    this.margin = AppSpacing.md,
     super.key,
   });
 
@@ -26,13 +27,13 @@ class FilterKeys<T> extends StatelessWidget {
   /// Appelé au toucher d'un filtre.
   final ValueChanged<T> onSelected;
 
+  /// Marge à gauche et à droite.
+  final double margin;
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.md,
-      vertical: AppSpacing.xs,
-    ),
+    padding: EdgeInsets.symmetric(horizontal: margin, vertical: AppSpacing.xs),
     child: Row(
       children: [
         for (final (i, filter) in filters.indexed) ...[
