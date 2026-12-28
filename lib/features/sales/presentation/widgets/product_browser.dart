@@ -9,20 +9,10 @@ import '../../../../core/widgets/index.dart';
 import '../../../catalog/domain/entities/product.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../providers/sale_catalog_layout_provider.dart';
-import 'sale_product_grid.dart';
-import 'sale_product_row.dart';
+import 'sale_catalog_view.dart';
 
-// Largeur minimale d'une cellule en grille : une colonne (liste) sur
-// téléphone, jusqu'à 3 sur tablette.
-const double _minCellWidth = 320;
-const int _maxColumns = 3;
-// Hauteur d'une cellule en grille à l'échelle de texte 1 (suit la taille de
-// police système pour éviter les débordements).
-const double _cellHeight = 88;
-
-/// Catalogue de l'écran Vendre, sous forme de sliver : une liste à plat de
-/// lignes produit (grille de lignes sur tablette), ou des tuiles avec photo
-/// quand [layout] vaut [SaleCatalogLayout.grid].
+/// Catalogue de l'écran Vendre : chargement, catalogue vide, erreur, ou les
+/// produits en grille ou en liste ([SaleCatalogView]).
 ///
 /// Ne connaît ni le panier ni les règles de stock : les contrôles d'ajout
 /// (stock restant, message « Stock insuffisant ») restent dans la page.
@@ -36,22 +26,24 @@ class ProductBrowser extends StatelessWidget {
     required this.onEditQuantity,
     required this.onRetry,
     this.onAddProduct,
+    this.onScan,
     this.categoryId,
     this.cartQuantities = const {},
-    this.layout = SaleCatalogLayout.list,
+    this.layout = SaleCatalogLayout.grid,
+    this.margin = AppSpacing.md,
     super.key,
   });
 
-  /// Affichage choisi : lignes ou tuiles.
+  /// Affichage choisi : tuiles ou lignes.
   final SaleCatalogLayout layout;
 
   /// Produits du catalogue local (flux drift).
   final AsyncValue<List<Product>> products;
 
-  /// Ajoute une unité du produit (toucher la ligne).
+  /// Ajoute une unité du produit (toucher le produit).
   final ValueChanged<Product> onAdd;
 
-  /// Retire une unité du produit (stepper).
+  /// Retire une unité du produit.
   final ValueChanged<Product> onDecrease;
 
   /// Ouvre la saisie détaillée de la quantité.
@@ -60,8 +52,12 @@ class ProductBrowser extends StatelessWidget {
   /// Relance le chargement après une erreur.
   final VoidCallback onRetry;
 
-  /// Ouvre le formulaire de création de produit (catalogue vide).
+  /// Ouvre le formulaire de création de produit (catalogue vide) ; `null` pour
+  /// qui n'en a pas le droit.
   final VoidCallback? onAddProduct;
+
+  /// Ouvre le scanner (catalogue vide), pour créer un produit par son code.
+  final VoidCallback? onScan;
 
   /// Catégorie filtrée ; `null` = tous les produits.
   final String? categoryId;
@@ -69,157 +65,107 @@ class ProductBrowser extends StatelessWidget {
   /// Quantité déjà au panier, par id de produit.
   final Map<String, int> cartQuantities;
 
+  /// Marge à gauche et à droite.
+  final double margin;
+
   @override
   Widget build(BuildContext context) {
     // Des produits déjà chargés restent affichés malgré une erreur ultérieure :
     // la caisse ne se bloque pas.
     if (products.hasValue) {
       final all = products.requireValue;
-      if (all.isEmpty) {
-        return SliverFillRemaining(
-          hasScrollBody: false,
-          child: EmptyState(
-            icon: AppIcons.package,
-            title: 'Aucun produit pour l’instant',
-            message: onAddProduct == null
-                ? 'Le catalogue de la boutique est vide.'
-                : 'Ajoutez vos produits une fois ; ensuite, un toucher suffit '
-                      'pour vendre.',
-            actionLabel: onAddProduct == null ? null : 'Créer un produit',
-            onAction: onAddProduct,
-          ),
-        );
-      }
+      if (all.isEmpty) return _empty();
       final list = filterStockProducts(
         all,
         filter: StockFilter.all,
         categoryId: categoryId,
       );
       if (list.isEmpty) {
-        return const _Message('Aucun produit dans cette catégorie.');
-      }
-      if (layout == SaleCatalogLayout.grid) {
-        return SaleProductGrid(
-          products: list,
-          cartQuantities: cartQuantities,
-          onAdd: onAdd,
-          onEditQuantity: onEditQuantity,
+        return Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Text(
+            'Aucun produit dans cette catégorie.',
+            textAlign: TextAlign.center,
+            style: AppTypography.body.copyWith(
+              color: AppColors.of(context).textSecondary,
+            ),
+          ),
         );
       }
-      return _ProductList(
-        itemCount: list.length,
-        itemBuilder: (context, index) {
-          final product = list[index];
-          return SaleProductRow(
-            key: ValueKey(product.id),
-            product: product,
-            inCart: cartQuantities[product.id] ?? 0,
-            onAdd: () => onAdd(product),
-            onDecrease: () => onDecrease(product),
-            onEditQuantity: () => onEditQuantity(product),
-          );
-        },
+      return SaleCatalogView(
+        // Une autre catégorie se lit depuis le début.
+        key: ValueKey(categoryId),
+        products: list,
+        cartQuantities: cartQuantities,
+        layout: layout,
+        margin: margin,
+        onAdd: onAdd,
+        onDecrease: onDecrease,
+        onEditQuantity: onEditQuantity,
       );
     }
     if (products.hasError) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: EmptyState(
-          icon: Icons.error_outline,
-          title: 'Impossible de charger les produits',
-          message: 'Vérifiez votre appareil puis réessayez.',
-          actionLabel: 'Réessayer',
-          onAction: onRetry,
-        ),
+      return EmptyState(
+        icon: AppIcons.warning,
+        title: 'Impossible de charger les produits',
+        message: 'Vérifiez votre appareil puis réessayez.',
+        actionLabel: 'Réessayer',
+        onAction: onRetry,
       );
     }
-    return _ProductList(
-      itemCount: 6,
-      itemBuilder: (_, _) => const Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        child: SkeletonBox(height: 48, radius: AppSpacing.radiusControl),
-      ),
+    return _Skeleton(layout: layout, margin: margin);
+  }
+
+  Widget _empty() {
+    final canAdd = onAddProduct != null;
+    return EmptyState(
+      goods: const [Goods.sack, Goods.bottle, Goods.soap],
+      title: 'Aucun produit pour l’instant',
+      message: canAdd
+          ? 'Ajoutez vos produits une fois ; ensuite, un toucher suffit pour '
+                'vendre.'
+          : 'Le catalogue de la boutique est vide.',
+      actionLabel: canAdd ? 'Créer un produit' : null,
+      actionIcon: AppIcons.plus,
+      onAction: onAddProduct,
+      moreActions: [
+        if (canAdd && onScan != null)
+          SecondaryButton(
+            label: 'Scanner un code-barres',
+            icon: AppIcons.barcode,
+            onPressed: onScan,
+          ),
+      ],
     );
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message(this.text);
+/// Place des produits pendant la lecture du catalogue.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton({required this.layout, required this.margin});
 
-  final String text;
+  final SaleCatalogLayout layout;
+  final double margin;
 
   @override
-  Widget build(BuildContext context) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: AppTypography.body.copyWith(
-            color: AppColors.of(context).textSecondary,
-          ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final isGrid = layout == SaleCatalogLayout.grid;
+      final columns = isGrid ? (constraints.maxWidth / 166).floor() : 1;
+      final height = isGrid ? 132.0 : 56.0;
+      return GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(margin, 6, margin, 0),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns.clamp(isGrid ? 2 : 1, 6),
+          mainAxisSpacing: AppSpacing.sm,
+          crossAxisSpacing: AppSpacing.sm,
+          mainAxisExtent: height,
         ),
-      ),
-    );
-  }
-}
-
-/// Liste pleine largeur séparée par des filets, ou grille selon la largeur.
-class _ProductList extends StatelessWidget {
-  const _ProductList({required this.itemCount, required this.itemBuilder});
-
-  final int itemCount;
-  final IndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final divider = BorderSide(color: colors.border);
-    return SliverLayoutBuilder(
-      builder: (context, constraints) {
-        final columns = (constraints.crossAxisExtent / _minCellWidth)
-            .floor()
-            .clamp(1, _maxColumns);
-        if (columns == 1) {
-          // Liste : hauteur naturelle, pas de risque de débordement.
-          return SliverList.builder(
-            itemCount: itemCount,
-            itemBuilder: (context, index) => DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(border: Border(bottom: divider)),
-              child: itemBuilder(context, index),
-            ),
-          );
-        }
-        final height = MediaQuery.textScalerOf(context).scale(_cellHeight);
-        return SliverPadding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          sliver: SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisExtent: height,
-              mainAxisSpacing: AppSpacing.sm,
-              crossAxisSpacing: AppSpacing.sm,
-            ),
-            itemCount: itemCount,
-            itemBuilder: (context, index) => DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                border: Border.fromBorderSide(divider),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSurface),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSurface),
-                child: Center(child: itemBuilder(context, index)),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+        itemCount: 12,
+        itemBuilder: (_, _) =>
+            SkeletonBox(height: height, radius: AppSpacing.radiusKey),
+      );
+    },
+  );
 }

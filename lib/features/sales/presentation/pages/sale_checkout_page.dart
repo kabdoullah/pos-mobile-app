@@ -13,11 +13,13 @@ import '../../../../core/network/error_mapper.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../cash_register/domain/repositories/cash_register_repository.dart';
 import '../../../cash_register/presentation/pages/open_cash_session_page.dart';
+import '../../../catalog/presentation/widgets/product_thumbnail.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/sale.dart';
 import '../providers/cart_provider.dart';
 import '../providers/checkout_provider.dart';
 import '../providers/sales_providers.dart';
+import '../widgets/cart_actions.dart';
 import '../widgets/cart_item_tile.dart';
 import '../widgets/discount_sheet.dart';
 import '../widgets/payment_method_selector.dart';
@@ -96,6 +98,10 @@ class _SaleCheckoutPageState extends ConsumerState<SaleCheckoutPage> {
       maxQuantity: item.availableStock,
       confirmLabel: 'Mettre à jour le panier',
       discount: item.discount,
+      thumbnail: ProductThumbnailById(
+        productId: item.productId,
+        size: quantitySheetThumbnailSize,
+      ),
     );
     if (result case QuantityChosen(:final quantity) when mounted) {
       _setQuantity(item, quantity);
@@ -115,32 +121,9 @@ class _SaleCheckoutPageState extends ConsumerState<SaleCheckoutPage> {
         .setItemDiscount(item.productId, result.discount);
   }
 
-  Future<void> _editCartDiscount() async {
-    final cart = ref.read(cartProvider);
-    final result = await showDiscountSheet(
-      context,
-      title: 'Remise sur le total',
-      gross: cart.subtotal,
-      initial: cart.discount,
-    );
-    if (result == null || !mounted) return;
-    ref.read(cartProvider.notifier).setDiscount(result.discount);
-  }
-
   Future<void> _clearCart() async {
-    final units = ref.read(cartProvider).unitCount;
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Vider le panier ?',
-      message:
-          '${units == 1 ? 'L’article sera retiré' : 'Les $units articles '
-                    'seront retirés'}. Le stock n’est pas modifié.',
-      confirmLabel: 'Vider le panier',
-      isDangerous: true,
-    );
-    if (!confirmed || !mounted) return;
-    ref.read(cartProvider.notifier).clear();
-    context.pop();
+    final cleared = await confirmClearCart(context, ref);
+    if (cleared && mounted) context.pop();
   }
 
   // ---------------------------------------------------------------------------
@@ -297,7 +280,7 @@ class _SaleCheckoutPageState extends ConsumerState<SaleCheckoutPage> {
                           discountAmount: cart.discountAmount,
                           hasDiscount: cart.discount != null,
                           total: total,
-                          onEditDiscount: _editCartDiscount,
+                          onEditDiscount: () => editCartDiscount(context, ref),
                         ),
                       ),
                       const OverlineHeader(

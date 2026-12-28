@@ -8,9 +8,75 @@
 | P3 Navigation | Terminée | `feat/refonte-p3-navigation` | Validée le 28 décembre 2026 |
 | P4 Connexion et inscription | Terminée | `feat/refonte-p4-connexion` | Validée le 28 décembre 2026 |
 | P5 Accueil | Terminée | `feat/refonte-p5-accueil` | Validée le 28 décembre 2026 |
-| P6 à P13 | À faire | | |
+| P6a Vendre | Terminée | `feat/refonte-p6a-vendre` | Validée le 28 décembre 2026 |
+| P6b à P13 | À faire | | |
 
-Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans) et A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), le 28 décembre 2026.
+Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits) et A-08 (grille au départ), le 28 décembre 2026.
+
+## P6a — 28 décembre 2026
+
+**Fait**
+
+- Catalogue en grille de 2 colonnes ou en liste. Produit au panier : touche choisie, avec −, la quantité et +.
+- Grille pour qui n'a jamais choisi ; un choix déjà fait est gardé (A-08).
+- Image d'un produit : sa photo, sinon un dessin si son nom contient un mot connu (riz, huile, savon, lait, eau, sucre, tomate, bougie), sinon deux initiales (A-05).
+- Panier fixe en bas sur téléphone ; à droite sur tablette et sur téléphone en paysage, avec les lignes et la remise.
+- Recherche, « Créer « … » », catalogue vide, chargement, caisse fermée, stock insuffisant, feuille « Quantité », scanner, caméra bloquée.
+- Prix, limite de stock, scan, appui long et vente hors ligne : règles inchangées. `cart_provider` et `scan_controller` ne sont pas modifiés. Aucune dépendance ajoutée.
+- Captures dans [captures-p6a](captures-p6a/).
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Bouton de la barre | « Encaisser · 9 000 FCFA » | « Encaisser » ; le total est à gauche |
+| Catégories, caisse fermée | Affichées | Masquées, tout le catalogue s'affiche (maquette) |
+| « − » à la quantité 1 | Corbeille | « − » ; retire toujours l'article, avec « Annuler » |
+| Articles scannés | Quantité seule | − et +, avec les mêmes limites que le panier |
+| Image des produits | Colis gris | Dessin ou initiales, aussi dans Stock, Accueil, Encaisser et Retours |
+| Imprimante, téléphone en paysage | Dans l'en-tête | Absente (maquette) ; en portrait ou dans Paramètres |
+| Bouton des écrans vides | 52 de haut | 60, comme les maquettes, dans toute l'app |
+
+**Ajouts par rapport aux maquettes**
+
+- État d'envoi gardé à côté du titre (« 1 en attente ») ; une icône quand la place manque.
+- Raccourcis 1, 5, 10, 25 gardés dans la feuille « Quantité » (ta décision).
+- Une seule colonne quand le texte agrandi couperait les mots.
+
+**Défauts corrigés**
+
+- Vendre ne savait pas que le clavier était ouvert (signalé en P3) : `KeyboardBuilder` l'écoute.
+- Trouvé sur l'iPhone simulé, dans une première version de cette phase : la barre du panier ne revenait pas après l'ouverture de la caisse.
+- Vendre en paysage sur téléphone montrait une seule rangée (signalé en P3) : le panier est maintenant à droite.
+
+**Fluidité, 1 000 produits** : app compilée en mode profil sur un Mac M4, pas sur un téléphone. Une image doit être prête en 16,7 ms.
+
+| Geste | Calcul, pire cas | Dessin, pire cas | Images en retard |
+|---|---|---|---|
+| Défiler la grille (560 images) | 4,9 ms | 9,7 ms | 0 |
+| Défiler la liste (560 images) | 5,3 ms | 4,9 ms | 0 |
+| Sauter loin dans la liste | 12,6 ms | 2,5 ms | 0 |
+| Passer 6 fois de la grille à la liste | 15,8 ms | 2,4 ms | 0 |
+
+Avant correction, le passage de la grille à la liste montait à 44 ms : les hauteurs déjà mesurées sont maintenant gardées. Un téléphone d'entrée de gamme est bien plus lent qu'un M4 : à mesurer sur un vrai Android.
+
+**Tests existants modifiés**, car ils décrivaient l'ancien écran : `sales_new_sale_page`, `sales_product_browser`. Ajoutés : `sales_catalog_view` (1 000 produits, position gardée, rien ne dépasse de 320 à 600 de large et de 100 à 200 %), `sales_scanner_page`, `sales_golden` (27 images avec le scanner), `sales_catalog_layout_preference`, `catalog_product_pictogram`, `core_measure_label`, `core_keyboard_builder`.
+
+**Vérifié**
+
+- 1 548 tests réussis, aucun échec. Analyse et format sans remarque.
+- 227 captures de tous les écrans comparées à la P5, avant les derniers réglages de Vendre : hors de Vendre, seuls changent l'image des produits, la loupe de recherche, le signe « − », le bouton des écrans vides, et « matin » / « après-midi » selon l'heure.
+- iPhone 18 Pro simulé (iOS 27), 1 000 produits, parcours joué par un robot : caisse fermée, ouverture, limite de stock, défilement, liste, rotation, recherche, « Créer », quantité, caméra refusée. Réussi.
+
+**Non fait ou non vérifié**
+
+- Panier dépliable sans quitter le catalogue : F-01. Le chevron ouvre l'écran Encaisser, comme avant.
+- Lecture d'un vrai code-barres et lampe : le simulateur n'a pas de caméra.
+- Android, iPad et iPhone réels.
+
+**Déjà présent, non corrigé** : le message « Caisse ouverte. Vous pouvez encaisser. » couvre le bouton « Encaisser » quelques secondes.
+
+**Alerte de débogage déjà présente, non corrigée** : à l'ouverture du scanner, `mobile_scanner` prévient le bouton « Lampe » pendant la construction de l'écran. Sans effet dans l'app publiée.
 
 ## P5 — 28 décembre 2026
 
@@ -59,7 +125,7 @@ Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refont
 **Non fait ou non vérifié**
 
 - Toucher une barre pour lire son montant, filtres Jour / Semaine / Mois : F-02.
-- Dessins des produits dans les alertes : A-05, P6a. L'icône de colis reste en attendant.
+- Dessins des produits dans les alertes : faits en P6a (A-05).
 - Android, iPad et iPhone réels.
 
 **Défaut déjà présent, non corrigé ici** : après une reconnexion, une boutique qui n'a encore jamais vendu voit l'accueil d'une boutique neuve le temps que ses produits se rechargent. Une seule vente suffit à l'éviter.
@@ -140,9 +206,9 @@ Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refont
 
 | Défaut | Phase |
 |---|---|
-| Dans Vendre et Stock, la page ne sait pas que le clavier est ouvert : la barre du panier et « Nouveau produit » restent affichés pendant la recherche, alors que le code veut les masquer | P6a, P7 |
+| Dans Vendre et Stock, la page ne sait pas que le clavier est ouvert : la barre du panier et « Nouveau produit » restent affichés pendant la recherche, alors que le code veut les masquer | Corrigé dans Vendre (P6a) ; Stock : P7 |
 | Les textes de Flutter (calendrier, menus du système) sont en anglais : l'app ne charge pas `flutter_localizations` | À décider |
-| Vendre en paysage sur téléphone : une seule rangée de produits visible, tant que le panier n'est pas à droite | P6a |
+| Vendre en paysage sur téléphone : une seule rangée de produits visible, tant que le panier n'est pas à droite | Corrigé (P6a) |
 
 ## P3 — prototype de la barre iPhone (A-03), 28 décembre 2026
 

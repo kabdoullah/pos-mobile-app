@@ -71,6 +71,10 @@ La maquette charge Archivo en police variable et utilise deux axes : la graisse 
 | Montant mis en avant | `figureLarge` | 22 / 1,2 | 800 / 108 | 24 |
 | Titre d'un écran d'entrée (P4) | ★ `entryTitle` | 30 / 1,12 | 850 / 112 | 24 |
 | Titre d'onglet, accueil par le prénom | ★ `tabTitle` | 28 / 1,15 | 850 / 112 | 22 |
+| Titre d'onglet sur iPhone (P6a) | ★ `tabTitleIos` | 31 / 1,15 | 850 / 112 | 22 |
+| Titre d'onglet sur tablette (P6a) | ★ `tabTitleWide` | 26 / 1,15 | 850 / 112 | 22 |
+| Quantité saisie en grand (P6a) | ★ `figureQuantity` | 36 / 1,1 | 800 / 112 | 28 |
+| Prix d'une tuile (P6a) | ★ `price` | 17 / 1,22 | 800 / 100 | 14 |
 | Titre d'étape, d'état vide | ★ `stepTitle` | 25 / 1,15 | 850 / 110 | 22 |
 | Titre d'écran avec retour | `screenTitle` | 21 / 1,15 | 800 / 108 | 22 |
 | Section | `sectionTitle`, `groupTitle` | 19 / 1,2 | 800 / 108 | 20, 16 |
@@ -156,7 +160,8 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | `OfflineStatusIndicator`, `ConnectionRequired` | Textes de la planche `DS-Messages` | P2 |
 | `AppDialog`, `ConfirmDialog`, feuilles (24 appels) | ★ `showAppSheet`, un seul point d'entrée, Android et iPhone | P2 |
 | `StrokeIcon` | Remplacé par `AppIcons` | P1 à P3 |
-| ★ `ViewModeSwitch`, `ProductTile`, `ProductRow`, `ProductArtwork` | Nouveaux | P2, P6 |
+| ★ `SaleCatalogView`, `SaleProductTile`, `SaleLayoutToggle`, `SaleCartPanel` ; `SaleProductRow` refaite | Vendre : catalogue, tuile, choix grille ou liste, panier à droite | P6a |
+| ★ `ProductPictogram` (dans `ProductThumbnail`) | Sans photo : dessin selon le nom, sinon deux initiales. Partout où un produit a une image | P6a |
 | ★ `AdaptiveShell`, `SplitView` | Barre, rail ou menu latéral ; liste et détail | P3 |
 | ★ `TourStep` | Bulle des visites, autour de `showcaseview` | P12 |
 | `ZigzagClipper` | Inchangé | |
@@ -167,6 +172,9 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 - **Feuille** : toujours `showAppSheet`. Un test refuse tout autre appel à `showModalBottomSheet`.
 - **Bandeau** : toujours `NoticeBanner`, avec une icône et un titre ou une phrase.
 - **Libellé trop long** : deux lignes, jamais « … ». Dans un bouton, le montant reste avec « FCFA ».
+- **Mesure dans un nom** : `keepMeasureTogether`, pour ne jamais couper « 5 kg » en fin de ligne.
+- **Montant dans un texte composé** : `amountSpan`.
+- **Clavier ouvert** : `KeyboardBuilder` ; dans un onglet, `MediaQuery` ne l'annonce pas.
 - **En cours** : le rond est accompagné d'un mot, la touche ne répond plus.
 
 ## 7. Largeurs d'écran

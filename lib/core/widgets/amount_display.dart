@@ -28,6 +28,21 @@ String formatFcfa(Decimal amount) => '${formatAmount(amount)} FCFA';
 String keepCurrencyWithAmount(String label) =>
     label.replaceAll(' FCFA', '\u00A0FCFA');
 
+/// [amount] dans le style [style], suivi de « FCFA » en plus petit.
+TextSpan amountSpan(Decimal amount, TextStyle style) => TextSpan(
+  style: style,
+  children: [
+    TextSpan(text: formatAmount(amount)),
+    TextSpan(
+      text: '\u00A0FCFA',
+      style: AppTypography.weight(
+        style,
+        700,
+      ).copyWith(fontSize: math.max(12, style.fontSize! / 2)),
+    ),
+  ],
+);
+
 /// Variantes de taille de l'affichage de montant.
 enum AmountSize {
   /// Petit texte (15), pour les lignes d'articles.
@@ -83,23 +98,7 @@ class AmountDisplay extends StatelessWidget {
     // Trop étroit : le montant rétrécit, il n'est jamais coupé.
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: formatAmount(amount)),
-            TextSpan(
-              text: '\u00A0FCFA',
-              style: AppTypography.weight(
-                style,
-                700,
-              ).copyWith(fontSize: math.max(12, style.fontSize! / 2)),
-            ),
-          ],
-        ),
-        style: style,
-        maxLines: 1,
-        softWrap: false,
-      ),
+      child: Text.rich(amountSpan(amount, style), maxLines: 1, softWrap: false),
     );
   }
 }

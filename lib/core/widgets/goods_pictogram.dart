@@ -10,6 +10,21 @@ enum Goods {
 
   /// Savon.
   soap,
+
+  /// Boîte de lait en poudre.
+  milk,
+
+  /// Bouteille d'eau.
+  water,
+
+  /// Boîte de sucre.
+  sugar,
+
+  /// Boîte de tomate.
+  tomato,
+
+  /// Bougie.
+  candle,
 }
 
 /// Pictogramme d'une marchandise, dessiné : net à toutes les tailles, sans
@@ -42,6 +57,14 @@ class _GoodsPainter extends CustomPainter {
   static const _amber = Color(0xFFE3A979);
   static const _pink = Color(0xFFE7B49A);
   static const _white = Color(0xFFFFFFFF);
+  static const _lid = Color(0xFF451A03);
+  static const _caramel = Color(0xFFB97A4B);
+  static const _teal = Color(0xFF4C7E90);
+  static const _sky = Color(0xFFB9D5DE);
+  static const _tin = Color(0xFFDDD7D2);
+  static const _red = Color(0xFFC2452D);
+  static const _wax = Color(0xFFFEF3C7);
+  static const _wick = Color(0xFF1C1107);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -134,6 +157,92 @@ class _GoodsPainter extends CustomPainter {
             ..lineTo(40, 41),
           _cocoa,
           3,
+        );
+      case Goods.milk:
+        fill(rect(15, 14, 34, 46, 3), _white);
+        fill(rect(12, 6, 40, 10, 2), _lid);
+        fill(rect(15, 26, 34, 22), _caramel);
+        canvas.drawCircle(const Offset(32, 37), 7, Paint()..color = _white);
+      case Goods.water:
+        fill(rect(26, 3, 12, 7), _teal);
+        fill(
+          Path()
+            ..moveTo(27, 10)
+            ..relativeLineTo(10, 0)
+            ..relativeCubicTo(0, 6, 7, 8, 7, 15)
+            ..relativeLineTo(0, 31)
+            ..arcToPoint(const Offset(39, 61), radius: const Radius.circular(5))
+            ..lineTo(25, 61)
+            ..arcToPoint(const Offset(20, 56), radius: const Radius.circular(5))
+            ..lineTo(20, 25)
+            ..relativeCubicTo(0, -7, 7, -9, 7, -15)
+            ..close(),
+          _sky,
+        );
+        fill(rect(20, 32, 24, 13), _white);
+        line(
+          Path()
+            ..moveTo(24, 39)
+            ..relativeCubicTo(3, -3, 5, 3, 8, 0)
+            ..relativeCubicTo(3, -3, 5, 3, 8, 0),
+          _teal,
+          2.5,
+        );
+      case Goods.sugar:
+        fill(
+          Path()..addPolygon(const [
+            Offset(20, 5),
+            Offset(44, 5),
+            Offset(51, 17),
+            Offset(13, 17),
+          ], true),
+          _dark,
+        );
+        fill(rect(13, 17, 38, 43), _white);
+        fill(rect(13, 28, 38, 20), _cocoa);
+        fill(rect(23, 33, 8, 8), _white);
+        fill(rect(34, 36, 7, 7), _white);
+      case Goods.tomato:
+        fill(rect(12, 14, 40, 44), _tin);
+        fill(rect(10, 9, 44, 7, 2), _dark);
+        fill(rect(10, 54, 44, 7, 2), _dark);
+        fill(rect(12, 22, 40, 26), _white);
+        canvas.drawCircle(const Offset(32, 36), 9, Paint()..color = _red);
+        line(
+          Path()
+            ..moveTo(27, 28)
+            ..relativeLineTo(5, 3)
+            ..relativeLineTo(5, -3),
+          _dark,
+          2.5,
+        );
+      case Goods.candle:
+        fill(
+          Path()
+            ..moveTo(32, 3)
+            ..relativeCubicTo(5, 6, 6, 8, 6, 11)
+            ..arcToPoint(const Offset(26, 14), radius: const Radius.circular(6))
+            ..relativeCubicTo(0, -3, 1, -5, 6, -11)
+            ..close(),
+          _amber,
+        );
+        fill(rect(24, 24, 16, 36), _white);
+        fill(
+          Path()
+            ..moveTo(24, 24)
+            ..relativeLineTo(16, 0)
+            ..relativeLineTo(0, 9)
+            ..relativeCubicTo(-3, 4, -5, 0, -8, 3)
+            ..relativeCubicTo(-3, 3, -5, 1, -8, -2)
+            ..close(),
+          _wax,
+        );
+        line(
+          Path()
+            ..moveTo(32, 19)
+            ..lineTo(32, 25),
+          _wick,
+          2.5,
         );
     }
   }

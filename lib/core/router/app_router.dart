@@ -112,6 +112,15 @@ abstract class Routes {
   /// Création d'un produit.
   static const String productNew = '/catalog/new';
 
+  /// Création d'un produit avec [name] déjà écrit (recherche sans résultat).
+  static String productNewNamed(String name) => Uri(
+    path: productNew,
+    queryParameters: {newProductNameParameter: name},
+  ).toString();
+
+  /// Paramètre de [productNewNamed].
+  static const String newProductNameParameter = 'nom';
+
   /// Gestion des catégories (ouverte depuis l'onglet Stock).
   static const String categories = '/catalog/categories';
 
@@ -453,6 +462,8 @@ GoRouter appRouter(Ref ref) {
         // extra : code-barres scanné en caisse, pré-rempli dans le formulaire.
         builder: (context, state) => ProductFormPage(
           initialBarcode: state.extra is String ? state.extra! as String : null,
+          initialName:
+              state.uri.queryParameters[Routes.newProductNameParameter],
         ),
       ),
       GoRoute(

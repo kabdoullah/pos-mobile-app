@@ -125,6 +125,28 @@ class AppTypography {
     letterSpacing: -0.3,
   );
 
+  /// Quantité saisie en grand. 36/800, étirement 112.
+  static const TextStyle figureQuantity = TextStyle(
+    fontFamily: fontFamily,
+    fontFeatures: tabularFigures,
+    fontSize: 36,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800), FontVariation('wdth', 112)],
+    height: 1.1,
+    letterSpacing: -0.7,
+  );
+
+  /// Prix d'une tuile produit. 17/800.
+  static const TextStyle price = TextStyle(
+    fontFamily: fontFamily,
+    fontFeatures: tabularFigures,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800), FontVariation('wdth', 100)],
+    height: 1.22,
+    letterSpacing: 0,
+  );
+
   /// Chiffre dans une tuile ou une ligne (stock, total d'une ligne).
   static const TextStyle figureSmall = TextStyle(
     fontFamily: fontFamily,
@@ -156,6 +178,27 @@ class AppTypography {
     fontVariations: [FontVariation('wght', 850), FontVariation('wdth', 112)],
     height: 1.15,
     letterSpacing: -0.56,
+  );
+
+  /// Titre d'un onglet sur iPhone. 31/850, étirement 112.
+  static const TextStyle tabTitleIos = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 31,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 850), FontVariation('wdth', 112)],
+    height: 1.15,
+    letterSpacing: -0.62,
+  );
+
+  /// Titre d'un onglet à côté du rail ou du menu latéral. 26/850, étirement
+  /// 112.
+  static const TextStyle tabTitleWide = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 850), FontVariation('wdth', 112)],
+    height: 1.15,
+    letterSpacing: -0.52,
   );
 
   /// Titre d'un état qui occupe l'écran (boutique suspendue, liste vide).

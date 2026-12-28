@@ -1,26 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_animations.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-
-/// Nature d'un retour de la caisse.
-enum SaleToastKind {
-  /// Produit ajouté.
-  success,
-
-  /// Action refusée (stock insuffisant…).
-  error,
-
-  /// Information avec action possible (produit introuvable).
-  info,
-}
 
 /// Contenu d'un retour léger de la caisse.
 class SaleToastData {
   /// Crée un retour. [actionLabel] et [onAction] vont ensemble.
   const SaleToastData({
     required this.message,
-    required this.kind,
     this.actionLabel,
     this.onAction,
     this.showDismiss = true,
@@ -28,9 +16,6 @@ class SaleToastData {
 
   /// Texte affiché.
   final String message;
-
-  /// Nature du retour (couleur, icône).
-  final SaleToastKind kind;
 
   /// Libellé de l'action optionnelle.
   final String? actionLabel;
@@ -43,7 +28,14 @@ class SaleToastData {
   final bool showDismiss;
 }
 
-/// Pastille de retour affichée en haut du panier, sans bloquer la caisse.
+/// Refus d'une quantité supérieure au stock, avec ce qui reste.
+String stockExceededMessage(int? stock) => switch (stock) {
+  null => 'Stock insuffisant',
+  <= 0 => 'Stock insuffisant, il n’en reste plus',
+  _ => 'Stock insuffisant, il en reste $stock',
+};
+
+/// Message de la caisse, au-dessus de la barre du panier, sans la bloquer.
 class SaleToast extends StatelessWidget {
   /// Crée la pastille ; [data] `null` la masque.
   const SaleToast({required this.data, required this.onDismiss, super.key});
@@ -58,7 +50,7 @@ class SaleToast extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = this.data;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 150),
+      duration: AppMotion.of(context, AppAnimations.warn),
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: SlideTransition(
@@ -85,23 +77,7 @@ class _ToastBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final (background, foreground, icon) = switch (data.kind) {
-      SaleToastKind.success => (
-        cs.inverseSurface,
-        cs.onInverseSurface,
-        Icons.check_circle,
-      ),
-      SaleToastKind.error => (
-        cs.errorContainer,
-        cs.onErrorContainer,
-        Icons.error_outline,
-      ),
-      SaleToastKind.info => (
-        cs.inverseSurface,
-        cs.onInverseSurface,
-        Icons.help_outline,
-      ),
-    };
+    final foreground = cs.onInverseSurface;
     final onAction = data.onAction;
 
     // Sans action, la pastille laisse passer les appuis : elle ne masque pas
@@ -111,24 +87,25 @@ class _ToastBody extends StatelessWidget {
       child: Semantics(
         liveRegion: true,
         child: Material(
-          color: background,
-          elevation: 3,
+          color: cs.inverseSurface,
           borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-          child: Padding(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
             padding: EdgeInsets.fromLTRB(
               AppSpacing.md,
-              AppSpacing.sm,
+              AppSpacing.xs,
               onAction == null ? AppSpacing.md : AppSpacing.xs,
-              AppSpacing.sm,
+              AppSpacing.xs,
             ),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: foreground),
-                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     data.message,
-                    style: AppTypography.body.copyWith(color: foreground),
+                    style: AppTypography.weight(
+                      AppTypography.bodyStrong,
+                      600,
+                    ).copyWith(color: foreground),
                   ),
                 ),
                 if (onAction != null) ...[

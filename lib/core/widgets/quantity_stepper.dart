@@ -20,6 +20,8 @@ class QuantityStepper extends StatelessWidget {
     required this.onDecrease,
     required this.onIncrease,
     this.large = false,
+    this.largeHeight = 64,
+    this.expand = false,
     this.field,
     this.removeTooltip,
     this.onValueTap,
@@ -40,12 +42,18 @@ class QuantityStepper extends StatelessWidget {
   /// Variante agrandie, sur toute la largeur (feuille de quantité).
   final bool large;
 
+  /// Hauteur en [large] ; les touches sont un peu plus larges que hautes.
+  final double largeHeight;
+
+  /// Écarte − et + jusqu'aux bords de la place reçue (tuile produit).
+  final bool expand;
+
   /// Champ de saisie affiché à la place de la valeur (quantité tapée au
   /// clavier) ; `null` = valeur en lecture seule.
   final Widget? field;
 
-  /// Infobulle de retrait : à 1, « − » devient une corbeille (ex. ligne de
-  /// panier) ; `null` = « − » reste « Diminuer ».
+  /// Infobulle de « − » quand il retire la ligne, à 1 ; `null` = « Diminuer ».
+  /// L'icône reste « − », comme sur les maquettes.
   final String? removeTooltip;
 
   /// Toucher la valeur (saisie détaillée) ; `null` = valeur non interactive.
@@ -64,25 +72,28 @@ class QuantityStepper extends StatelessWidget {
     final removes = removeTooltip != null && quantity <= 1;
     final value = _value(context);
     return Row(
-      mainAxisSize: large ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize: large || expand ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _StepKey(
-          icon: removes ? AppIcons.trash : AppIcons.minus,
+          icon: AppIcons.minus,
           tooltip: removes ? removeTooltip! : 'Diminuer',
           onPressed: onDecrease,
-          large: large,
+          largeHeight: large ? largeHeight : null,
         ),
         if (large) ...[
           const SizedBox(width: AppSpacing.sm),
           Expanded(child: value),
           const SizedBox(width: AppSpacing.sm),
-        ] else
+        ] else if (expand)
+          Flexible(child: value)
+        else
           value,
         _StepKey(
           icon: AppIcons.plus,
           tooltip: 'Augmenter',
           onPressed: onIncrease,
-          large: large,
+          largeHeight: large ? largeHeight : null,
         ),
       ],
     );
@@ -117,7 +128,11 @@ class QuantityStepper extends StatelessWidget {
     final box = Container(
       width: large ? null : valueWidth ?? 34,
       constraints: BoxConstraints(
-        minHeight: large ? _largeHeight : AppSpacing.minTapTarget,
+        minHeight: large ? largeHeight : AppSpacing.minTapTarget,
+        // Le chiffre rétrécit au lieu de grandir la ligne.
+        maxHeight: large || field != null
+            ? double.infinity
+            : AppSpacing.minTapTarget,
       ),
       margin: isFramed && !large
           ? const EdgeInsets.symmetric(horizontal: AppSpacing.xs)
@@ -156,32 +171,34 @@ class QuantityStepper extends StatelessWidget {
   }
 }
 
-const double _largeHeight = 64;
-
 class _StepKey extends StatelessWidget {
   const _StepKey({
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    required this.large,
+    required this.largeHeight,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final bool large;
+
+  /// Hauteur d'une touche agrandie ; `null` = touche de 44.
+  final double? largeHeight;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final largeHeight = this.largeHeight;
+    final large = largeHeight != null;
     final onPressed = this.onPressed;
     return Tooltip(
       message: tooltip,
       child: KeySurface(
         edge: large ? 4 : 3,
         radius: large ? AppSpacing.radiusKey : AppSpacing.radiusFilter,
-        minHeight: large ? _largeHeight : AppSpacing.minTapTarget,
-        minWidth: large ? 76 : AppSpacing.minTapTarget,
+        minHeight: largeHeight ?? AppSpacing.minTapTarget,
+        minWidth: large ? largeHeight + 12 : AppSpacing.minTapTarget,
         onTap: onPressed == null
             ? null
             : () {

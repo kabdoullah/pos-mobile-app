@@ -250,15 +250,23 @@ test('aucun écran ne surcharge fontWeight', () {
 |---|---|---|---|
 | **A-03** | Barre d'onglets iPhone. Flutter ne dessine pas Liquid Glass : il faut intégrer la vraie barre d'iOS en Swift. Les maquettes utilisent des icônes Phosphor, D-03 demande des SF Symbols | **Tranché le 28 décembre 2026 : barre native adoptée**, après essai sur l'iPhone 12 Pro Max de l'utilisateur (« c'est fluide »). Icônes des maquettes. Repli possible : `useNativeTabBar` à `false` | P3 |
 | **A-04** | Visites guidées : ajouter `showcaseview` 5.1.0 ? | Oui : compatible (vérifié), licence MIT, sans autre dépendance | P12 |
-| **A-05** | Illustrations. D-06 les choisit par **catégorie** ; les maquettes en ont une par **produit** (riz, huile, savon) et affichent deux initiales sinon. Les catégories sont écrites librement par les commerçants | Photo, puis illustration si un mot connu figure dans le nom, puis initiales. Une petite table de mots, sur le téléphone | P6 |
+| **A-05** | Illustrations. D-06 les choisit par **catégorie** ; les maquettes en ont une par **produit** (riz, huile, savon) et affichent deux initiales sinon. Les catégories sont écrites librement par les commerçants | **Tranché le 28 décembre 2026** : photo, puis dessin si un mot connu figure dans le nom, puis deux initiales. Petite table de mots sur le téléphone, rien côté serveur | P6a |
 | **A-06** | D-13 supprime « Premiers pas » et le tutoriel ; les maquettes les dessinent encore | **Tranché le 28 décembre 2026** : garder les écrans existants, redessinés, jusqu'à P12. Les retirer quand les visites fonctionnent | P5, P12 |
 | **A-07** | Vente enregistrée : feuille (D-09) ou plein écran (maquette) ? Et bouton principal : aujourd'hui, c'est l'impression ou WhatsApp | Plein écran, comme la maquette ; « Nouvelle vente » en bouton principal | P6b |
-| **A-08** | Grille par défaut : pour tous, ou seulement les nouveaux ? | Grille si le commerçant n'a jamais choisi. Un choix déjà fait est gardé | P6a |
+| **A-08** | Grille par défaut : pour tous, ou seulement les nouveaux ? | **Tranché le 28 décembre 2026** : grille si le commerçant n'a jamais choisi. Un choix déjà fait est gardé | P6a |
 | **A-09** | « Espèces reçues » et « Rendu » sur une vente passée : l'app ne les enregistre pas (sauf la part en espèces d'un paiement mixte) | Ne pas afficher ces deux lignes pour l'instant | P8 |
 | **A-10** | Décisions sans maquette : voir § 7 | Hors refonte, sauf demande contraire ; chacune passe d'abord par une maquette | |
 | **A-11** | « Retourner des articles » : sous le total (D-20) ou fixé en bas (maquette) ? | Fixé en bas : visible sans défiler, même pour une longue vente | P8 |
 | **A-12** | Profil puis PIN sur deux écrans (maquette), au lieu d'un seul | **Tranché le 28 décembre 2026 : deux écrans.** L'app s'ouvre sur le PIN du dernier profil : aucun appui de plus chaque jour | P4 |
 | **A-13** | « Modifier le PIN » depuis « Mon compte » : l'app ne le propose qu'en cas d'oubli ou à l'inscription | L'inclure : le serveur sait déjà changer un PIN après vérification du mot de passe. À confirmer techniquement en P11 | P11 |
+
+### Tranché pendant la P6a, le 28 décembre 2026
+
+| Sujet | Maquette | Décision |
+|---|---|---|
+| Raccourcis 1, 5, 10, 25 de la feuille « Quantité » | Absents | Gardés, sous la quantité |
+| Filtres par catégorie, caisse fermée | Masqués | Masqués ; tout le catalogue s'affiche, le filtre revient à l'ouverture |
+| « Créer « … » » après une recherche vide | Dessiné, absent de l'app | Ajouté : ouvre le formulaire actuel, nom déjà rempli, pour qui peut modifier le catalogue |
 
 ### Contradictions déjà réglées par tes messages
 

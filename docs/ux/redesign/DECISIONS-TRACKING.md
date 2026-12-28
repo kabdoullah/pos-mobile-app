@@ -11,9 +11,9 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-02 | Police : **Archivo** (remplace Manrope, ton choix du 27/12) | Tous | P1 | **Validé** | Styles, images | Validée le 28/12 |
 | D-03 | Cinq onglets, Android et iPhone | Navigation | P3 | **Validé** (A-03 : vraie barre d'iOS) | Onglets, accessibilité, images | Validée le 28/12 |
 | D-04 | Boutons avec relief | Tous | P1, P2 | **Testé** : tous les boutons partagés ; les boutons Material bruts suivent avec leur écran | États, double appui | Composants validés le 28/12 |
-| D-05 | Grille par défaut, 2 colonnes, choix gardé | Vendre | P6a | **Bloqué** (A-08) | Préférence, colonnes | En attente |
-| D-06 | Illustrations des produits | Vendre, Stock | P6a, P7 | **Bloqué** (A-05) | Ordre de priorité | En attente |
-| D-07 | Panier fixe ; dépliable | Vendre | P6a | **À faire** pour la barre et la tablette ; dépliage : F-01 | Panier, rotation | En attente |
+| D-05 | Grille par défaut, 2 colonnes, choix gardé | Vendre | P6a | **Testé** (A-08 : grille pour qui n'a jamais choisi) | Préférence, colonnes, position gardée | En attente |
+| D-06 | Illustrations des produits | Vendre, Stock | P6a, P7 | **Testé** (A-05 : photo, dessin selon le nom, initiales) | Mots reconnus, initiales | En attente |
+| D-07 | Panier fixe ; dépliable | Vendre | P6a | **Testé** pour la barre et le panneau de droite ; dépliage : F-01 | Panier, rotation, stock | En attente |
 | D-08 | Encaissement adaptatif | Encaisser | P6b | **À faire** | Montants, panneau | En attente |
 | D-09 | Confirmation de vente | Vente enregistrée | P6b | **Bloqué** (A-07) | Ordre des actions | En attente |
 | D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **En cours** : composant en P2 ; accueil en P5 (icône et nombre, bandeaux) ; détail en P11 | Six états | En attente |

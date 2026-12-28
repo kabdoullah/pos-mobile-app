@@ -19,12 +19,16 @@ class PrimaryButton extends StatelessWidget {
     this.trailingIcon,
     this.isDangerous = false,
     this.height = AppSpacing.buttonHeightSm,
+    this.isProminent = false,
     super.key,
   });
 
   /// Hauteur : 52 ; `AppSpacing.buttonHeight` (62) pour l'action principale
   /// fixée en bas de l'écran.
   final double height;
+
+  /// Libellé en grand (19) sur une touche de moins de 62.
+  final bool isProminent;
 
   /// Action destructive (supprimer, vider) : touche claire cerclée de rouge,
   /// pour ne pas l'offrir comme l'action attendue.
@@ -58,6 +62,7 @@ class PrimaryButton extends StatelessWidget {
     icon: icon,
     trailingIcon: trailingIcon,
     height: height,
+    isProminent: isProminent,
     tone: isDangerous ? KeyTone.danger : KeyTone.primary,
   );
 }

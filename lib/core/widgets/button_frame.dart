@@ -26,11 +26,15 @@ class ButtonFrame extends StatelessWidget {
     this.icon,
     this.trailingIcon,
     this.height = AppSpacing.buttonHeightSm,
+    this.isProminent = false,
     super.key,
   });
 
   /// Hauteur minimale : elle grandit si le libellé passe sur deux lignes.
   final double height;
+
+  /// Libellé principal en grand (19) même sous [AppSpacing.buttonHeight].
+  final bool isProminent;
 
   /// Libellé.
   final String label;
@@ -66,7 +70,7 @@ class ButtonFrame extends StatelessWidget {
           };
     final style = tone != KeyTone.primary
         ? AppTypography.label
-        : height >= AppSpacing.buttonHeight
+        : isProminent || height >= AppSpacing.buttonHeight
         ? AppTypography.actionLabel
         : AppTypography.actionLabel.copyWith(fontSize: 17);
 
