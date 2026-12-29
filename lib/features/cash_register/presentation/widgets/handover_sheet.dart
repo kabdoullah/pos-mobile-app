@@ -8,19 +8,22 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/session/current_operator.dart';
-import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/index.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/presentation/widgets/code_entry_panel.dart';
+import '../../../home/presentation/providers/home_providers.dart';
 import '../../../members/providers/members_di_providers.dart';
-import '../../domain/entities/cash_session.dart';
+import '../../../sales/presentation/widgets/late_tap_guard.dart';
+import '../../providers/cash_register_di_providers.dart';
+import '../cash_session_labels.dart';
 import '../pages/close_cash_session_page.dart';
 import '../providers/cash_handover_provider.dart';
-import 'handover_card.dart';
-import '../../providers/cash_register_di_providers.dart';
+import 'handover_option.dart';
 
 /// Choix de la feuille de passation (TD-5).
 enum HandoverChoice {
@@ -60,15 +63,20 @@ Future<void> startOperatorSwitch(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   final mine = opener != null && opener == operatorId;
   final canClose = ref.read(permissionsProvider).can(AppPermission.cashClose);
+  final since = sessionOpenedSinceLabel(
+    session.openedAt,
+    ref.read(todayProvider),
+  );
   final choice = await _showHandoverSheet(
     context,
-    title: 'Passation de caisse',
-    message: 'Facultative. Choisissez comment passer la main.',
-    session: session,
-    cardTitle: mine || openerName == null
-        ? 'Votre caisse'
-        : _cashOf(openerName).substring(3).capitalized,
-    openerName: openerName,
+    title: 'Passer la main',
+    // Sans le montant : la personne qui clôture compte sans le connaître.
+    message: mine
+        ? 'La caisse est ouverte à votre nom, $since.'
+        : openerName == null
+        ? 'La caisse est ouverte $since.'
+        : 'La caisse est ouverte au nom de $openerName, $since.',
+    canDismiss: true,
     close: canClose
         ? (
             title: 'Clôturer et changer d’utilisateur',
@@ -79,9 +87,11 @@ Future<void> startOperatorSwitch(BuildContext context, WidgetRef ref) async {
         : null,
     skip: (
       title: 'Changer sans clôturer',
-      detail: mine || openerName == null
+      detail: mine
           ? 'La caisse reste ouverte à votre nom. Ce choix est noté dans '
                 'l’activité.'
+          : openerName == null
+          ? 'La caisse reste ouverte. Ce choix est noté dans l’activité.'
           : 'La caisse reste ouverte au nom de $openerName. Ce choix est '
                 'noté dans l’activité.',
     ),
@@ -155,19 +165,18 @@ class _HandoverGateState extends ConsumerState<HandoverGate> {
     final me = auth is AuthAuthenticated ? auth.member?.displayName : null;
     final permissions = ref.read(permissionsProvider);
     final theirs = name == null ? 'la caisse' : _cashOf(name);
+    final since = sessionOpenedSinceLabel(
+      proposal.session.openedAt,
+      ref.read(todayProvider),
+    );
     final choice = await _showHandoverSheet(
       context,
       title: me == null
           ? '${unlockGreeting(clock.now())}, $theirs est ouverte'
           : '${unlockGreeting(clock.now())} $me, $theirs est ouverte',
-      message: name == null
-          ? 'Facultatif : vous pouvez aussi vendre dans cette caisse.'
-          : 'Facultatif : vous pouvez aussi vendre dans sa caisse.',
-      session: proposal.session,
-      cardTitle: name == null
-          ? 'Caisse ouverte'
-          : theirs.substring(3).capitalized,
-      openerName: name,
+      message:
+          'Ouverte $since. Facultatif : vous pouvez aussi vendre dans '
+          '${name == null ? 'cette' : 'sa'} caisse.',
       close:
           permissions.can(AppPermission.cashClose) &&
               permissions.can(AppPermission.cashOpen)
@@ -221,25 +230,19 @@ String _cashOf(String name) {
   return vowel ? 'la caisse d’$name' : 'la caisse de $name';
 }
 
-extension on String {
-  /// « caisse de Koffi » → « Caisse de Koffi ».
-  String get capitalized =>
-      isEmpty ? this : this[0].toUpperCase() + substring(1);
-}
-
 /// Un choix de la feuille : son titre et ce qu'il entraîne.
 typedef _Option = ({String title, String detail});
 
+/// [canDismiss] : la feuille se ferme aussi par sa croix. Au déverrouillage,
+/// fermer veut dire « Ce n'est pas mon profil » : le bouton le dit.
 Future<HandoverChoice?> _showHandoverSheet(
   BuildContext context, {
   required String title,
   required String message,
-  required CashSession session,
-  required String cardTitle,
-  required String? openerName,
   required _Option? close,
   required _Option skip,
   required String cancelLabel,
+  bool canDismiss = false,
 }) {
   return showAppSheet<HandoverChoice>(
     context: context,
@@ -249,14 +252,10 @@ Future<HandoverChoice?> _showHandoverSheet(
     builder: (_) => _HandoverSheet(
       title: title,
       message: message,
-      card: HandoverCashCard(
-        title: cardTitle,
-        openedAt: session.openedAt,
-        openerName: openerName,
-      ),
       close: close,
       skip: skip,
       cancelLabel: cancelLabel,
+      canDismiss: canDismiss,
     ),
   );
 }
@@ -265,73 +264,79 @@ class _HandoverSheet extends StatelessWidget {
   const _HandoverSheet({
     required this.title,
     required this.message,
-    required this.card,
     required this.close,
     required this.skip,
     required this.cancelLabel,
+    required this.canDismiss,
   });
 
   final String title;
   final String message;
-  final Widget card;
   final _Option? close;
   final _Option skip;
   final String cancelLabel;
+  final bool canDismiss;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final close = this.close;
-    void choose(HandoverChoice choice) => Navigator.of(context).pop(choice);
+    void choose(HandoverChoice choice) => popOnce(context, choice);
+    void cancel() => choose(HandoverChoice.cancel);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) choose(HandoverChoice.cancel);
+        if (!didPop) cancel();
       },
       child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.md,
             AppSpacing.md,
             AppSpacing.md,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(title, style: AppTypography.sectionTitle),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                message,
-                style: AppTypography.body.copyWith(color: colors.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              card,
-              const SizedBox(height: AppSpacing.md),
-              if (close != null) ...[
-                HandoverOption(
-                  title: close.title,
-                  detail: close.detail,
-                  emphasized: true,
-                  onTap: () => choose(HandoverChoice.closeAndReopen),
+          // Le second appui d'un double appui ne choisit rien.
+          child: LateTapGuard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                if (canDismiss)
+                  AppSheetHeader(title: title, onClose: cancel)
+                else
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: AppTypography.dialogTitle.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                Text(
+                  message,
+                  style: AppTypography.body.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                if (close != null)
+                  HandoverOption(
+                    icon: AppIcons.lockSimple,
+                    title: close.title,
+                    detail: close.detail,
+                    onTap: () => choose(HandoverChoice.closeAndReopen),
+                  ),
+                HandoverOption(
+                  icon: AppIcons.users,
+                  title: skip.title,
+                  detail: skip.detail,
+                  onTap: () => choose(HandoverChoice.skip),
+                ),
+                TextButton(onPressed: cancel, child: Text(cancelLabel)),
               ],
-              HandoverOption(
-                title: skip.title,
-                detail: skip.detail,
-                onTap: () => choose(HandoverChoice.skip),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              TextButton(
-                onPressed: () => choose(HandoverChoice.cancel),
-                child: Text(cancelLabel),
-              ),
-            ],
+            ),
           ),
         ),
       ),

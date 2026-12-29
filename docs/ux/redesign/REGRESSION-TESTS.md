@@ -42,10 +42,10 @@ Chaque règle est rejouée à la fin des phases indiquées. La colonne « Tests 
 | R-06 | Le numéro du reçu vient du serveur | `sales_confirmation_status_test`, `sales_confirmation_view_test`, `sales_receipt_text_test` | P6b, P8 |
 | R-07 | Un retour ne dépasse pas la quantité vendue, et ne change pas la vente | `returns_pages_test`, `history_pages_test`, `returns_refund_calculator_test` | P8 |
 | R-08 | Un remboursement en espèces exige une caisse ouverte | `returns_pages_test`, `history_pages_test` | P8 |
-| R-09 | Le montant attendu reste caché avant le comptage | `cash_register_pages_test` ; tablette : **à créer** | P9 |
-| R-10 | Un écart exige une explication | `cash_register_pages_test` | P9 |
-| R-11 | La passation est facultative | `cash_register_handover_test` | P9 |
-| R-12 | Le comptage par billets et pièces est compris dans Starter | `subscription_entitlements_test`, `cash_register_count_form_test` | P9, P11 |
+| R-09 | Le montant attendu reste caché avant le comptage | `cash_flow_test` : cinq tailles d'écran, tablette comprise, et les deux façons de compter ; `cash_register_pages_test` | P9 |
+| R-10 | Un écart exige une explication | `cash_flow_test`, `cash_register_pages_test` | P9 |
+| R-11 | La passation est facultative | `cash_register_handover_test`, `cash_flow_test` | P9 |
+| R-12 | Le comptage par billets et pièces est compris dans Starter | `subscription_entitlements_test`, `cash_register_count_form_test`, `cash_flow_test` | P9, P11 |
 | R-13 | Un caissier ne voit que ses ventes du jour | `sales_cashier_scope_test`, `home_amounts_test`, `history_pages_test` | P5, P8 |
 | R-14 | Un caissier ne voit ni prix d'achat ni marge | Vente : `history_pages_test` ; fiche produit : `inventory_product_permissions_test` | P7, P8 |
 | R-15 | Pages protégées inaccessibles sans permission | `auth_permissions_test` | P3, P10 |

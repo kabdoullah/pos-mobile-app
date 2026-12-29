@@ -573,7 +573,10 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: Routes.cashRegister,
-        builder: (context, state) => const CashRegisterPage(),
+        // extra : écran d'où l'on vient, dit sur iPhone (« ‹ Accueil »).
+        builder: (context, state) => CashRegisterPage(
+          backLabel: state.extra is String ? state.extra! as String : null,
+        ),
       ),
       GoRoute(
         path: Routes.cashClose,

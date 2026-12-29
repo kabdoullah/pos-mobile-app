@@ -11,7 +11,7 @@ import 'package:mobile/core/sync/sync_orchestrator.dart';
 import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/activity/presentation/providers/activity_providers.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
-import 'package:mobile/features/home/presentation/widgets/cash_box.dart';
+import 'package:mobile/features/cash_register/presentation/cash_session_labels.dart';
 import 'package:mobile/features/home/presentation/widgets/hourly_bars.dart';
 
 import 'home_harness.dart';

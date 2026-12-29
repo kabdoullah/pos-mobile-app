@@ -1,9 +1,7 @@
-import 'package:clock/clock.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -147,7 +145,7 @@ class _Box extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push(Routes.cashRegister),
+        onTap: () => context.push(Routes.cashRegister, extra: 'Accueil'),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
@@ -195,22 +193,4 @@ class _Box extends StatelessWidget {
       ),
     );
   }
-}
-
-/// « aujourd'hui à 19:30 », « hier à 19:30 » ou « le 3 novembre à 19:30 ».
-String closureLabel(DateTime closedAt, {DateTime? now}) {
-  final local = closedAt.toLocal();
-  final today = now ?? clock.now();
-  final day = DateTime(local.year, local.month, local.day);
-  final days = DateTime(
-    today.year,
-    today.month,
-    today.day,
-  ).difference(day).inDays;
-  final time = DateFormat.Hm('fr_FR').format(local);
-  return switch (days) {
-    0 => 'aujourd’hui à $time',
-    1 => 'hier à $time',
-    _ => 'le ${DateFormat('d MMMM', 'fr_FR').format(local)} à $time',
-  };
 }
