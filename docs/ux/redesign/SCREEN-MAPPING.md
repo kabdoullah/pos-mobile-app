@@ -80,12 +80,12 @@ Le panier dépliable sans quitter le catalogue (D-07) n'est dessiné que sur tab
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Caisse`, `Caisse-Fermee`, `Role-Caissier-Caisse` | `/cash` | cash_register/…/cash_register_page, cash_summary_card, cash_movement_tile | 1 | Élevé | P9 |
-| `Caisse-Ouvrir` | `showOpenCashSession`, sans route | open_cash_session_page, cash_count_form | 1 | Élevé | P9 |
-| `Caisse-Compter`, `Caisse-Ecart`, `Caisse-Ecart-Sombre`, `Caisse-Equilibree`, `Caisse-Confirmer`, `Caisse-Cloturee` | `/cash/close` | close_cash_session_page, cash_count_form, discrepancy_badge | 1, 2 : phrases des écarts (D-24) ; écran « Caisse clôturée » à créer | **Critique** : comptage à l'aveugle, explication obligatoire | P9 |
+| `Caisse`, `Caisse-Fermee`, `Role-Caissier-Caisse` | `/cash` | cash_register/…/cash_register_page, cash_calculation, cash_movement_tile, cash_session_row | 1 | Élevé | P9 |
+| `Caisse-Ouvrir` | `showOpenCashSession`, sans route | open_cash_session_page, cash_count_form | 1 : pas de menu à gauche sur tablette, il perdrait la vente ou le retour en cours | Élevé | P9 |
+| `Caisse-Compter`, `Caisse-Ecart`, `Caisse-Ecart-Sombre`, `Caisse-Equilibree`, `Caisse-Confirmer`, `Caisse-Cloturee` | `/cash/close` | close_cash_session_page, cash_count_form, discrepancy | 1, 2 : phrases des écarts (D-24) ; « Caisse clôturée » créé, avec les chiffres du jour | **Critique** : comptage à l'aveugle, explication obligatoire | P9 |
 | `Caisse-Sortie`, `Caisse-Sortie-Erreur` | feuille | cash_movement_sheet | 1 | Élevé | P9 |
-| `Caisse-Historique`, `Caisse-Session`, `Caisse-A-Completer` | `/cash/history`, `/cash/sessions/:id` | cash_session_history_page, cash_session_detail_page, cash_notice_banner | 1 | Moyen | P9 |
-| `Caisse-Passation` | feuille | handover_sheet, handover_card | 1 | Élevé : doit rester facultative | P9 |
+| `Caisse-Historique`, `Caisse-Session`, `Caisse-A-Completer` | `/cash/history`, `/cash/sessions/:id` | cash_session_history_page, cash_session_detail_page, cash_session_row | 1 ; 4 : le montant du serveur après un refus n'est pas enregistré sur le téléphone ; la personne qui a clôturé est en base, mais aucun écran ne la lit encore | Moyen | P9 |
+| `Caisse-Passation` | feuille | handover_sheet, handover_option | 1 : montant du tiroir caché, pour garder le comptage à l'aveugle | Élevé : doit rester facultative | P9 |
 
 ## Équipe, activité, appareils (P10)
 

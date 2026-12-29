@@ -260,6 +260,14 @@ test('aucun écran ne surcharge fontWeight', () {
 | **A-12** | Profil puis PIN sur deux écrans (maquette), au lieu d'un seul | **Tranché le 28 décembre 2026 : deux écrans.** L'app s'ouvre sur le PIN du dernier profil : aucun appui de plus chaque jour | P4 |
 | **A-13** | « Modifier le PIN » depuis « Mon compte » : l'app ne le propose qu'en cas d'oubli ou à l'inscription | L'inclure : le serveur sait déjà changer un PIN après vérification du mot de passe. À confirmer techniquement en P11 | P11 |
 
+### Tranché pendant la P9, le 29 décembre 2026
+
+| Sujet | Maquette | Décision |
+|---|---|---|
+| Montant du tiroir dans « Passer la main » | Affiché | Caché : la personne qui clôture ensuite ne doit pas le connaître avant de compter |
+| Chiffres de « Caisse clôturée » | « Votre journée », sans dire lesquels | Ceux du jour, comme l'accueil. Le caissier : ses ventes seulement, sans le bénéfice |
+| Billets, pièces, entrées et sorties d'une session passée | Absents | Gardés, repliés |
+
 ### Tranché pendant la P6a, le 28 décembre 2026
 
 | Sujet | Maquette | Décision |

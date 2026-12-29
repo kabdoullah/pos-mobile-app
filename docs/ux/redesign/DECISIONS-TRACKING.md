@@ -28,10 +28,10 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-19 | Recherche et filtres | Historique, Stock | P7, P8 | **Testé** : Stock en P7, Historique en P8 | Remise à zéro, retour | En attente |
 | D-20 | Bouton « Retourner des articles » | Détail d'une vente | P8 | **Testé** : fixé en bas (A-11) | Visible à 360 × 640 | En attente |
 | D-21 | Retour en deux étapes | Retour | P8 | **Testé** | Parcours complet | En attente |
-| D-22 | Ouverture de caisse | Ouvrir la caisse | P9 | **À faire** | Droits Starter | En attente |
-| D-23 | Clôture en deux étapes | Clôturer | P9 | **À faire** | Aveugle, écart | En attente |
-| D-24 | Phrases des écarts | Clôturer | P9 | **À faire** | Manque, surplus, juste | En attente |
-| D-25 | Rapport de clôture | Caisse clôturée | P9 | **À faire** pour le résumé ; impression : F-05 | Résumé | En attente |
+| D-22 | Ouverture de caisse | Ouvrir la caisse | P9 | **Testé** | Droits Starter | En attente |
+| D-23 | Clôture en deux étapes | Clôturer | P9 | **Testé** | Aveugle, écart | En attente |
+| D-24 | Phrases des écarts | Clôturer | P9 | **Testé** | Manque, surplus, juste | En attente |
+| D-25 | Rapport de clôture | Caisse clôturée | P9 | **Testé** pour le résumé ; impression : F-05, non faite | Résumé | En attente |
 | D-26 | Paramètres organisés | Paramètres | P11 | **À faire** selon la maquette ; recherche et 9 sections : F-06 | Visibilité par rôle | En attente |
 | D-27 | Assistant Bluetooth | Imprimante | P11 | **À faire** | Autorisation, échec | En attente |
 | D-28 | Fonctions Starter et Business | Feuille de formule | P11 | **À faire** | Droits et rôles | En attente |
@@ -40,10 +40,10 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-31 | Thèmes clair, sombre, système | Tous | P1 | **Validé**. Mécanisme déjà présent, couleurs changées | Démarrage, contraste | Validée le 28/12 |
 | D-32 | Animations | Tous | P1, P2, puis chaque écran | **En cours** : touches, feuilles et chargements en P2 ; le reste avec chaque écran | Animations réduites | En attente |
 | D-33 | Navigation adaptative | Navigation | P3 | **Validé** | 599/600, 1199/1200, rotation, texte à 200 % | Validée le 28/12 |
-| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : Vendre, Encaisser et Stock faits, les autres dans leur phase | Portrait, paysage, rotation | En attente |
+| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : Vendre, Encaisser, Stock, Historique et Caisse faits, les autres dans leur phase | Portrait, paysage, rotation | En attente |
 | D-35 | Choix du profil | Profils | P4 | **Validé** (A-12 : deux écrans, dernier profil ouvert directement) ; recherche : F-08 | Retour aux profils, dernier profil, images | Validée le 28/12 |
 | D-36 | Saisie du PIN | PIN | P4 | **Validé** | Tentatives, blocage, images | Validée le 28/12 |
-| D-37 | Passation facultative | Passation | P9 | **À faire** | Trois actions | En attente |
+| D-37 | Passation facultative | Passation | P9 | **Testé** | Trois actions | En attente |
 | D-38 | Gestion de l'équipe | Équipe | P10 | **À faire** | Recherche, filtres | En attente |
 | D-39 | Fiche employé | Fiche employé | P10 | **À faire** selon la maquette ; onglets : F-09, B-06 | Droits | En attente |
 | D-40 | Journal d'activité | Activité | P10 | **À faire** selon la maquette ; appareil et recherche : B-05 | Filtres | En attente |

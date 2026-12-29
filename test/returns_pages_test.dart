@@ -358,7 +358,7 @@ void main() {
       await tester.tap(find.text('Enregistrer le retour'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Fond de caisse'), findsOneWidget);
+      expect(find.text('Ouvrez la caisse pour rembourser'), findsOneWidget);
       expect(
         find.widgetWithText(
           PrimaryButton,

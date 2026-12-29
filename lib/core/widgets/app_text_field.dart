@@ -35,6 +35,7 @@ class AppTextField extends StatefulWidget {
     this.helper,
     this.autofocus = false,
     this.maxLength,
+    this.counterFrom = 0,
     this.textCapitalization = TextCapitalization.none,
     this.suffixText,
     this.large = false,
@@ -47,6 +48,10 @@ class AppTextField extends StatefulWidget {
   /// Hauteur à garder visible sous le champ pendant la saisie : un résultat qui
   /// dépend du texte ne doit pas rester caché derrière le clavier.
   final double visibleBelow;
+
+  /// Nombre de caractères à partir duquel « 412/500 » s'affiche, si
+  /// [maxLength] est fixé : avant, il n'apprend rien.
+  final int counterFrom;
 
   /// Nœud de focus fourni par l'appelant (enchaîner les champs avec
   /// « Suivant ») ; sinon le champ crée et libère le sien.
@@ -189,6 +194,16 @@ class _AppTextFieldState extends State<AppTextField> {
           autofocus: widget.autofocus,
           readOnly: widget.readOnly,
           maxLength: widget.maxLength,
+          buildCounter: widget.counterFrom == 0
+              ? null
+              : (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) => currentLength < widget.counterFrom
+                    ? null
+                    : Text('$currentLength/$maxLength'),
           textCapitalization: widget.textCapitalization,
           controller: widget.controller,
           focusNode: _focusNode,

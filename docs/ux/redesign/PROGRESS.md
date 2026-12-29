@@ -12,9 +12,87 @@
 | P6b Encaisser | Terminée | `feat/refonte-p6b-encaisser` | Validée le 28 décembre 2026 |
 | P7 Produits et stock | Terminée | `feat/refonte-p7-stock` | Validée le 28 décembre 2026 |
 | P8 Historique et retours | Terminée | `feat/refonte-p8-historique` | Validée le 29 décembre 2026 |
-| P9 à P13 | À faire | | |
+| P9 Caisse | Terminée | `feat/refonte-p9-caisse` | Validée le 29 décembre 2026 |
+| P10 à P13 | À faire | | |
 
 Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026.
+
+## P9 — 29 décembre 2026
+
+**Fait**
+
+- « Ma caisse » : ce qu'il devrait y avoir dans le tiroir, comment on arrive à ce montant, entrées et sorties, mouvements du jour. Caisse fermée : dernier comptage et bouton pour ouvrir.
+- « Ouvrir la caisse » : total seulement ou billets et pièces, reprise du dernier comptage, explication de ce qu'est le fond de caisse.
+- « Clôturer la caisse » en deux étapes : on compte sans voir le montant attendu, puis l'écart s'affiche. Une fenêtre demande de confirmer.
+- « Caisse clôturée », nouvel écran : l'écart et les chiffres du jour. « Terminé » mène à l'accueil.
+- Historique par jour, détail d'une session, « Il reste une étape » quand le serveur demande une explication.
+- « Passer la main » redessinée, toujours facultative.
+- Tablette et téléphone en paysage : deux colonnes. Sur tablette, le menu de gauche reste visible.
+- Calculs, règles, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
+- Captures dans [captures-p9](captures-p9/).
+
+**Décisions rendues pour cette phase**
+
+| Sujet | Décision |
+|---|---|
+| Montant du tiroir dans « Passer la main » | Caché, contrairement à la maquette : il aurait donné la réponse à la personne qui compte ensuite |
+| Chiffres de « Caisse clôturée » | Ceux du jour, comme l'accueil. Le caissier voit ses ventes, sans le bénéfice |
+| Billets, pièces, entrées et sorties d'une session | Gardés, repliés |
+
+**Protections**
+
+| Risque | Ce qui l'empêche |
+|---|---|
+| Montant attendu vu avant le comptage | Il n'est pas sur la page à l'étape 1, même hors de l'écran, sur les cinq tailles testées |
+| Écart sans explication | Bouton inactif ; des espaces seuls ne comptent pas |
+| Deux clôtures, ouvertures, mouvements ou renvois pour un double appui | Verrou dès le premier appui, et boutons inactifs 600 ms après leur apparition |
+| Page vidée ou quittée pendant l'enregistrement | Le comptage reste affiché ; le retour est bloqué jusqu'à la réponse |
+| Comptage perdu sur tablette en touchant le menu | Confirmation « Abandonner ce comptage ? » |
+| Vente ou retour interrompu perdu à l'ouverture | Pas de menu de gauche sur cet écran |
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Après la clôture | Détail de la session | « Caisse clôturée », puis l'accueil |
+| Écart | « Déficit », « Excédent » | « Il manque », « Il y a en trop ». L'historique garde « Écart » et « Excédent », comme la maquette |
+| Confirmation | Récapitulatif complet | Montant compté et écart |
+| Bouton de clôture sans explication | Actif, puis erreur | Inactif |
+| Pied du comptage | Nombre de billets et de pièces | Total seulement |
+| Ligne « Remboursements » | Toujours affichée | Seulement s'il y en a |
+
+Textes retirés, absents des maquettes : « Les montants finaux sont confirmés par le serveur », « Le mode choisi est gardé… », et la touche « 0 » du fond de caisse.
+
+**Écarts gardés avec les maquettes**
+
+- « Il reste une étape » : la maquette montre le montant du serveur et l'écart. Le téléphone ne les enregistre pas ; l'écran montre le montant compté et celui du téléphone. Les afficher demanderait une évolution à valider à part.
+- Personne qui a clôturé : non affichée. Elle est en base, mais l'app ne la lit pas encore. Celle qui a ouvert est affichée.
+- Quantités dans un cadre, car on peut aussi les taper. Pièce de 5 FCFA gardée.
+- Flèche de retour gardée sur tablette. Motifs sur deux lignes au lieu de défiler.
+- « Ce soir » et « Demain matin » ne s'affichent qu'aux heures où c'est vrai.
+- Impression du rapport de clôture (F-05) : hors de cette phase.
+
+**Corrigé pendant la phase**
+
+- Titre « Ouvrez la caisse pour rembourser », coupé sur iPhone (noté en P8).
+
+**Défauts déjà présents, non corrigés ici**
+
+- Certains petits boutons ont une zone d'accessibilité aussi large que leur colonne : VoiceOver encadre plus large que le bouton. L'action reste la bonne. À voir en P13.
+
+**Tests** — ajoutés : `cash_flow` et les images de référence `cash_golden`. Adaptés aux nouveaux textes : `cash_register_pages`, `cash_register_count_form`, `cash_register_handover`, `returns_pages`, `home_page_layout`.
+
+**Vérifié**
+
+- 2 018 tests réussis, aucun échec. Analyse et format sans remarque.
+- Dix-sept protections retirées une à une, dans une copie : un test échoue à chaque fois.
+- iPhone 18 Pro et iPad (A16) simulés, parcours entier joué par un robot : ouvrir, sortie, compter, tourner l'appareil, expliquer l'écart, confirmer, bilan, rouvrir, historique, session, « Passer la main ». Doubles appuis sur chaque bouton qui enregistre.
+- Bases des deux simulateurs relues : 28 000 attendus, 27 500 comptés, écart de 500 en moins ; une seule clôture, une seule sortie de 2 000, caisse rouverte une seule fois à 27 500.
+
+**Non vérifié**
+
+- Android et appareils réels ; clôture envoyée à un vrai serveur, et son refus ; lecteur d'écran.
+- Sur simulateur : la suite de « Clôturer et changer d'utilisateur » s'arrête au comptage. La fin est couverte par les tests.
 
 ## P8 — 29 décembre 2026
 
@@ -72,7 +150,7 @@ Les deux premiers défauts ont été trouvés par le robot sur l'iPhone simulé,
 
 **Défauts déjà présents, non corrigés ici**
 
-- Titre « Ouvrez la caisse pour rembourser » coupé sur iPhone : à traiter avec la caisse (P9).
+- Titre « Ouvrez la caisse pour rembourser » coupé sur iPhone : corrigé en P9.
 - Les messages d'impression couvrent quelques secondes le bouton du bas.
 - Les autres feuilles de l'app peuvent aussi se refermer sur un double appui très rapproché. Elles n'ont pas été vérifiées une à une.
 

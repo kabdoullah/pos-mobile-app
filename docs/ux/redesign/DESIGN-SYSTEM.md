@@ -171,6 +171,11 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | ★ `DashedRule` | Filet en pointillés du ticket ; remplace `ZigzagClipper`, supprimé car plus utilisé | P8 |
 | ★ `RangeCalendar` (`sales`) | Choix d'une période sur un mois, 90 jours en arrière ; aussi utilisé par Activité | P8 |
 | `SectionHeader` | Titre centré dans ses 44 de haut, comme les maquettes | P8 |
+| ★ `ShellFrame` (`core/router`) | Menu de gauche autour des pages ouvertes par-dessus les onglets, sur tablette. Demande une confirmation si une saisie est en cours | P9 |
+| ★ `CashPage` (`cash_register`) | Page de caisse : une colonne sur téléphone, deux sur tablette et en paysage, bouton fixé en bas | P9 |
+| ★ `CountResult`, `CashCalculation` (`cash_register`) | Attendu, compté et écart ; détail du calcul. Remplacent `DiscrepancyBadge` et `CashSummaryCard`, supprimés car plus utilisés | P9 |
+| ★ `popOnce` | Ferme une feuille ou une fenêtre une seule fois, même après deux appuis | P9 |
+| `AppTextField.counterFrom` | Le compteur de caractères n'apparaît qu'à l'approche de la limite. Sans ce réglage, rien ne change | P9 |
 
 ### Règles d'usage (P2)
 
