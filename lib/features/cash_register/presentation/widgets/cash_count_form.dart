@@ -7,13 +7,13 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/responsive/responsive.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
 import '../../domain/entities/cash_count.dart';
 import '../../domain/entities/denomination.dart';
 import '../providers/cash_register_providers.dart';
-import 'cash_page.dart';
 
 /// Largeur à partir de laquelle billets et pièces tiennent côte à côte.
 const double cashCountColumnsFrom = 660;

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../icons/app_icons.dart';
 
 /// En-tête d'un panneau posé à côté d'une liste : titre et actions, sans
 /// retour.
@@ -13,6 +16,7 @@ class PanelHeader extends StatelessWidget {
     this.actions = const [],
     this.isCompact = false,
     this.leading,
+    this.titleStyle,
     super.key,
   });
 
@@ -27,6 +31,9 @@ class PanelHeader extends StatelessWidget {
 
   /// Touche avant le titre (revenir à l'étape précédente).
   final Widget? leading;
+
+  /// Style du titre ; `null` = celui d'un panneau.
+  final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
@@ -55,12 +62,15 @@ class PanelHeader extends StatelessWidget {
                   child: Text(
                     title,
                     maxLines: 1,
-                    style: AppTypography.weight(
-                      isCompact
-                          ? AppTypography.screenTitle
-                          : AppTypography.dialogTitle,
-                      850,
-                    ).copyWith(color: AppColors.of(context).textPrimary),
+                    style:
+                        (titleStyle ??
+                                AppTypography.weight(
+                                  isCompact
+                                      ? AppTypography.screenTitle
+                                      : AppTypography.dialogTitle,
+                                  850,
+                                ))
+                            .copyWith(color: AppColors.of(context).textPrimary),
                   ),
                 ),
               ),
@@ -69,6 +79,23 @@ class PanelHeader extends StatelessWidget {
           ],
         ),
       ),
+    ),
+  );
+}
+
+/// Retour d'un [PanelHeader], pour une page qui n'a pas d'autre en-tête.
+class PanelBackKey extends StatelessWidget {
+  /// Crée la touche.
+  const PanelBackKey({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Retour',
+    onPressed: () => unawaited(Navigator.of(context).maybePop()),
+    icon: Icon(
+      Theme.of(context).platform == TargetPlatform.iOS
+          ? AppIcons.caretLeft
+          : AppIcons.arrowLeft,
     ),
   );
 }

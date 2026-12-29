@@ -48,10 +48,10 @@ Chaque règle est rejouée à la fin des phases indiquées. La colonne « Tests 
 | R-12 | Le comptage par billets et pièces est compris dans Starter | `subscription_entitlements_test`, `cash_register_count_form_test`, `cash_flow_test` | P9, P11 |
 | R-13 | Un caissier ne voit que ses ventes du jour | `sales_cashier_scope_test`, `home_amounts_test`, `history_pages_test` | P5, P8 |
 | R-14 | Un caissier ne voit ni prix d'achat ni marge | Vente : `history_pages_test` ; fiche produit : `inventory_product_permissions_test` | P7, P8 |
-| R-15 | Pages protégées inaccessibles sans permission | `auth_permissions_test` | P3, P10 |
+| R-15 | Pages protégées inaccessibles sans permission | `auth_permissions_test`, `team_flows_test` | P3, P10 |
 | R-16 | PIN : tentatives, blocage, 7 jours hors ligne | `auth_pages_ux_test`, `auth_pin_lockout_schedule_test`, `auth_session_lock_test`, `auth_entry_golden_test` | P4 |
 | R-17 | Pas de déconnexion caisse ouverte ni opérations non envoyées perdues | `cash_register_guards_test` | P9, P11 |
-| R-18 | Un téléphone ne quitte pas la boutique avec des ventes non envoyées | `devices_page_test` | P10 |
+| R-18 | Un téléphone ne quitte pas la boutique avec des ventes non envoyées | `devices_page_test`, `team_flows_test` | P10 |
 | R-19 | L'historique est limité à 30 jours en Découverte | `subscription_entitlements_test` | P8, P11 |
 | R-20 | Un double appui ne crée qu'un produit ; une photo qui échoue ne le perd pas | `catalog_product_photo_test` | P7 |
 | R-21 | Modifier un produit ne change jamais son stock | `catalog_product_form_save_test` | P7 |

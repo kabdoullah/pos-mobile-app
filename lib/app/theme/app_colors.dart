@@ -36,13 +36,6 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.actionText,
     required this.actionSubtle,
     required this.onActionSubtle,
-    required this.performance,
-    required this.performanceText,
-    required this.performanceSubtle,
-    required this.performanceMuted,
-    required this.compare,
-    required this.compareMuted,
-    required this.compareText,
     required this.success,
     required this.successSubtle,
     required this.warning,
@@ -100,27 +93,6 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Texte sur [actionSubtle].
   final Color onActionSubtle;
-
-  /// Graphiques d'activité. Provisoire, supprimé en P5 et P10.
-  final Color performance;
-
-  /// Texte de performance. Provisoire, supprimé en P5 et P10.
-  final Color performanceText;
-
-  /// Bande du bénéfice. Provisoire, supprimée en P5 et P10.
-  final Color performanceSubtle;
-
-  /// Barres secondaires. Provisoire, supprimé en P5 et P10.
-  final Color performanceMuted;
-
-  /// Série principale d'une répartition. Provisoire, supprimé en P5 et P10.
-  final Color compare;
-
-  /// Série secondaire d'une répartition. Provisoire, supprimé en P5 et P10.
-  final Color compareMuted;
-
-  /// Texte de comparaison. Provisoire, supprimé en P5 et P10.
-  final Color compareText;
 
   /// Statut positif (texte, point de statut).
   final Color success;
@@ -182,13 +154,6 @@ class AppColors extends ThemeExtension<AppColors> {
     actionText: Color(0xFF8A4A20),
     actionSubtle: Color(0xFFFEF3C7),
     onActionSubtle: Color(0xFF1C1107),
-    performance: Color(0xFF9A5527),
-    performanceText: Color(0xFF8A4A20),
-    performanceSubtle: Color(0xFFF5F3F2),
-    performanceMuted: Color(0xFFF1D6C1),
-    compare: Color(0xFF5C534D),
-    compareMuted: Color(0xFFDAD3CE),
-    compareText: Color(0xFF5C534D),
     success: Color(0xFF166534),
     successSubtle: Color(0xFFE9F5ED),
     warning: Color(0xFF8A4B00),
@@ -221,13 +186,6 @@ class AppColors extends ThemeExtension<AppColors> {
     actionText: Color(0xFFE3A979),
     actionSubtle: Color(0xFF48371A),
     onActionSubtle: Color(0xFFF5F0E8),
-    performance: Color(0xFFE3A979),
-    performanceText: Color(0xFFE3A979),
-    performanceSubtle: Color(0xFF211A14),
-    performanceMuted: Color(0xFF4A3A2C),
-    compare: Color(0xFFCFC3B8),
-    compareMuted: Color(0xFF4A3A2C),
-    compareText: Color(0xFFCFC3B8),
     success: Color(0xFF8AD6A0),
     successSubtle: Color(0xFF14301F),
     warning: Color(0xFFF6C77F),
@@ -282,13 +240,6 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? actionText,
     Color? actionSubtle,
     Color? onActionSubtle,
-    Color? performance,
-    Color? performanceText,
-    Color? performanceSubtle,
-    Color? performanceMuted,
-    Color? compare,
-    Color? compareMuted,
-    Color? compareText,
     Color? success,
     Color? successSubtle,
     Color? warning,
@@ -319,13 +270,6 @@ class AppColors extends ThemeExtension<AppColors> {
       actionText: actionText ?? this.actionText,
       actionSubtle: actionSubtle ?? this.actionSubtle,
       onActionSubtle: onActionSubtle ?? this.onActionSubtle,
-      performance: performance ?? this.performance,
-      performanceText: performanceText ?? this.performanceText,
-      performanceSubtle: performanceSubtle ?? this.performanceSubtle,
-      performanceMuted: performanceMuted ?? this.performanceMuted,
-      compare: compare ?? this.compare,
-      compareMuted: compareMuted ?? this.compareMuted,
-      compareText: compareText ?? this.compareText,
       success: success ?? this.success,
       successSubtle: successSubtle ?? this.successSubtle,
       warning: warning ?? this.warning,
@@ -362,13 +306,6 @@ class AppColors extends ThemeExtension<AppColors> {
       actionText: l(actionText, other.actionText),
       actionSubtle: l(actionSubtle, other.actionSubtle),
       onActionSubtle: l(onActionSubtle, other.onActionSubtle),
-      performance: l(performance, other.performance),
-      performanceText: l(performanceText, other.performanceText),
-      performanceSubtle: l(performanceSubtle, other.performanceSubtle),
-      performanceMuted: l(performanceMuted, other.performanceMuted),
-      compare: l(compare, other.compare),
-      compareMuted: l(compareMuted, other.compareMuted),
-      compareText: l(compareText, other.compareText),
       success: l(success, other.success),
       successSubtle: l(successSubtle, other.successSubtle),
       warning: l(warning, other.warning),

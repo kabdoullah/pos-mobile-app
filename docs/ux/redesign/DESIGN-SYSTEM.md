@@ -38,7 +38,7 @@ Les jetons d'`AppColors` gardent leur nom quand leur rôle ne change pas : les 1
 
 Écarts à connaître :
 
-- **`performance*` et `compare*` (sarcelle, indigo) disparaissent.** 19 usages dans 2 fichiers (`today_summary.dart`, `activity_timeline.dart`). En P1 ils reçoivent des valeurs du nouveau système, en P5 et P10 ils sont supprimés.
+- **`performance*` et `compare*` (sarcelle, indigo) disparaissent.** 19 usages dans 2 fichiers (`today_summary.dart`, `activity_timeline.dart`). Ils ont reçu des valeurs du nouveau système en P1 et sont supprimés depuis la P10.
 - **`ColorScheme.secondary`** valait la couleur de réussite ; la maquette y met la couleur de lien. Un seul écran la lisait, le scanner de produit (cadre de visée) : il utilise désormais `AppColors.onCamera`, lisible sur l'image de la caméra dans les deux thèmes.
 - **`action` ne sert plus qu'aux fonds.** En sombre, la nouvelle valeur n'atteint pas 4,5:1 sur le fond de l'app : les textes, icônes et contours qui l'utilisaient passent à `actionText` ou `selectedBorder`.
 - **Fond et surface deviennent tous deux blancs en clair.** Les blocs distingués par leur seule couleur (`FlatList`, `AppCard`) reposent désormais sur les filets.
@@ -176,6 +176,10 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | ★ `CountResult`, `CashCalculation` (`cash_register`) | Attendu, compté et écart ; détail du calcul. Remplacent `DiscrepancyBadge` et `CashSummaryCard`, supprimés car plus utilisés | P9 |
 | ★ `popOnce` | Ferme une feuille ou une fenêtre une seule fois, même après deux appuis | P9 |
 | `AppTextField.counterFrom` | Le compteur de caractères n'apparaît qu'à l'approche de la limite. Sans ce réglage, rien ne change | P9 |
+| ★ `ShellPage` (`core/router`) | Page ouverte par-dessus un onglet : en-tête, retour et menu de gauche sur tablette | P10 |
+| ★ `LinkRow`, `RowCaret`, `PanelBackKey` | Ligne qui ouvre une page, sa flèche ; touche de retour d'un panneau | P10 |
+| `IconRow.isStacked`, `IconRow.subtitleSpan` | Action sous le texte quand il est agrandi ; détail avec une partie en couleur | P10 |
+| ★ `ActivityRow` (`activity`) | Une opération du journal. Remplace `ActivityTimeline`, supprimée car plus utilisée | P10 |
 
 ### Règles d'usage (P2)
 
@@ -184,6 +188,7 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 - **Bandeau** : toujours `NoticeBanner`, avec une icône et un titre ou une phrase.
 - **Montant à annoncer au client** (monnaie à rendre, reste en mobile money) : `AmountBanner`. Le montant passe sous le libellé quand la place manque ; il n'est jamais coupé.
 - **Boutons qui se suivent à la même place** : `LateTapGuard`, pour qu'un double appui ne touche pas l'étape suivante.
+- **Feuille ouverte à la suite d'une autre** : `isDismissible: false`, sinon le second appui d'un double appui la referme.
 - **Champ dont le résultat s'affiche dessous** : `visibleBelow`, pour que le clavier ne le cache pas.
 - **Étapes de vente** (`SaleStepLayout`) : la même vue sert au téléphone (`page`), au téléphone en paysage (`compact`) et au panneau de la tablette (`panel`). Elle suit la place reçue, pas l'écran.
 - **Libellé trop long** : deux lignes, jamais « … ». Dans un bouton, le montant reste avec « FCFA ».

@@ -13,9 +13,86 @@
 | P7 Produits et stock | Terminée | `feat/refonte-p7-stock` | Validée le 28 décembre 2026 |
 | P8 Historique et retours | Terminée | `feat/refonte-p8-historique` | Validée le 29 décembre 2026 |
 | P9 Caisse | Terminée | `feat/refonte-p9-caisse` | Validée le 29 décembre 2026 |
-| P10 à P13 | À faire | | |
+| P10 Équipe, activité, appareils | Terminée | `feat/refonte-p10-equipe` | Validée le 29 décembre 2026 |
+| P11 à P13 | À faire | | |
 
 Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026.
+
+## P10 — 29 décembre 2026
+
+**Fait**
+
+- « Équipe » : activité et appareils en tête, puis les employés avec leurs ventes du jour. Filtres « Actifs », « En attente », et recherche à partir de six membres.
+- Fiche d'un employé : ventes du jour, rôle, code PIN, puis les actions. « Désactiver » est à part, en bas.
+- Ajouter un employé : nom et rôle, mot de passe du compte, puis le code d'activation en grand.
+- « Activité » : ce qui s'est passé, par jour. Filtres par nature, période et membre.
+- « Appareils » : téléphones actifs et retirés. « Retirer » pour celui-ci, « Révoquer » pour les autres.
+- « Opérations à vérifier », « Opérations refusées » et « Accès réservé » au nouveau style.
+- Tablette : la liste à gauche, la fiche à droite. Le menu de gauche reste visible sur toutes ces pages.
+- Droits, règles, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
+- Captures dans [captures-p10](captures-p10/).
+
+**Décisions rendues pour cette phase**
+
+| Sujet | Décision |
+|---|---|
+| Propriétaire dans la liste | Comme la maquette : montant du jour, et une fiche à lire, sans action |
+| Période d'« Activité » à l'ouverture | Aujourd'hui, au lieu de 7 jours. Les 7 jours restent au choix |
+| Version de l'app dans « Appareils » | Gardée, alors que la maquette ne la montre pas |
+
+**Protections**
+
+| Risque | Ce qui l'empêche |
+|---|---|
+| Code d'activation perdu avant d'être noté | Ni un appui à côté ni le retour du téléphone ne ferment la feuille |
+| Code montré une seconde fois | Il n'est gardé nulle part : une fois la feuille fermée, il faut en créer un autre |
+| Révocation par quelqu'un d'autre | Mot de passe du compte, valable 5 minutes |
+| Téléphone retiré avec des ventes à envoyer | Le nombre est lu dans la base au moment de l'appui ; s'il en reste, le retrait est refusé |
+| Deux employés, codes ou révocations pour un double appui | Verrou dès le premier appui |
+| Actions sur le propriétaire | Absentes de sa fiche |
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Retirer ce téléphone | Bouton en bas de page | Sur la ligne de ce téléphone |
+| « Actif » sur chaque employé | Affiché | Rien : seuls « en attente », « désactivé » et « suspendu » sont écrits |
+| Journal | Frise, avec le nombre d'opérations par jour | Liste simple, sans ce nombre |
+| Feuilles « Ajouter », « Modifier » et mot de passe | Un appui à côté les fermait | Fermeture par la croix ou le retour |
+
+**Écarts gardés avec les maquettes**
+
+- Bandeau « opérations à vérifier » dans « Équipe » : non dessiné, mais c'est le seul accès à cet écran.
+- Note « ventes du jour enregistrées sur ce téléphone » : le montant ne compte pas les autres téléphones.
+- Filtre « Événements » et mentions « hors ligne » et « à vérifier » du journal.
+- Sans la formule Business, « Activité » reste visible et ouvre l'offre : les maquettes se contredisent sur ce point.
+- Page protégée ouverte sans droit : toujours renvoyée à l'accueil.
+- Onglets de la fiche (F-09), alerte sur l'accueil (F-10), recherche et filtre par appareil (B-05), dernier opérateur d'un appareil (B-06) : hors de cette phase.
+
+**Corrigé pendant la phase, défauts déjà présents**
+
+- Double appui sur « Annuler » ou « Confirmer » d'une fenêtre : la page du dessous se fermait aussi. Concernait toute l'app.
+- Retrait d'un téléphone : le nombre de ventes à envoyer pouvait ne pas être encore chargé, et le retrait passer.
+- Double appui sur « Ajouter » : la feuille du mot de passe s'ouvrait et se refermait aussitôt. Trouvé sur simulateur.
+- « En attente d'… », coupé dans la liste (noté en P1).
+- Le lecteur d'écran lisait l'initiale avant le nom : « K, Koffi ».
+
+**Défaut déjà présent, non corrigé ici**
+
+- Dans les 5 minutes après un mot de passe, « Réinitialiser le code PIN » agit sans rien demander.
+
+**Tests** — ajoutés : `team_flows` et les images de référence `team_golden`. Adaptés : `team_page`, `member_detail_page`, `devices_page`, `activity_feed`, `activity_operations_to_review`, `settings_page_layout`, `sales_history_logic`, `core_dark_mode_contrast`.
+
+**Vérifié**
+
+- 2 092 tests réussis, aucun échec. Analyse et format sans remarque.
+- Dix-huit protections retirées une à une, dans une copie : un test échoue pour dix-sept. La dernière fait double emploi : le mot de passe est redemandé par une autre voie.
+- iPhone 18 Pro et iPad (A16) simulés, parcours entier joué par un robot : ajouter, mot de passe faux puis juste, code, tourner l'appareil, fiche, désactiver, activité, filtre par membre, à vérifier, retrait refusé, révoquer, puis hors ligne.
+
+**Non vérifié**
+
+- Android et appareils réels ; vrai serveur (les réponses de l'équipe, des appareils et du journal étaient simulées) ; lecteur d'écran.
+- Sur simulateur : « Modifier », « Réactiver », « Réinitialiser le code PIN » et le retrait accepté. Les tests les couvrent.
 
 ## P9 — 29 décembre 2026
 
@@ -578,7 +655,7 @@ Essai fait dans une copie jetable, sur iPhone 18 Pro simulé (iOS 27). Aucun cod
 - Hauteurs des boutons et des champs reportées en P2 : elles changent avec les composants, et un test existant les fixe.
 - `heading` (titre d'état vide) inchangé jusqu'à P2.
 
-**Coupures de texte déjà présentes avant P1**, à traiter avec leur écran : « Mobile mo… » et « Touchez pour m… » à l'encaissement (P6b), « Propriétai-re » au déverrouillage (P4), « Vente n° 1… » (P8), « En attente d'… » dans l'équipe (P10).
+**Coupures de texte déjà présentes avant P1**, à traiter avec leur écran : « Mobile mo… » et « Touchez pour m… » à l'encaissement (P6b), « Propriétai-re » au déverrouillage (P4), « Vente n° 1… » (P8), « En attente d'… » dans l'équipe (corrigé en P10).
 
 **Non vérifié**
 

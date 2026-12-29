@@ -40,15 +40,15 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-31 | Thèmes clair, sombre, système | Tous | P1 | **Validé**. Mécanisme déjà présent, couleurs changées | Démarrage, contraste | Validée le 28/12 |
 | D-32 | Animations | Tous | P1, P2, puis chaque écran | **En cours** : touches, feuilles et chargements en P2 ; le reste avec chaque écran | Animations réduites | En attente |
 | D-33 | Navigation adaptative | Navigation | P3 | **Validé** | 599/600, 1199/1200, rotation, texte à 200 % | Validée le 28/12 |
-| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : Vendre, Encaisser, Stock, Historique et Caisse faits, les autres dans leur phase | Portrait, paysage, rotation | En attente |
+| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : Vendre, Encaisser, Stock, Historique, Caisse et Équipe faits, les autres dans leur phase | Portrait, paysage, rotation | En attente |
 | D-35 | Choix du profil | Profils | P4 | **Validé** (A-12 : deux écrans, dernier profil ouvert directement) ; recherche : F-08 | Retour aux profils, dernier profil, images | Validée le 28/12 |
 | D-36 | Saisie du PIN | PIN | P4 | **Validé** | Tentatives, blocage, images | Validée le 28/12 |
 | D-37 | Passation facultative | Passation | P9 | **Testé** | Trois actions | En attente |
-| D-38 | Gestion de l'équipe | Équipe | P10 | **À faire** | Recherche, filtres | En attente |
-| D-39 | Fiche employé | Fiche employé | P10 | **À faire** selon la maquette ; onglets : F-09, B-06 | Droits | En attente |
-| D-40 | Journal d'activité | Activité | P10 | **À faire** selon la maquette ; appareil et recherche : B-05 | Filtres | En attente |
-| D-41 | Appareils | Appareils | P10 | **À faire** selon la maquette ; dernier opérateur : B-06 | Révocation | En attente |
-| D-42 | Opérations à vérifier | À vérifier | P10 | **À faire** pour l'écran ; alerte d'accueil : F-10 | Motif, employé | En attente |
+| D-38 | Gestion de l'équipe | Équipe | P10 | **Testé** | Recherche, filtres | Validée le 29/12 |
+| D-39 | Fiche employé | Fiche employé | P10 | **Testé** ; onglets : F-09, B-06 | Droits | Validée le 29/12 |
+| D-40 | Journal d'activité | Activité | P10 | **Testé** ; ouvert sur aujourd'hui ; appareil et recherche : B-05 | Filtres | Validée le 29/12 |
+| D-41 | Appareils | Appareils | P10 | **Testé** ; version de l'app gardée ; dernier opérateur : B-06 | Révocation | Validée le 29/12 |
+| D-42 | Opérations à vérifier | À vérifier | P10 | **Testé** pour l'écran ; alerte d'accueil : F-10 | Motif, employé | Validée le 29/12 |
 | D-43 | États vides | Tous | P2, puis chaque écran | **En cours** : composant refait en P2 ; textes et actions avec chaque écran | Action selon le rôle | En attente |
 | D-44 | Chargements | Tous | P2, puis chaque écran | **En cours** : respiration en P2 ; formes de contenu avec chaque écran | Données gardées | En attente |
 | D-45 | Messages contextuels | Tous | P2, puis chaque écran | **En cours** : `NoticeBanner` en P2 ; le choix du message avec chaque écran | Bon composant | En attente |

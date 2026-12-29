@@ -12,7 +12,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/router/app_router.dart';
-import 'package:mobile/core/widgets/amount_display.dart';
 import 'package:mobile/core/sync/rejected_operation.dart';
 import 'package:mobile/core/sync/sync_orchestrator.dart';
 import 'package:mobile/core/sync/sync_providers.dart';
@@ -224,12 +223,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Opérations refusées'));
       await tester.pumpAndSettle();
-      expect(find.text('Vente'), findsOneWidget);
-      expect(find.text('Membre désactivé'), findsOneWidget);
-      expect(
-        tester.widget<AmountDisplay>(find.byType(AmountDisplay)).amount,
-        Decimal.parse('12500'),
-      );
+      expect(find.text('Vente, 12\u00A0500 FCFA'), findsOneWidget);
+      expect(find.text('1 déc. 2026, 09:30\nMembre désactivé'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

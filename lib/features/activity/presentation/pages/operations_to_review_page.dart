@@ -8,8 +8,12 @@ import 'package:intl/intl.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/network/error_mapper.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/main_shell.dart';
+import '../../../../core/router/shell_page.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../sales/providers/sales_di_providers.dart';
 import '../../domain/entities/review_operation.dart';
@@ -26,20 +30,24 @@ class OperationsToReviewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(operationsToReviewProvider);
-    return AppScaffold(
+    return ShellPage(
+      branch: ShellBranch.settings,
       title: 'Opérations à vérifier',
       body: switch (list) {
         AsyncData(:final value) when value.items.isEmpty => const EmptyState(
-          icon: Icons.check_circle_outline,
+          icon: AppIcons.check,
           title: 'Rien à vérifier',
-          message:
-              'Aucune opération n’a été faite hors ligne pendant un '
-              'changement de droits.',
+          message: 'Aucune opération n’attend votre contrôle.',
         ),
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.refresh(operationsToReviewProvider.future),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               Text(
                 'Ces opérations ont été faites hors ligne pendant que les '
@@ -49,13 +57,9 @@ class OperationsToReviewPage extends ConsumerWidget {
                   color: AppColors.of(context).textSecondary,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              FlatList(
-                children: [
-                  for (final operation in value.items)
-                    _ReviewRow(operation: operation),
-                ],
-              ),
+              const SizedBox(height: 14),
+              for (final operation in value.items)
+                _ReviewRow(operation: operation),
               if (value.nextCursor != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 const _LoadMoreButton(),
@@ -64,13 +68,19 @@ class OperationsToReviewPage extends ConsumerWidget {
           ),
         ),
         AsyncError(:final error) => EmptyState(
-          icon: Icons.error_outline,
+          icon: AppIcons.warning,
           title: 'Chargement impossible',
           message: errorToFrench(error),
           actionLabel: 'Réessayer',
           onAction: () => ref.invalidate(operationsToReviewProvider),
         ),
-        _ => const Center(child: AppLoadingIndicator()),
+        _ => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SkeletonBox(height: 120),
+          ),
+        ),
       },
     );
   }
@@ -101,9 +111,11 @@ class _LoadMoreButtonState extends ConsumerState<_LoadMoreButton> {
   }
 
   @override
-  Widget build(BuildContext context) => _loading
-      ? const Center(child: AppLoadingIndicator.small())
-      : SecondaryButton(label: 'Voir plus', onPressed: _loadMore);
+  Widget build(BuildContext context) => SecondaryButton(
+    label: 'Voir plus',
+    isLoading: _loading,
+    onPressed: _loadMore,
+  );
 }
 
 class _ReviewRow extends ConsumerWidget {
@@ -150,40 +162,53 @@ class _ReviewRow extends ConsumerWidget {
       ReviewOperationKind.cashClose => true,
       _ => false,
     };
+    final isStacked = context.hasLargeText;
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          operation.kind.label,
+          style: AppTypography.bodyStrong.copyWith(color: colors.textPrimary),
+        ),
+        if (author != null)
+          Text(
+            author,
+            style: AppTypography.meta.copyWith(color: colors.textPrimary),
+          ),
+        Text(
+          'Faite le $made (heure du téléphone)\nReçue le $received',
+          style: AppTypography.metaRegular.copyWith(
+            color: colors.textSecondary,
+            fontFeatures: AppTypography.tabularFigures,
+          ),
+        ),
+      ],
+    );
     return MergeSemantics(
       child: InkWell(
         onTap: opens ? () => _open(context, ref) : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Row(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: colors.border)),
+          ),
+          // Texte agrandi : le montant passe dessous, le texte garde sa place.
+          child: Flex(
+            direction: isStacked ? Axis.vertical : Axis.horizontal,
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: isStacked ? AppSpacing.xs : AppSpacing.s12,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(operation.kind.label, style: AppTypography.body),
-                    if (author != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        author,
-                        style: AppTypography.meta.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Faite le $made (heure du téléphone)\nReçue le $received',
-                      style: AppTypography.meta.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              if (isStacked) details else Expanded(child: details),
               if (amount != null)
-                AmountDisplay(amount: amount, size: AmountSize.small),
+                Text.rich(
+                  amountSpan(
+                    amount,
+                    AppTypography.figureSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontFeatures: AppTypography.tabularFigures,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../icons/app_icons.dart';
+import 'icon_tile.dart';
+import 'loading_indicator.dart';
 
 /// Ligne d'une liste : une tuile, un titre, une précision, et à droite un
 /// chiffre ou un bouton. Filet dessous.
@@ -12,9 +15,11 @@ class IconRow extends StatelessWidget {
     required this.leading,
     required this.title,
     this.subtitle,
+    this.subtitleSpan,
     this.trailing,
     this.titleColor,
     this.minHeight = AppSpacing.rowHeight,
+    this.isStacked = false,
     this.onTap,
     super.key,
   });
@@ -28,6 +33,9 @@ class IconRow extends StatelessWidget {
   /// Précision sous le titre.
   final String? subtitle;
 
+  /// Précision mise en forme (un mot en couleur), à la place de [subtitle].
+  final InlineSpan? subtitleSpan;
+
   /// Contenu à droite.
   final Widget? trailing;
 
@@ -37,13 +45,18 @@ class IconRow extends StatelessWidget {
   /// Hauteur minimale.
   final double minHeight;
 
+  /// Place [trailing] sous le texte (texte agrandi).
+  final bool isStacked;
+
   /// Action de la ligne ; `null` = ligne à lire.
   final VoidCallback? onTap;
+
+  static TextSpan? _span(String? text) =>
+      text == null ? null : TextSpan(text: text);
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final subtitle = this.subtitle;
     final trailing = this.trailing;
     final onTap = this.onTap;
     final row = Container(
@@ -68,18 +81,19 @@ class IconRow extends StatelessWidget {
                     color: titleColor ?? colors.textPrimary,
                   ),
                 ),
-                if (subtitle != null)
-                  Text(
-                    subtitle,
+                if (subtitleSpan ?? _span(subtitle) case final span?)
+                  Text.rich(
+                    span,
                     style: AppTypography.metaRegular.copyWith(
                       color: colors.textSecondary,
                       fontFeatures: AppTypography.tabularFigures,
                     ),
                   ),
+                if (isStacked) ?trailing,
               ],
             ),
           ),
-          if (trailing != null) ...[
+          if (trailing != null && !isStacked) ...[
             const SizedBox(width: AppSpacing.sm),
             trailing,
           ],
@@ -93,4 +107,57 @@ class IconRow extends StatelessWidget {
             child: InkWell(onTap: onTap, child: row),
           );
   }
+}
+
+/// Ligne qui ouvre un écran : une icône, un titre et un chevron.
+class LinkRow extends StatelessWidget {
+  /// Crée la ligne.
+  const LinkRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.isLoading = false,
+    super.key,
+  });
+
+  /// Icône de la tuile.
+  final IconData icon;
+
+  /// Titre.
+  final String title;
+
+  /// Précision sous le titre.
+  final String? subtitle;
+
+  /// Remplace le chevron par un indicateur pendant une écriture.
+  final bool isLoading;
+
+  /// Ouvre l'écran.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => IconRow(
+    leading: IconTile(icon),
+    title: title,
+    subtitle: subtitle,
+    minHeight: 62,
+    trailing: isLoading ? const AppLoadingIndicator.small() : const RowCaret(),
+    onTap: onTap,
+  );
+}
+
+/// Chevron à droite d'une ligne qui ouvre un écran.
+class RowCaret extends StatelessWidget {
+  /// Crée le chevron.
+  const RowCaret({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Icon(
+      AppIcons.caretRight,
+      size: 18,
+      color: AppColors.of(context).textSecondary,
+    ),
+  );
 }

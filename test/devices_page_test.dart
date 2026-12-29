@@ -130,11 +130,16 @@ void main() {
       'appareil actif', (tester) async {
     await pump(tester);
 
-    expect(find.text('Tecno Spark 10 · Cet appareil'), findsOneWidget);
+    expect(find.text('Tecno Spark 10'), findsOneWidget);
+    expect(find.text('Cet appareil, Android, version 16'), findsOneWidget);
     expect(find.text('Samsung SM-A125F'), findsOneWidget);
-    expect(find.text('Révoqué par sécurité'), findsOneWidget);
+    expect(
+      find.textContaining('Android, version 16, vu le 5 déc. à'),
+      findsOneWidget,
+    );
+    expect(find.text('Révoqué par sécurité, 4 déc.'), findsOneWidget);
     expect(find.text('Révoquer'), findsOneWidget);
-    expect(find.text('Retirer cet appareil'), findsOneWidget);
+    expect(find.text('Retirer'), findsOneWidget);
   });
 
   testWidgets('révocation : mot de passe demandé, puis appareil retiré', (
@@ -147,7 +152,7 @@ void main() {
     await enterPassword(tester, 'secret123');
 
     expect(repo.revoked, [(id: 'd2', token: 'step-1')]);
-    expect(find.text('Révoqué par vous'), findsOneWidget);
+    expect(find.text('Révoqué par vous, 6 déc.'), findsOneWidget);
     expect(find.text('Révoquer'), findsNothing);
   });
 
