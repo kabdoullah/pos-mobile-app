@@ -11,6 +11,7 @@ import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/core/router/main_shell.dart';
+import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
@@ -111,7 +112,10 @@ void main() {
     await _pump(tester);
     await tester.enterText(find.byType(TextField), '1500');
     await tester.pumpAndSettle();
-    expect(find.text('1 vente'), findsOneWidget);
+    expect(
+      find.text('1 vente, ${formatAmount(Decimal.fromInt(1500))}'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.bySemanticsLabel('Vendre'));
     await tester.pumpAndSettle();
@@ -119,7 +123,10 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Historique'));
     await tester.pumpAndSettle();
 
-    expect(find.text('3 ventes'), findsOneWidget);
+    expect(
+      find.text('3 ventes, ${formatAmount(Decimal.fromInt(3100))}'),
+      findsOneWidget,
+    );
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       isEmpty,
@@ -139,7 +146,10 @@ void main() {
     await tester.tap(find.text('fermer le détail'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 vente'), findsOneWidget);
+    expect(
+      find.text('1 vente, ${formatAmount(Decimal.fromInt(1500))}'),
+      findsOneWidget,
+    );
     expect(find.text('1500'), findsOneWidget);
   });
 

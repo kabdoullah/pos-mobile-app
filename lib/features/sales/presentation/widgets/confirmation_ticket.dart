@@ -82,7 +82,7 @@ class ConfirmationTicket extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: detail.copyWith(height: 1.2),
                 ),
-                const _Dashes(),
+                const DashedRule(),
                 for (final item in items) ...[
                   _TicketRow(
                     label: keepMeasureTogether(item.productName),
@@ -101,7 +101,7 @@ class ConfirmationTicket extends StatelessWidget {
                       style: detail,
                     ),
                 ],
-                if (items.isNotEmpty) const _Dashes(),
+                if (items.isNotEmpty) const DashedRule(),
                 if (sale.discountAmount > Decimal.zero) ...[
                   _TicketRow(
                     label: 'Sous-total',
@@ -179,40 +179,6 @@ class _TicketRow extends StatelessWidget {
             ),
     );
   }
-}
-
-/// Tirets entre deux parties du ticket.
-class _Dashes extends StatelessWidget {
-  const _Dashes();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-    child: CustomPaint(
-      size: const Size.fromHeight(2),
-      painter: _DashPainter(AppColors.of(context).keyBorder),
-    ),
-  );
-}
-
-class _DashPainter extends CustomPainter {
-  const _DashPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2;
-    for (var x = 0.0; x < size.width; x += 10) {
-      final end = x + 6 < size.width ? x + 6 : size.width;
-      canvas.drawLine(Offset(x, 1), Offset(end, 1), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// Papier du ticket : fond, contour fin et dents en bas.

@@ -25,9 +25,9 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-16 | Ajustement du stock | Ajuster | P7 | **Testé** pour entrée et sortie ; inventaire : F-04 | Calcul du stock | En attente |
 | D-17 | Catégories accessibles | Stock, Vendre | P7 | **Testé** | Accès, création rapide | En attente |
 | D-18 | Alertes de stock | Stock, Accueil | P5, P7 | **Testé** : accueil en P5, filtres et ordre en P7 | Compteurs, filtres | En attente |
-| D-19 | Recherche et filtres | Historique, Stock | P7, P8 | **En cours** : Stock en P7 ; Historique en P8 | Remise à zéro, retour | En attente |
-| D-20 | Bouton « Retourner des articles » | Détail d'une vente | P8 | **Bloqué** (A-11) | Visible à 360 × 640 | En attente |
-| D-21 | Retour en deux étapes | Retour | P8 | **À faire** | Parcours complet | En attente |
+| D-19 | Recherche et filtres | Historique, Stock | P7, P8 | **Testé** : Stock en P7, Historique en P8 | Remise à zéro, retour | En attente |
+| D-20 | Bouton « Retourner des articles » | Détail d'une vente | P8 | **Testé** : fixé en bas (A-11) | Visible à 360 × 640 | En attente |
+| D-21 | Retour en deux étapes | Retour | P8 | **Testé** | Parcours complet | En attente |
 | D-22 | Ouverture de caisse | Ouvrir la caisse | P9 | **À faire** | Droits Starter | En attente |
 | D-23 | Clôture en deux étapes | Clôturer | P9 | **À faire** | Aveugle, écart | En attente |
 | D-24 | Phrases des écarts | Clôturer | P9 | **À faire** | Manque, surplus, juste | En attente |

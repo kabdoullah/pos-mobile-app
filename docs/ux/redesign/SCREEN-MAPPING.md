@@ -73,8 +73,8 @@ Le panier dépliable sans quitter le catalogue (D-07) n'est dessiné que sur tab
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
 | `Historique`, `Historique-Sombre`, `Historique-Vide`, `Historique-Erreur`, `Historique-Hors-Ligne`, `Historique-Periode`, `Role-Caissier-Historique` | `/sales/history` | sales_history_page, date_range_filter_sheet | 1 | Élevé : portée du caissier, 30 jours en Découverte | P8 |
-| `Vente-Detail`, `Role-Caissier-Vente` | `/sales/:id` | sale_detail_page, receipt_ticket, returns/…/sale_returns_section | 1, 2 : retour toujours visible ; **4** : « Espèces reçues » et « Rendu » ne sont pas enregistrés (A-09, B-02) ; 5 : place du bouton (A-11) | Élevé | P8 |
-| `Retour-Articles`, `Retour-Remboursement`, `Retour-Confirmer`, `Retour-Enregistre` | `/sales/:id/return` | sale_return_page, return_confirmation_sheet, return_success_view | 1. Les 2 étapes existent (D-21) | **Critique** : argent et stock | P8 |
+| `Vente-Detail`, `Role-Caissier-Vente` | `/sales/:id` | sale_detail_page, sale_detail_view, returns/…/sale_returns_section | 1, 2 : retour toujours visible ; 4 : « Espèces reçues » et « Rendu » ne sont pas enregistrés, donc remplacés par le moyen de paiement (A-09, B-02) ; bouton fixé en bas (A-11) | Élevé | P8 |
+| `Retour-Articles`, `Retour-Remboursement`, `Retour-Confirmer`, `Retour-Enregistre` | `/sales/:id/return` | sale_return_page, sale_return_view, return_quantities_step, return_refund_step, return_confirmation_sheet, return_success_view | 1. Les 2 étapes existent (D-21) | **Critique** : argent et stock | P8 |
 
 ## Caisse (P9)
 

@@ -83,7 +83,28 @@ class _FakeReturns implements ReturnsRepository {
   }
 }
 
+/// Bas du détail d'une vente : les retours, puis « Retourner des articles ».
+class _SaleReturns extends StatelessWidget {
+  const _SaleReturns({required this.sale});
+
+  final Sale sale;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      SaleReturnsSection(sale: sale),
+      ReturnArticlesBar(sale: sale),
+    ],
+  );
+}
+
 class _MockCashRegister extends Mock implements CashRegisterRepository {}
+
+/// « Rembourser 1 000 FCFA », en bas de l'étape 2.
+final _refundButton = find.widgetWithText(
+  PrimaryButton,
+  keepCurrencyWithAmount('Rembourser ${formatFcfa(Decimal.fromInt(1000))}'),
+);
 
 /// Caisse ouverte : un remboursement en espèces l'exige.
 final _openSession = CashSession(
@@ -184,7 +205,7 @@ void main() {
     testWidgets('action proposée tant qu’il reste un article', (tester) async {
       await pump(
         tester,
-        SaleReturnsSection(sale: sale()),
+        _SaleReturns(sale: sale()),
         _FakeReturns(lines: [coca()]),
       );
       expect(find.text('Retourner des articles'), findsOneWidget);
@@ -193,19 +214,19 @@ void main() {
     testWidgets('plus d’action quand tout est retourné', (tester) async {
       await pump(
         tester,
-        SaleReturnsSection(sale: sale()),
+        _SaleReturns(sale: sale()),
         _FakeReturns(lines: [coca(returned: 2)], returns: [existing()]),
       );
       expect(find.text('Retourner des articles'), findsNothing);
-      expect(find.text('Retour #3'), findsOneWidget);
-      expect(find.text('2 × Coca 33cl · remis en stock'), findsOneWidget);
+      expect(find.text('Retour n° 3'), findsOneWidget);
+      expect(find.text('2 × Coca 33cl, remis en stock'), findsOneWidget);
       expect(find.text('Synchronisé'), findsOneWidget);
     });
 
     testWidgets('vente non synchronisée : retour indisponible', (tester) async {
       await pump(
         tester,
-        SaleReturnsSection(sale: sale(receipt: 0)),
+        _SaleReturns(sale: sale(receipt: 0)),
         _FakeReturns(lines: [coca()]),
       );
       expect(find.text('Retourner des articles'), findsNothing);
@@ -218,7 +239,7 @@ void main() {
     testWidgets('retour refusé par le serveur signalé', (tester) async {
       await pump(
         tester,
-        SaleReturnsSection(sale: sale()),
+        _SaleReturns(sale: sale()),
         _FakeReturns(
           // Un retour refusé ne compte plus dans les quantités rendues.
           lines: [coca()],
@@ -252,7 +273,10 @@ void main() {
           theme: theme,
         );
         expect(tester.takeException(), isNull);
-        expect(find.text('Choisissez au moins un article'), findsOneWidget);
+        expect(
+          find.text('Touchez + pour chaque article rapporté.'),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byTooltip('Augmenter'));
         await tester.pumpAndSettle();
@@ -260,7 +284,7 @@ void main() {
         expect(find.text('Sera remis en stock'), findsNothing);
         await tester.tap(find.text('Continuer'));
         await tester.pumpAndSettle();
-        expect(find.text('Étape 2 sur 2'), findsOneWidget);
+        expect(find.text('2 sur 2'), findsOneWidget);
         expect(find.text('Sera remis en stock'), findsOneWidget);
         expect(find.text('Choisissez le motif'), findsOneWidget);
 
@@ -273,7 +297,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Produit défectueux'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Continuer'));
+        await tester.tap(_refundButton);
         await tester.pumpAndSettle();
 
         // Récapitulatif : enregistrement impossible sans attester le
@@ -296,7 +320,7 @@ void main() {
         expect(find.text('Terminé'), findsOneWidget);
         await tester.drag(find.byType(ListView), const Offset(0, -300));
         await tester.pumpAndSettle();
-        expect(find.text('Enregistré · en attente de synchro'), findsOneWidget);
+        expect(find.text('En attente de synchro'), findsOneWidget);
         expect(tester.takeException(), isNull);
         final saved = repository.created.single;
         expect(saved.refundAmount, Decimal.fromInt(1000));
@@ -327,7 +351,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Produit défectueux'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continuer'));
+      await tester.tap(_refundButton);
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Checkbox));
       await tester.pumpAndSettle();
@@ -400,10 +424,10 @@ void main() {
       await tester.tap(find.text('Continuer'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.textContaining('Vente payée en mixte'),
+        find.textContaining('payé en deux parties'),
         100,
       );
-      expect(find.textContaining('Vente payée en mixte'), findsOneWidget);
+      expect(find.textContaining('payé en deux parties'), findsOneWidget);
       final cash = tester.widget<QuickChoiceButton>(
         find.widgetWithText(QuickChoiceButton, 'Espèces'),
       );
@@ -418,16 +442,16 @@ void main() {
         SaleReturnPage(sale: sale()),
         _FakeReturns(lines: [coca()]),
       );
-      expect(find.text('Étape 1 sur 2'), findsOneWidget);
+      expect(find.text('1 sur 2'), findsOneWidget);
       await tester.tap(find.byTooltip('Augmenter'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continuer'));
       await tester.pumpAndSettle();
-      expect(find.text('Étape 2 sur 2'), findsOneWidget);
+      expect(find.text('2 sur 2'), findsOneWidget);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
-      expect(find.text('Étape 1 sur 2'), findsOneWidget);
+      expect(find.text('1 sur 2'), findsOneWidget);
       expect(find.byType(SaleReturnPage), findsOneWidget);
       final stepper = tester.widget<QuantityStepper>(
         find.byType(QuantityStepper),

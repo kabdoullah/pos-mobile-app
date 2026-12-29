@@ -40,14 +40,14 @@ Chaque règle est rejouée à la fin des phases indiquées. La colonne « Tests 
 | R-04 | Le panier survit à une caisse fermée, à la rotation, au changement d'onglet | `sales_new_sale_page_test` (rotation comprise), `core_main_shell_test` | P3, P6 |
 | R-05 | Total, remises, monnaie et part mobile money exacts | `sales_checkout_test`, `sales_money_test`, `sales_discount_margin_test` | P6b |
 | R-06 | Le numéro du reçu vient du serveur | `sales_confirmation_status_test`, `sales_confirmation_view_test`, `sales_receipt_text_test` | P6b, P8 |
-| R-07 | Un retour ne dépasse pas la quantité vendue, et ne change pas la vente | `returns_pages_test`, `returns_refund_calculator_test` | P8 |
-| R-08 | Un remboursement en espèces exige une caisse ouverte | `returns_pages_test` | P8 |
+| R-07 | Un retour ne dépasse pas la quantité vendue, et ne change pas la vente | `returns_pages_test`, `history_pages_test`, `returns_refund_calculator_test` | P8 |
+| R-08 | Un remboursement en espèces exige une caisse ouverte | `returns_pages_test`, `history_pages_test` | P8 |
 | R-09 | Le montant attendu reste caché avant le comptage | `cash_register_pages_test` ; tablette : **à créer** | P9 |
 | R-10 | Un écart exige une explication | `cash_register_pages_test` | P9 |
 | R-11 | La passation est facultative | `cash_register_handover_test` | P9 |
 | R-12 | Le comptage par billets et pièces est compris dans Starter | `subscription_entitlements_test`, `cash_register_count_form_test` | P9, P11 |
-| R-13 | Un caissier ne voit que ses ventes du jour | `sales_cashier_scope_test`, `home_amounts_test` | P5, P8 |
-| R-14 | Un caissier ne voit ni prix d'achat ni marge | Vente : déjà protégé ; fiche produit : `inventory_product_permissions_test` | P7, P8 |
+| R-13 | Un caissier ne voit que ses ventes du jour | `sales_cashier_scope_test`, `home_amounts_test`, `history_pages_test` | P5, P8 |
+| R-14 | Un caissier ne voit ni prix d'achat ni marge | Vente : `history_pages_test` ; fiche produit : `inventory_product_permissions_test` | P7, P8 |
 | R-15 | Pages protégées inaccessibles sans permission | `auth_permissions_test` | P3, P10 |
 | R-16 | PIN : tentatives, blocage, 7 jours hors ligne | `auth_pages_ux_test`, `auth_pin_lockout_schedule_test`, `auth_session_lock_test`, `auth_entry_golden_test` | P4 |
 | R-17 | Pas de déconnexion caisse ouverte ni opérations non envoyées perdues | `cash_register_guards_test` | P9, P11 |

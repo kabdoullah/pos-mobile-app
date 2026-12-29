@@ -77,7 +77,8 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
                 onPressed: back,
                 icon: Icon(isApple ? AppIcons.caretLeft : AppIcons.arrowLeft),
               ),
-        title: Text(title),
+        // Trop long : il rétrécit au lieu d'être coupé.
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
         actions: [
           ...actions,
           const SizedBox(width: AppSpacing.xs),
