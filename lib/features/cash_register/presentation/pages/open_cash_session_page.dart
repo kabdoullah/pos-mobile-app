@@ -7,6 +7,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/icons/app_icons.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../sales/presentation/widgets/amount_input.dart';
 import '../../../sales/presentation/widgets/late_tap_guard.dart';

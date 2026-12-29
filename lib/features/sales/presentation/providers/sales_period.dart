@@ -49,7 +49,7 @@ String periodLabel(DateTimeRange range) {
   final now = clock.now();
   final today = DateTime(now.year, now.month, now.day);
   return switch (SalesPeriod.of(range, today)) {
-    SalesPeriod.today => "Aujourd'hui",
+    SalesPeriod.today => 'Aujourd’hui',
     SalesPeriod.yesterday => 'Hier',
     SalesPeriod.week => '7 derniers jours',
     SalesPeriod.month => 'Ce mois-ci',

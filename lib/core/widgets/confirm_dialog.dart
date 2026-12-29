@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_dialog.dart';
+import 'pop_once.dart';
 import 'primary_button.dart';
 
 /// Affiche un dialogue de confirmation (maquette v2) : l'action en bouton
@@ -25,11 +26,11 @@ Future<bool> showConfirmDialog(
         PrimaryButton(
           label: confirmLabel,
           isDangerous: isDangerous,
-          onPressed: () => Navigator.pop(context, true),
+          onPressed: () => popOnce(context, true),
         ),
         AppDialogTextAction(
           label: cancelLabel,
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => popOnce(context, false),
         ),
       ],
     ),

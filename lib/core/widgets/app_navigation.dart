@@ -8,6 +8,13 @@ import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 import 'app_logo.dart';
 
+/// Vrai si la fenêtre est trop basse pour une page ordinaire : téléphone en
+/// paysage.
+bool isShortWindow(BuildContext context) =>
+    MediaQuery.sizeOf(context).height -
+        MediaQuery.viewPaddingOf(context).vertical <
+    AppRail.compactHeight;
+
 /// Un onglet de la navigation principale.
 @immutable
 class NavigationDestinationData {

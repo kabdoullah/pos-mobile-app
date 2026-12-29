@@ -140,8 +140,7 @@ class _DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final totals = salesTotals(sales);
     final label = switch (periodLabel(DateTimeRange(start: day, end: day))) {
-      "Aujourd'hui" => 'Aujourd’hui',
-      'Hier' => 'Hier',
+      final name && ('Aujourd’hui' || 'Hier') => name,
       _ => toBeginningOfSentenceCase(
         DateFormat('EEEE d MMMM', 'fr_FR').format(day),
         'fr_FR',

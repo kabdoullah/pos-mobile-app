@@ -91,14 +91,14 @@ Le panier dépliable sans quitter le catalogue (D-07) n'est dessiné que sur tab
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Equipe` | `/settings/team` | members/…/team_page, member_row, member_filters, team_shortcuts | 1 | Moyen | P10 |
-| `Equipe-Fiche`, `Equipe-Modifier`, `Equipe-Desactiver` | `/settings/team/member` | member_detail_view, member_form_sheet, deactivate_member_dialog | 1. Les 3 onglets de D-39 ne sont pas dessinés (A-10) | Élevé : droits | P10 |
-| `Equipe-Ajouter`, `Equipe-Code` | feuilles | member_form_sheet, activation_code_sheet | 1 | Élevé : code montré une fois | P10 |
-| `Activite`, `Activite-Hors-Ligne` | `/settings/activity` | activity/…/activity_page, activity_timeline | 1. Recherche et filtre par appareil (D-40) non dessinés | Faible | P10 |
-| `Operations-A-Verifier`, `Operations-Verifiees` | `/settings/to-review` | operations_to_review_page | 1 | Moyen | P10 |
-| `Refusees` | `/settings/rejected` | settings/…/rejected_operations_page | 1 | Moyen | P10 |
-| `Appareils`, `Appareil-Retirer`, `Appareil-Revoquer` | `/settings/devices` | devices_page, step_up_sheet | 1 | Élevé : révocation, ventes non envoyées | P10 |
-| `Acces-Reserve` | `NoAccessView` | auth/…/require_permission, core/router/app_router | 1. Existe sur trois onglets et le détail d'une vente ; les autres pages protégées renvoient à l'accueil sans message. Comportement conservé | Moyen : garde des routes | P10 |
+| `Equipe` | `/settings/team` | members/…/team_page, member_row, team_shortcuts | Fait en P10 | Moyen | P10 |
+| `Equipe-Fiche`, `Equipe-Modifier`, `Equipe-Desactiver` | `/settings/team/member` | member_detail_view, member_form_sheet, deactivate_member_dialog | Fait en P10. Les 3 onglets de D-39 ne sont pas dessinés (A-10) | Élevé : droits | P10 |
+| `Equipe-Ajouter`, `Equipe-Code` | feuilles | member_form_sheet, activation_code_sheet | Fait en P10 | Élevé : code montré une fois | P10 |
+| `Activite`, `Activite-Hors-Ligne` | `/settings/activity` | activity/…/activity_page, activity_row, member_choice_sheet | Fait en P10. Recherche et filtre par appareil (D-40) non dessinés | Faible | P10 |
+| `Operations-A-Verifier`, `Operations-Verifiees` | `/settings/to-review` | operations_to_review_page | Fait en P10 | Moyen | P10 |
+| `Refusees` | `/settings/rejected` | settings/…/rejected_operations_page | Fait en P10 | Moyen | P10 |
+| `Appareils`, `Appareil-Retirer`, `Appareil-Revoquer` | `/settings/devices` | devices_page, step_up_sheet | Fait en P10 | Élevé : révocation, ventes non envoyées | P10 |
+| `Acces-Reserve` | `NoAccessView` | auth/…/require_permission, core/router/app_router | Fait en P10. Existe sur trois onglets et le détail d'une vente ; les autres pages protégées renvoient à l'accueil sans message. Comportement conservé | Moyen : garde des routes | P10 |
 
 ## Paramètres et abonnement (P11)
 
@@ -127,7 +127,7 @@ Aujourd'hui, seuls le PIN, l'équipe et les pages de connexion ont une vraie dis
 | `Tablette-Historique`, `Tablette-Portrait-Historique`, `Tablette-Retour`, `Paysage-Historique`, `Paysage-Historique-iPhone`, `Historique-iPhone` | `/sales/history` | sales_history_page, sale_detail_page | 2 : liste et détail | Moyen | P8 |
 | `Tablette-Caisse`, `Tablette-Cloture`, `Tablette-Portrait-Caisse`, `Paysage-Cloture`, `Paysage-Cloture-iPhone`, `Caisse-iPhone`, `Caisse-Confirmer-iPhone` | `/cash`, `/cash/close` | cash_register/ | 2 : comptage et récapitulatif. L'aveugle est à préserver | **Critique** | P9 |
 | `Tablette-Profils` | `/pin-login` | operator_unlock_page | 1 : existe déjà | Moyen | P4 |
-| `Tablette-Equipe` | `/settings/team` | team_page | 1 : existe déjà | Faible | P10 |
+| `Tablette-Equipe` | `/settings/team` | team_page | Fait en P10 | Faible | P10 |
 | `Tablette-Parametres`, `Tablette-Portrait-Parametres`, `Paysage-Parametres`, `Paysage-Parametres-iPhone`, `Parametres-iPhone`, `Magasin-iPhone` | `/settings` | settings_page | 2 : menu et panneau | Moyen | P11 |
 
 ## Visites guidées (P12)

@@ -130,19 +130,19 @@ Decimal? _decimal(Object? value) => switch (value) {
   _ => null,
 };
 
-/// Qui : « Par Koffi », « Koffi → Awa » quand un membre est visé,
-/// « Système » sans auteur. [author] et [target] sont les noms lus dans le
+/// Qui, après l'heure : « par Koffi », « Koffi → Awa » quand un membre est
+/// visé, « système » sans auteur. [author] et [target] sont les noms lus dans le
 /// miroir local (null : membre inconnu sur ce téléphone).
 String activityPeople(
   ActivityItem item, {
   required String? author,
   required String? target,
 }) {
-  final who = item.memberId == null ? 'Système' : author ?? 'Membre inconnu';
+  final who = item.memberId == null ? 'système' : author ?? 'membre inconnu';
   if (item.targetMemberId == null || item.targetMemberId == item.memberId) {
-    return item.memberId == null ? who : 'Par $who';
+    return item.memberId == null ? who : 'par $who';
   }
-  final other = target ?? 'Membre inconnu';
+  final other = target ?? 'membre inconnu';
   // Changement d'utilisateur : l'auteur est celui qui prend la main, le
   // membre visé celui d'avant ; la flèche suit le passage.
   return item.eventType == 'operator_switched'
@@ -188,7 +188,7 @@ Decimal? signedAmount(ActivityItem item) {
   return outgoing ? -amount.abs() : amount;
 }
 
-/// Compteur de la pastille « À vérifier » : lignes marquées parmi celles
+/// Compteur du filtre « À vérifier » : lignes marquées parmi celles
 /// chargées, « + » s'il reste des pages. Null s'il n'y en a aucune.
 String? reviewCount(List<ActivityItem> items, {required bool more}) {
   final count = items.where((item) => item.toReview).length;
@@ -196,14 +196,13 @@ String? reviewCount(List<ActivityItem> items, {required bool more}) {
   return more ? '$count+' : '$count';
 }
 
-/// Jour de la frise : son titre (« Aujourd'hui », « Hier », « Lundi 7 déc. »),
-/// sa date courte (« sam. 12 déc. ») pour les deux premiers, et ses lignes.
-typedef ActivityDay = ({String label, String? date, List<ActivityItem> items});
+/// Jour du journal : son titre (« Aujourd'hui », « Hier », « Lundi 7 déc. ») et
+/// ses lignes.
+typedef ActivityDay = ({String label, List<ActivityItem> items});
 
 /// Regroupe [items] (du plus récent au plus ancien) par jour local.
 List<ActivityDay> groupByDay(List<ActivityItem> items, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
-  final short = DateFormat('EEE d MMM', 'fr_FR');
   final long = DateFormat('EEEE d MMM', 'fr_FR');
   final days = <ActivityDay>[];
   DateTime? current;
@@ -213,12 +212,12 @@ List<ActivityDay> groupByDay(List<ActivityItem> items, DateTime now) {
     if (day != current) {
       current = day;
       final ago = today.difference(day).inDays;
-      final (label, date) = switch (ago) {
-        0 => ('Aujourd’hui', short.format(day)),
-        1 => ('Hier', short.format(day)),
-        _ => (_capitalized(long.format(day)), null),
+      final label = switch (ago) {
+        0 => 'Aujourd’hui',
+        1 => 'Hier',
+        _ => _capitalized(long.format(day)),
       };
-      days.add((label: label, date: date, items: []));
+      days.add((label: label, items: []));
     }
     days.last.items.add(item);
   }
@@ -227,7 +226,3 @@ List<ActivityDay> groupByDay(List<ActivityItem> items, DateTime now) {
 
 String _capitalized(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-
-/// « 1 opération », « 3 opérations ».
-String operationCount(int count) =>
-    count == 1 ? '1 opération' : '$count opérations';

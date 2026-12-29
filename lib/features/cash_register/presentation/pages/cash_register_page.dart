@@ -11,6 +11,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/icons/app_icons.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../activity/presentation/providers/activity_providers.dart';
 import '../../../auth/domain/entities/permission.dart';

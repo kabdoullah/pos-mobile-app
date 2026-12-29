@@ -1,20 +1,25 @@
 import '../../../core/widgets/index.dart';
 import '../domain/entities/store_member.dart';
 
-/// Libellé et ton du statut d'un membre.
-(String, StatusTone) memberStatus(StoreMember member) => switch (member) {
+/// Statut d'un membre qui ne peut pas vendre, avec son ton ; `null` pour un
+/// membre actif, le cas ordinaire.
+(String, StatusTone)? memberStatus(StoreMember member) => switch (member) {
   StoreMember(
     isActive: false,
     disabledReason: MemberDisabledReason.planDowngrade,
   ) =>
-    ('Suspendu : formule Business expirée', StatusTone.warning),
-  StoreMember(isActive: false) => ('Désactivé', StatusTone.neutral),
+    ('suspendu : formule Business expirée', StatusTone.warning),
+  StoreMember(isActive: false) => ('désactivé', StatusTone.neutral),
   StoreMember(pinSet: false, isOwner: false) => (
-    'En attente d’activation',
+    'en attente d’activation',
     StatusTone.warning,
   ),
-  _ => ('Actif', StatusTone.success),
+  _ => null,
 };
+
+/// [text] avec une majuscule, pour un statut écrit seul.
+String capitalized(String text) =>
+    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
 /// Rôle affiché devant le statut, null s'il répète le nom (le
 /// propriétaire s'appelle souvent « Propriétaire »).
@@ -49,7 +54,7 @@ enum MemberFilter {
 
   const MemberFilter(this.label);
 
-  /// Libellé de la pastille.
+  /// Libellé du filtre.
   final String label;
 
   /// True si [member] est retenu par ce filtre.

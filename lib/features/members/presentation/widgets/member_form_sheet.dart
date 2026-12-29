@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/store_member.dart';
+import '../member_labels.dart';
 
 /// Nom et rôle d'un employé. [onSubmit] fait l'écriture et renvoie un
 /// résultat (la feuille se ferme) ou null (abandon) ; une erreur est
@@ -50,6 +52,8 @@ class _MemberFormSheetState extends State<MemberFormSheet> {
   String? _error;
   bool _saving = false;
 
+  static const int _maxNameLength = 60;
+
   @override
   void dispose() {
     _name.dispose();
@@ -57,6 +61,8 @@ class _MemberFormSheetState extends State<MemberFormSheet> {
   }
 
   Future<void> _submit() async {
+    // Deux appuis avant l'affichage du chargement créeraient deux employés.
+    if (_saving) return;
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Saisissez un nom.');
@@ -68,7 +74,7 @@ class _MemberFormSheetState extends State<MemberFormSheet> {
     });
     try {
       final result = await widget.onSubmit(context, name, _role);
-      if (result != null && mounted) Navigator.of(context).pop(result);
+      if (result != null && mounted) popOnce(context, result);
     } catch (e) {
       if (mounted) setState(() => _error = errorToFrench(e));
     } finally {
@@ -77,67 +83,93 @@ class _MemberFormSheetState extends State<MemberFormSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return SafeArea(
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.md,
-          AppSpacing.lg,
+          AppSpacing.sm,
           AppSpacing.md,
           AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
           children: [
-            Text(widget.title, style: AppTypography.sectionTitle),
-            const SizedBox(height: AppSpacing.md),
+            AppSheetHeader(
+              title: widget.title,
+              onClose: _saving ? null : () => popOnce<void>(context),
+            ),
             AppTextField(
               label: 'Nom',
               hint: 'Ex. : Awa',
               controller: _name,
               autofocus: widget.initialName.isEmpty,
-              maxLength: 60,
+              maxLength: _maxNameLength,
+              counterFrom: _maxNameLength - 10,
               textCapitalization: TextCapitalization.words,
               errorText: _error,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Rôle',
-              style: AppTypography.meta.copyWith(color: cs.onSurface),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            SegmentedControl<MemberRole>(
-              segments: [
-                for (final role in const [
-                  MemberRole.cashier,
-                  MemberRole.manager,
-                ])
-                  (value: role, label: role.label),
-              ],
-              selected: _role,
-              onChanged: (role) => setState(() => _role = role),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              _role == MemberRole.cashier
-                  ? 'Vend et encaisse ; ne voit que ses ventes du jour.'
-                  : 'Vend, gère le stock et la caisse, voit toutes les '
-                        'ventes.',
-              style: AppTypography.metaRegular.copyWith(
-                color: cs.onSurfaceVariant,
+            const Text('Rôle', style: AppTypography.bodyStrong),
+            for (final role in const [MemberRole.cashier, MemberRole.manager])
+              _RoleKey(
+                role: role,
+                isSelected: role == _role,
+                onTap: () => setState(() => _role = role),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
             PrimaryButton(
               label: widget.submitLabel,
+              height: 58,
               isLoading: _saving,
-              onPressed: _saving ? null : _submit,
+              onPressed: _submit,
             ),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Un rôle et ce qu'il permet, sur une touche.
+class _RoleKey extends StatelessWidget {
+  const _RoleKey({
+    required this.role,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final MemberRole role;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.of(context).textPrimary;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      child: KeySurface(
+        onTap: onTap,
+        isSelected: isSelected,
+        padding: const EdgeInsets.all(14),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                role.label,
+                style: AppTypography.price.copyWith(color: color),
+              ),
+              Text(
+                roleDescription(role),
+                style: AppTypography.metaRegular.copyWith(color: color),
+              ),
+            ],
+          ),
         ),
       ),
     );

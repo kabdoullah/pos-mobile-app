@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../sales/presentation/widgets/late_tap_guard.dart';
 import '../../domain/entities/store_member.dart';
 
 /// Montre **une seule fois** le code d'activation de [name] : il n'est ni
@@ -22,84 +27,104 @@ Future<void> showActivationCode(
   );
 }
 
-class _ActivationCodeSheet extends StatelessWidget {
+class _ActivationCodeSheet extends StatefulWidget {
   const _ActivationCodeSheet({required this.name, required this.code});
 
   final String name;
   final ActivationCode code;
 
   @override
+  State<_ActivationCodeSheet> createState() => _ActivationCodeSheetState();
+}
+
+class _ActivationCodeSheetState extends State<_ActivationCodeSheet> {
+  bool _isCopied = false;
+
+  void _copy() {
+    unawaited(Clipboard.setData(ClipboardData(text: widget.code.code)));
+    setState(() => _isCopied = true);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final value = code.code;
+    final colors = AppColors.of(context);
+    final value = widget.code.code;
     final grouped = value.length == 8
         ? '${value.substring(0, 4)} ${value.substring(4)}'
         : value;
     final expires = DateFormat(
       "d MMM 'à' HH:mm",
       'fr_FR',
-    ).format(code.expiresAt.toLocal());
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Code d’activation de $name',
-              style: AppTypography.sectionTitle,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Sur la caisse, $name choisit son profil puis saisit ce code. '
-              'Il ne sera plus affiché : notez-le ou donnez-le maintenant.',
-              style: AppTypography.body.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Semantics(
-              label: 'Code ${value.split('').join(' ')}',
-              child: ExcludeSemantics(
-                child: Text(
-                  grouped,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.figureHero.copyWith(
-                    color: cs.onSurface,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+    ).format(widget.code.expiresAt.toLocal());
+    void close() => popOnce<void>(context);
+    // Le bouton est à la place de « Ajouter » : sans la garde, un double appui
+    // fermerait le code avant qu'on l'ait lu. Pour la même raison, le retour
+    // du téléphone ne ferme pas la feuille.
+    return PopScope(
+      canPop: false,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: LateTapGuard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                AppSheetHeader(
+                  title: 'Code d’activation de ${widget.name}',
+                  onClose: close,
+                ),
+                Semantics(
+                  label: 'Code ${value.split('').join(' ')}',
+                  excludeSemantics: true,
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.s20),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.actionSubtle,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        grouped,
+                        style: AppTypography.figureHero.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                Text(
+                  'Sur la caisse, ${widget.name} choisit son profil puis '
+                  'saisit ce code. Il ne sera plus affiché : notez-le ou '
+                  'donnez-le maintenant.',
+                  style: AppTypography.body.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                Text(
+                  'Valable jusqu’au $expires, une seule fois.',
+                  style: AppTypography.weight(
+                    AppTypography.meta,
+                    700,
+                  ).copyWith(color: colors.textPrimary),
+                ),
+                SecondaryButton(
+                  label: _isCopied ? 'Code copié' : 'Copier le code',
+                  icon: _isCopied ? AppIcons.check : AppIcons.copy,
+                  height: 54,
+                  onPressed: _copy,
+                ),
+                PrimaryButton(
+                  label: 'C’est noté',
+                  height: 58,
+                  onPressed: close,
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Valable jusqu’au $expires, une seule fois.',
-              textAlign: TextAlign.center,
-              style: AppTypography.metaRegular.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: value));
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Code copié'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                }
-              },
-              icon: const Icon(Icons.copy_outlined),
-              label: const Text('Copier le code'),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
-              label: 'C’est noté',
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
+          ),
         ),
       ),
     );

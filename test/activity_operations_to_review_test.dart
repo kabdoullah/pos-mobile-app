@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile/app/theme.dart';
-import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/activity/data/activity_remote_datasource.dart';
 import 'package:mobile/features/activity/data/activity_repository_impl.dart';
 import 'package:mobile/features/activity/domain/entities/review_operation.dart';
@@ -104,13 +103,6 @@ void main() {
       );
     });
 
-    List<Decimal> amounts(WidgetTester tester) => [
-      for (final display in tester.widgetList<AmountDisplay>(
-        find.byType(AmountDisplay),
-      ))
-        display.amount,
-    ];
-
     Future<void> pumpPage(WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -147,12 +139,13 @@ void main() {
 
       expect(find.text('Vente'), findsOneWidget);
       expect(find.text('Koffi'), findsOneWidget);
-      expect(amounts(tester), [Decimal.parse('1500')]);
+      expect(find.text('1\u00A0500\u00A0FCFA'), findsOneWidget);
 
       await tester.tap(find.text('Voir plus'));
       await tester.pumpAndSettle();
       expect(find.text('Vente'), findsNWidgets(2));
-      expect(amounts(tester), [Decimal.parse('1500'), Decimal.parse('700')]);
+      expect(find.text('1\u00A0500\u00A0FCFA'), findsOneWidget);
+      expect(find.text('700\u00A0FCFA'), findsOneWidget);
       expect(find.text('Voir plus'), findsNothing);
     });
 

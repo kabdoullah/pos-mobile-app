@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/error_mapper.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/main_shell.dart';
+import '../../../../core/router/shell_page.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -26,18 +33,25 @@ class DevicesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final devices = ref.watch(devicesProvider);
-    return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('Appareils'),
-      ),
+    return ShellPage(
+      branch: ShellBranch.settings,
+      title: 'Appareils',
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(devicesProvider.future),
         child: devices.when(
-          loading: () => const Center(child: AppLoadingIndicator()),
+          loading: () => ListView(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            children: const [
+              SkeletonBox(height: 60),
+              SizedBox(height: AppSpacing.lg),
+              SkeletonBox(height: 60),
+              SizedBox(height: AppSpacing.sm),
+              SkeletonBox(height: 60),
+            ],
+          ),
           error: (e, _) => _FullHeight(
             child: EmptyState(
-              icon: Icons.cloud_off_outlined,
+              icon: AppIcons.cloudSlash,
               title: 'Impossible de charger les appareils',
               message: errorToFrench(e),
               actionLabel: 'Réessayer',
@@ -58,65 +72,148 @@ class _DeviceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final active = [
-      for (final d in devices)
-        if (d.isActive) d,
-    ];
-    final revoked = [
-      for (final d in devices)
-        if (!d.isActive) d,
-    ];
-    final thisDeviceEnrolled = active.any((d) => d.isCurrent);
+    final active = devices.where((d) => d.isActive);
+    final retired = devices.where((d) => !d.isActive);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.sm,
-          ),
-          child: Text(
-            'Les téléphones connectés à votre boutique. Un téléphone perdu ou '
-            'qui ne sert plus peut être révoqué : il est bloqué dès sa '
-            'prochaine connexion.',
-            style: AppTypography.metaRegular.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
+        Text(
+          'Un téléphone perdu ou qui ne sert plus peut être révoqué : il est '
+          'bloqué dès sa prochaine connexion.',
+          style: AppTypography.body.copyWith(
+            color: AppColors.of(context).textSecondary,
           ),
         ),
-        const OverlineHeader('Actifs'),
-        FlatList(children: [for (final d in active) _DeviceTile(device: d)]),
-        if (revoked.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          const OverlineHeader('Retirés'),
-          FlatList(children: [for (final d in revoked) _DeviceTile(device: d)]),
-        ],
-        if (thisDeviceEnrolled) ...[
-          const SizedBox(height: AppSpacing.lg),
-          const _RemoveThisDevice(),
+        const SizedBox(height: 14),
+        const SectionHeader('Actifs'),
+        for (final device in active)
+          device.isCurrent
+              ? _ThisDeviceRow(key: ValueKey(device.id), device: device)
+              : _OtherDeviceRow(key: ValueKey(device.id), device: device),
+        if (retired.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          const SectionHeader('Retirés'),
+          for (final device in retired) _RetiredRow(device: device),
         ],
       ],
     );
   }
 }
 
-/// Un appareil : nom, plateforme, version et dernier contact ; « Révoquer »
-/// pour un autre appareil actif, le statut pour un appareil retiré.
-class _DeviceTile extends ConsumerStatefulWidget {
-  const _DeviceTile({required this.device});
+/// Un appareil actif et son action en rouge.
+class _ActiveRow extends StatelessWidget {
+  const _ActiveRow({
+    required this.device,
+    required this.actionLabel,
+    required this.onAction,
+    required this.isLoading,
+  });
+
+  final Device device;
+  final String actionLabel;
+  final VoidCallback onAction;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) => IconRow(
+    leading: const IconTile(AppIcons.deviceMobile, size: 44),
+    title: device.name,
+    subtitle: deviceDetails(device),
+    minHeight: 70,
+    isStacked: context.hasLargeText,
+    trailing: isLoading
+        ? const AppLoadingIndicator.small()
+        : TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.of(context).error,
+              padding: EdgeInsets.only(
+                left: context.hasLargeText ? 0 : AppSpacing.sm,
+              ),
+              minimumSize: const Size.square(AppSpacing.minTapTarget),
+            ),
+            child: Text(
+              actionLabel,
+              semanticsLabel: '$actionLabel ${device.name}',
+            ),
+          ),
+  );
+}
+
+/// Un appareil retiré : pourquoi, et quand.
+class _RetiredRow extends StatelessWidget {
+  const _RetiredRow({required this.device});
 
   final Device device;
 
   @override
-  ConsumerState<_DeviceTile> createState() => _DeviceTileState();
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final reason = device.revokeReason ?? DeviceRevokeReason.other;
+    final at = device.revokedAt;
+    return IconRow(
+      leading: IconTile(
+        AppIcons.deviceMobile,
+        size: 44,
+        color: colors.textSecondary,
+      ),
+      title: device.name,
+      subtitleSpan: TextSpan(
+        children: [
+          TextSpan(
+            text: revokeReasonLabel(reason),
+            style: reason == DeviceRevokeReason.refreshReuse
+                ? AppTypography.strong.copyWith(color: colors.error)
+                : null,
+          ),
+          if (at != null)
+            TextSpan(
+              text: ', ${DateFormat('d MMM', 'fr_FR').format(at.toLocal())}',
+            ),
+        ],
+      ),
+      minHeight: 66,
+    );
+  }
 }
 
-class _DeviceTileState extends ConsumerState<_DeviceTile> {
+void _showMessage(BuildContext context, String message) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+
+/// Un autre appareil actif, avec « Révoquer ».
+class _OtherDeviceRow extends ConsumerStatefulWidget {
+  const _OtherDeviceRow({required this.device, super.key});
+
+  final Device device;
+
+  @override
+  ConsumerState<_OtherDeviceRow> createState() => _OtherDeviceRowState();
+}
+
+class _OtherDeviceRowState extends ConsumerState<_OtherDeviceRow> {
+  /// Le parcours est ouvert : un second appui ne le relance pas.
+  bool _isBusy = false;
   bool _revoking = false;
+
+  Future<void> _start() async {
+    if (_isBusy) return;
+    _isBusy = true;
+    try {
+      await _revoke();
+    } finally {
+      _isBusy = false;
+    }
+  }
 
   Future<void> _revoke() async {
     final device = widget.device;
@@ -154,82 +251,29 @@ class _DeviceTileState extends ConsumerState<_DeviceTile> {
     } on StepUpRequiredException {
       return false;
     } catch (e) {
-      if (mounted) _showMessage(errorToFrench(e));
+      if (mounted) _showMessage(context, errorToFrench(e));
       return true;
     } finally {
       if (mounted) setState(() => _revoking = false);
     }
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final device = widget.device;
-    final reason = device.revokeReason;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  device.isCurrent
-                      ? '${device.name} · Cet appareil'
-                      : device.name,
-                  style: AppTypography.bodyStrong,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  deviceDetails(device),
-                  style: AppTypography.metaRegular.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-                if (reason != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  StatusIndicator(
-                    label: revokeReasonLabel(reason),
-                    tone: reason == DeviceRevokeReason.refreshReuse
-                        ? StatusTone.error
-                        : StatusTone.neutral,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (device.isActive && !device.isCurrent)
-            _revoking
-                ? const Padding(
-                    padding: EdgeInsets.all(AppSpacing.sm),
-                    child: AppLoadingIndicator.small(),
-                  )
-                : TextButton(onPressed: _revoke, child: const Text('Révoquer')),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _ActiveRow(
+    device: widget.device,
+    actionLabel: 'Révoquer',
+    isLoading: _revoking,
+    onAction: () => unawaited(_start()),
+  );
 }
 
-/// Plateforme, version de l'app et dernier contact d'un appareil.
+/// Plateforme, version de l'app et dernier contact d'un appareil actif.
 String deviceDetails(Device device) {
   final platform = device.platform == 'ios' ? 'iPhone' : 'Android';
-  final seen = device.lastSeenAt ?? device.enrolledAt;
-  final at = DateFormat("d MMM 'à' HH:mm", 'fr_FR').format(seen.toLocal());
-  final when = device.isActive ? 'vu le $at' : 'dernier contact le $at';
-  return '$platform · version ${device.appBuild} · $when';
+  final details = '$platform, version ${device.appBuild}';
+  if (device.isCurrent) return 'Cet appareil, $details';
+  final seen = (device.lastSeenAt ?? device.enrolledAt).toLocal();
+  return '$details, vu le ${DateFormat("d MMM 'à' HH:mm", 'fr_FR').format(seen)}';
 }
 
 /// Libellé de la raison d'une révocation, du point de vue du propriétaire.
@@ -243,17 +287,31 @@ String revokeReasonLabel(DeviceRevokeReason reason) => switch (reason) {
   DeviceRevokeReason.other => 'Retiré',
 };
 
-/// « Retirer cet appareil » : déconnexion définitive, caisse fermée et file
-/// de synchronisation vide.
-class _RemoveThisDevice extends ConsumerStatefulWidget {
-  const _RemoveThisDevice();
+/// Cet appareil, avec « Retirer » : déconnexion définitive, caisse fermée et
+/// file de synchronisation vide.
+class _ThisDeviceRow extends ConsumerStatefulWidget {
+  const _ThisDeviceRow({required this.device, super.key});
+
+  final Device device;
 
   @override
-  ConsumerState<_RemoveThisDevice> createState() => _RemoveThisDeviceState();
+  ConsumerState<_ThisDeviceRow> createState() => _ThisDeviceRowState();
 }
 
-class _RemoveThisDeviceState extends ConsumerState<_RemoveThisDevice> {
+class _ThisDeviceRowState extends ConsumerState<_ThisDeviceRow> {
+  /// Le parcours est ouvert : un second appui ne le relance pas.
+  bool _isBusy = false;
   bool _removing = false;
+
+  Future<void> _start() async {
+    if (_isBusy) return;
+    _isBusy = true;
+    try {
+      await _remove();
+    } finally {
+      _isBusy = false;
+    }
+  }
 
   Future<void> _remove() async {
     // Mêmes règles qu'une déconnexion : caisse ouverte ou opérations de
@@ -276,8 +334,10 @@ class _RemoveThisDeviceState extends ConsumerState<_RemoveThisDevice> {
       }
       return;
     }
-    // Le serveur exige une file vide : rien ne doit rester sur l'appareil.
-    final pending = ref.read(pendingSyncCountProvider).value ?? 0;
+    // Le serveur exige une file vide : rien ne doit rester sur l'appareil. Le
+    // nombre est lu dans la file, le flux affiché ailleurs peut être en pause.
+    final pending = await ref.read(syncQueueRepositoryProvider).pendingCount();
+    if (!mounted) return;
     if (pending > 0) {
       final open = await showConfirmDialog(
         context,
@@ -315,43 +375,17 @@ class _RemoveThisDeviceState extends ConsumerState<_RemoveThisDevice> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _removing = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(errorToFrench(e)),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      _showMessage(context, errorToFrench(e));
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SecondaryButton(
-            label: 'Retirer cet appareil',
-            icon: Icons.logout,
-            isLoading: _removing,
-            onPressed: _remove,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Déconnexion définitive : l’appareil quitte la boutique.',
-            textAlign: TextAlign.center,
-            style: AppTypography.metaRegular.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _ActiveRow(
+    device: widget.device,
+    actionLabel: 'Retirer',
+    isLoading: _removing,
+    onAction: () => unawaited(_start()),
+  );
 }
 
 /// Occupe toute la hauteur pour que le tirer-pour-rafraîchir marche aussi

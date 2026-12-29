@@ -1,22 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/icons/app_icons.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/main_shell.dart';
 import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
-
-/// Vrai si la fenêtre est trop basse pour une page ordinaire : téléphone en
-/// paysage.
-bool isShortWindow(BuildContext context) =>
-    MediaQuery.sizeOf(context).height -
-        MediaQuery.viewPaddingOf(context).vertical <
-    AppRail.compactHeight;
 
 /// Page de la caisse : une colonne sur téléphone ; deux colonnes sur tablette
 /// et téléphone en paysage, l'action principale en bas de celle de droite.
@@ -235,23 +225,8 @@ class CashPage extends StatelessWidget {
   Widget _panelHeader({required bool isCompact}) => PanelHeader(
     title: title,
     isCompact: isCompact,
-    leading: hasPanelBack || isCompact ? const _BackKey() : null,
+    leading: hasPanelBack || isCompact ? const PanelBackKey() : null,
     actions: actions,
-  );
-}
-
-class _BackKey extends StatelessWidget {
-  const _BackKey();
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: 'Retour',
-    onPressed: () => unawaited(Navigator.of(context).maybePop()),
-    icon: Icon(
-      Theme.of(context).platform == TargetPlatform.iOS
-          ? AppIcons.caretLeft
-          : AppIcons.arrowLeft,
-    ),
   );
 }
 

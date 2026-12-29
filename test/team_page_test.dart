@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile/app/theme/app_theme.dart';
-import 'package:mobile/core/widgets/app_list_group.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/members/domain/entities/store_member.dart';
 import 'package:mobile/features/members/presentation/pages/team_page.dart';
 import 'package:mobile/features/members/presentation/widgets/activation_code_sheet.dart';
+import 'package:mobile/features/sales/presentation/widgets/late_tap_guard.dart';
 
 import 'permission_fixtures.dart';
 import 'team_fixtures.dart';
@@ -48,17 +48,21 @@ void main() {
     );
     await harness.pump(tester, const TeamPage());
 
-    expect(find.text('Actif'), findsNWidgets(2));
-    expect(find.text('En attente d’activation'), findsOneWidget);
-    expect(find.text('Désactivé'), findsOneWidget);
-    expect(find.text('Suspendu : formule Business expirée'), findsOneWidget);
-    // Moins de six membres : ni recherche ni filtres.
+    expect(find.text('Propriétaire'), findsOneWidget);
+    expect(find.text('Caissier'), findsOneWidget);
+    expect(find.text('Gérant, en attente d’activation'), findsOneWidget);
+    expect(find.text('Caissier, désactivé'), findsOneWidget);
+    expect(
+      find.text('Caissier, suspendu : formule Business expirée'),
+      findsOneWidget,
+    );
+    // Moins de six membres : pas de recherche.
     expect(find.text('Rechercher un employé'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ventes du jour sur ce téléphone : montant et légende ; le '
-      'propriétaire n’a ni montant ni chevron', (tester) async {
+  testWidgets('ventes du jour sur ce téléphone : montant et légende, '
+      'propriétaire compris', (tester) async {
     final harness = TeamHarness(
       members: [
         teamMember('o1', 'Zoé', role: MemberRole.owner),
@@ -73,23 +77,21 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('84\u00A0500'), findsOneWidget);
-    expect(find.text('50\u00A0000'), findsNothing);
-    // Seule la ligne de Koffi : les cartes de raccourcis n'ont pas de
-    // chevron, le propriétaire non plus.
-    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    expect(find.text('50\u00A0000'), findsOneWidget);
   });
 
   testWidgets('rôle masqué quand il répète le nom', (tester) async {
     final harness = TeamHarness(
       members: [
         teamMember('o1', 'Propriétaire', role: MemberRole.owner),
-        teamMember('c1', 'Koffi'),
+        teamMember('c1', 'Caissier', pinSet: false),
       ],
     );
     await harness.pump(tester, const TeamPage());
 
-    expect(find.text('Propriétaire · '), findsNothing);
-    expect(find.text('Caissier · '), findsOneWidget);
+    expect(find.text('Propriétaire'), findsOneWidget);
+    expect(find.text('Caissier'), findsOneWidget);
+    expect(find.text('En attente d’activation'), findsOneWidget);
   });
 
   testWidgets('bandeau des opérations à vérifier et raccourcis', (
@@ -130,12 +132,14 @@ void main() {
     await harness.pump(tester, const TeamPage());
 
     expect(find.text('Rechercher un employé'), findsOneWidget);
-    await tester.tap(find.text('En attente'));
+    await tester.ensureVisible(find.text('En attente 1'));
+    await tester.tap(find.text('En attente 1'));
     await tester.pumpAndSettle();
     expect(find.text('Fatou'), findsOneWidget);
     expect(find.text('Koffi'), findsNothing);
 
-    await tester.tap(find.text('Tous'));
+    await tester.ensureVisible(find.text('Tous 6'));
+    await tester.tap(find.text('Tous 6'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'kof');
     await tester.pumpAndSettle();
@@ -148,7 +152,7 @@ void main() {
   });
 
   testWidgets('« Ajouter un employé » fixé en bas, hors de la liste qui '
-      'défile ; employés dans une carte', (tester) async {
+      'défile', (tester) async {
     final harness = TeamHarness(members: _sixMembers());
     await harness.pump(tester, const TeamPage(), size: const Size(390, 844));
 
@@ -158,21 +162,9 @@ void main() {
       find.ancestor(of: add, matching: find.byType(ListView)),
       findsNothing,
     );
-    // Raccourcis en deux cartes côte à côte, de même hauteur.
-    final activity = tester.getRect(find.text('Activité'));
-    final devices = tester.getRect(find.text('Appareils'));
-    expect(activity.top, devices.top);
-    expect(activity.left, lessThan(devices.left));
     // Visible sans défiler, en bas de l'écran.
     expect(tester.getRect(add).bottom, lessThanOrEqualTo(844));
     expect(tester.getCenter(add).dy, greaterThan(844 * 0.8));
-    expect(
-      find.ancestor(
-        of: find.text('Koffi'),
-        matching: find.byType(AppListGroup),
-      ),
-      findsOneWidget,
-    );
 
     // Défiler la liste ne déplace pas le bouton.
     final before = tester.getCenter(add);
@@ -193,10 +185,13 @@ void main() {
     );
     await harness.pump(tester, const TeamPage(), size: const Size(1100, 900));
 
-    expect(find.text('Choisissez un employé'), findsOneWidget);
+    // Le premier de la liste, le propriétaire : une fiche à lire.
+    expect(find.text('Informations'), findsOneWidget);
+    expect(find.text('Gestion'), findsNothing);
+    expect(find.text('Zone sensible'), findsNothing);
+
     await tester.tap(find.text('Koffi'));
     await tester.pumpAndSettle();
-    expect(find.text('Choisissez un employé'), findsNothing);
     expect(find.text('Désactiver Koffi'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -228,6 +223,13 @@ void main() {
     expect(find.text('1234 5678'), findsOneWidget);
     expect(find.text('Code d’activation de Koffi'), findsOneWidget);
 
+    // Le retour du téléphone ne ferme pas un code montré une seule fois.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('1234 5678'), findsOneWidget);
+
+    await tester.pump(LateTapGuard.delay);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('C’est noté'));
     await tester.pumpAndSettle();
     expect(find.text('1234 5678'), findsNothing);
