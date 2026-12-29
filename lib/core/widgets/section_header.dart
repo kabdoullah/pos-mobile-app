@@ -36,6 +36,8 @@ class SectionHeader extends StatelessWidget {
       // Grande police : le lien passe sous le titre au lieu de le couper.
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
+        // Une seule ligne : centrée dans la hauteur, comme sur les maquettes.
+        runAlignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: AppSpacing.sm,
         children: [

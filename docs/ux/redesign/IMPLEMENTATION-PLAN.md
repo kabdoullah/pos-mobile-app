@@ -254,9 +254,9 @@ test('aucun écran ne surcharge fontWeight', () {
 | **A-06** | D-13 supprime « Premiers pas » et le tutoriel ; les maquettes les dessinent encore | **Tranché le 28 décembre 2026** : garder les écrans existants, redessinés, jusqu'à P12. Les retirer quand les visites fonctionnent | P5, P12 |
 | **A-07** | Vente enregistrée : feuille (D-09) ou plein écran (maquette) ? Et bouton principal : aujourd'hui, c'est l'impression ou WhatsApp | **Tranché le 28 décembre 2026** : plein écran, « Nouvelle vente » en bouton principal | P6b |
 | **A-08** | Grille par défaut : pour tous, ou seulement les nouveaux ? | **Tranché le 28 décembre 2026** : grille si le commerçant n'a jamais choisi. Un choix déjà fait est gardé | P6a |
-| **A-09** | « Espèces reçues » et « Rendu » sur une vente passée : l'app ne les enregistre pas (sauf la part en espèces d'un paiement mixte) | Ne pas afficher ces deux lignes pour l'instant | P8 |
+| **A-09** | « Espèces reçues » et « Rendu » sur une vente passée : l'app ne les enregistre pas (sauf la part en espèces d'un paiement mixte) | **Tranché le 29 décembre 2026** : le moyen de paiement seul ; les deux parts pour un paiement mixte | P8 |
 | **A-10** | Décisions sans maquette : voir § 7 | Hors refonte, sauf demande contraire ; chacune passe d'abord par une maquette | |
-| **A-11** | « Retourner des articles » : sous le total (D-20) ou fixé en bas (maquette) ? | Fixé en bas : visible sans défiler, même pour une longue vente | P8 |
+| **A-11** | « Retourner des articles » : sous le total (D-20) ou fixé en bas (maquette) ? | **Tranché le 29 décembre 2026** : fixé en bas, visible sans défiler, même pour une longue vente | P8 |
 | **A-12** | Profil puis PIN sur deux écrans (maquette), au lieu d'un seul | **Tranché le 28 décembre 2026 : deux écrans.** L'app s'ouvre sur le PIN du dernier profil : aucun appui de plus chaque jour | P4 |
 | **A-13** | « Modifier le PIN » depuis « Mon compte » : l'app ne le propose qu'en cas d'oubli ou à l'inscription | L'inclure : le serveur sait déjà changer un PIN après vérification du mot de passe. À confirmer techniquement en P11 | P11 |
 

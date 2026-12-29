@@ -7,14 +7,15 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/icons/app_icons.dart';
 import 'sale_step_layout.dart';
 
-/// En-tête de l'étape « Vente enregistrée » : pastille verte avec la coche,
-/// titre, puis où en est la vente ([status]).
+/// En-tête de « Vente enregistrée » et de « Retour enregistré » : pastille verte
+/// avec la coche, titre, puis une ligne d'explication ([status]).
 class ConfirmationHeader extends StatelessWidget {
   /// Crée l'en-tête.
   const ConfirmationHeader({
     required this.layout,
     required this.announcement,
     required this.status,
+    this.title = 'Vente enregistrée',
     super.key,
   });
 
@@ -27,6 +28,9 @@ class ConfirmationHeader extends StatelessWidget {
 
   /// Ligne sous le titre (« Vente n° 13, espèces »).
   final Widget status;
+
+  /// Ce qui vient d'être enregistré.
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +74,7 @@ class ConfirmationHeader extends StatelessWidget {
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.5,
             child: Text(
-              'Vente enregistrée',
+              title,
               style:
                   (isNarrow ? AppTypography.stepTitle : AppTypography.tabTitle)
                       .copyWith(color: colors.textPrimary),

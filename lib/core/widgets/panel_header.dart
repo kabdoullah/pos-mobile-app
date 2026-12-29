@@ -12,6 +12,7 @@ class PanelHeader extends StatelessWidget {
     required this.title,
     this.actions = const [],
     this.isCompact = false,
+    this.leading,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class PanelHeader extends StatelessWidget {
 
   /// Téléphone en paysage : 60 de haut au lieu de 84.
   final bool isCompact;
+
+  /// Touche avant le titre (revenir à l'étape précédente).
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
@@ -40,19 +44,24 @@ class PanelHeader extends StatelessWidget {
         constraints: BoxConstraints(minHeight: isCompact ? 50 : 64),
         child: Row(
           children: [
+            ?leading,
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.weight(
-                    isCompact
-                        ? AppTypography.screenTitle
-                        : AppTypography.dialogTitle,
-                    850,
-                  ).copyWith(color: AppColors.of(context).textPrimary),
+                // Trop long : il rétrécit au lieu d'être coupé.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: AppTypography.weight(
+                      isCompact
+                          ? AppTypography.screenTitle
+                          : AppTypography.dialogTitle,
+                      850,
+                    ).copyWith(color: AppColors.of(context).textPrimary),
+                  ),
                 ),
               ),
             ),

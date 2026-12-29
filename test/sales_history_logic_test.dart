@@ -5,7 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/entities/sale_item_brief.dart';
-import 'package:mobile/features/sales/presentation/pages/date_range_filter_sheet.dart';
+import 'package:mobile/features/sales/presentation/providers/sales_period.dart';
 import 'package:mobile/features/sales/presentation/providers/sales_providers.dart';
 
 Sale sale(int receipt, String total) => Sale(
@@ -64,7 +64,7 @@ void main() {
     });
   });
 
-  test('summarizeSaleItems : 3 articles puis « + N autres », pas de ×1', () {
+  test('summarizeSaleItems : 3 articles puis « + N », pas de ×1', () {
     SaleItemBrief i(String n, int q) =>
         SaleItemBrief(productName: n, quantity: q);
     expect(
@@ -73,7 +73,7 @@ void main() {
     );
     expect(
       summarizeSaleItems([i('A', 1), i('B', 1), i('C', 3), i('D', 1)]),
-      'A, B, C ×3 + 1 autre',
+      'A, B, C ×3 + 1',
     );
     expect(
       summarizeSaleItems([
@@ -83,7 +83,7 @@ void main() {
         i('D', 1),
         i('E', 1),
       ]),
-      'A, B, C + 2 autres',
+      'A, B, C + 2',
     );
   });
 

@@ -168,7 +168,9 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | `ProductSearchBar`, `TabBackScope` | Venus de Vendre, partagés avec Stock | P7 |
 | ★ `AdaptiveShell`, `SplitView` | Barre, rail ou menu latéral ; liste et détail | P3 |
 | ★ `TourStep` | Bulle des visites, autour de `showcaseview` | P12 |
-| `ZigzagClipper` | Inchangé | |
+| ★ `DashedRule` | Filet en pointillés du ticket ; remplace `ZigzagClipper`, supprimé car plus utilisé | P8 |
+| ★ `RangeCalendar` (`sales`) | Choix d'une période sur un mois, 90 jours en arrière ; aussi utilisé par Activité | P8 |
+| `SectionHeader` | Titre centré dans ses 44 de haut, comme les maquettes | P8 |
 
 ### Règles d'usage (P2)
 

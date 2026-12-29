@@ -12,7 +12,7 @@ import 'status_indicator.dart';
 class NoticeBanner extends StatelessWidget {
   /// Crée un bandeau.
   const NoticeBanner({
-    required this.message,
+    this.message,
     this.title,
     this.tone = StatusTone.neutral,
     this.icon,
@@ -21,13 +21,13 @@ class NoticeBanner extends StatelessWidget {
     this.actionIcon,
     this.onAction,
     super.key,
-  });
+  }) : assert(title != null || message != null, 'Titre ou message requis.');
 
   /// Titre court : ce qui se passe.
   final String? title;
 
   /// Suite : ce que cela change, ou quoi faire.
-  final String message;
+  final String? message;
 
   /// Ton : fixe le fond, la couleur du titre et l'icône par défaut.
   final StatusTone tone;
@@ -73,6 +73,7 @@ class NoticeBanner extends StatelessWidget {
       ),
     };
     final title = this.title;
+    final message = this.message;
     final child = this.child;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -106,13 +107,14 @@ class NoticeBanner extends StatelessWidget {
                             800,
                           ).copyWith(color: accent),
                         ),
-                      Text(
-                        message,
-                        style: AppTypography.metaRegular.copyWith(
-                          color: colors.textPrimary,
-                          fontFeatures: AppTypography.tabularFigures,
+                      if (message != null)
+                        Text(
+                          message,
+                          style: AppTypography.metaRegular.copyWith(
+                            color: colors.textPrimary,
+                            fontFeatures: AppTypography.tabularFigures,
+                          ),
                         ),
-                      ),
                       if (actionLabel case final label?)
                         TextButton.icon(
                           style: TextButton.styleFrom(

@@ -64,6 +64,9 @@ extension SaleDtoToDomain on SaleDto {
     createdAt: DateTime.parse(createdAt),
     discount: discountFromStrings(discountType, discountValue),
     discountAmount: Decimal.parse(discountAmount),
+    mobileMoneyAmount: mobileMoneyAmount == null
+        ? null
+        : Decimal.parse(mobileMoneyAmount!),
     performedByMemberId: performedByMemberId,
   );
 }
@@ -101,6 +104,9 @@ extension DriftSaleToDomain on drift_db.Sale {
     createdAt: createdAt,
     discount: discountFromStrings(discountType, discountValue),
     discountAmount: Decimal.parse(discountAmount),
+    mobileMoneyAmount: mobileMoneyAmount == null
+        ? null
+        : Decimal.parse(mobileMoneyAmount!),
     performedByMemberId: performedByMemberId,
   );
 }

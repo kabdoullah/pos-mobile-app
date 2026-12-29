@@ -11,9 +11,85 @@
 | P6a Vendre | Terminée | `feat/refonte-p6a-vendre` | Validée le 28 décembre 2026 |
 | P6b Encaisser | Terminée | `feat/refonte-p6b-encaisser` | Validée le 28 décembre 2026 |
 | P7 Produits et stock | Terminée | `feat/refonte-p7-stock` | Validée le 28 décembre 2026 |
-| P8 à P13 | À faire | | |
+| P8 Historique et retours | Terminée | `feat/refonte-p8-historique` | Validée le 29 décembre 2026 |
+| P9 à P13 | À faire | | |
 
 Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026.
+
+## P8 — 29 décembre 2026
+
+**Fait**
+
+- Historique : ventes par jour avec leur total, recherche, périodes en un appui, ventes remboursées ou en attente signalées sur leur ligne.
+- « Période » : un calendrier dans la feuille, sur 90 jours, avec des raccourcis. Activité l'utilise aussi.
+- Détail d'une vente : ticket, réimpression, partage, « Retourner des articles » fixé en bas.
+- Retour en deux étapes : les quantités, puis l'état de chaque article, le motif et le remboursement. Un récapitulatif demande de confirmer.
+- Tablette et téléphone en paysage : la liste à gauche, la vente à droite. Sur tablette, le retour se fait dans le panneau de droite.
+- Calcul du remboursement, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
+- Captures dans [captures-p8](captures-p8/).
+
+**Décisions rendues pour cette phase**
+
+| Sujet | Décision |
+|---|---|
+| « Espèces reçues » et « Rendu » (A-09) | Le moyen de paiement à la place : ces montants ne sont pas enregistrés. Paiement mixte : les deux parts, déjà en base |
+| « Retourner des articles » (A-11) | Fixé en bas |
+| « Infos internes » | Coût total et marge brute seulement, comme la maquette. Le détail par article disparaît |
+
+**Protections**
+
+| Risque | Ce qui l'empêche |
+|---|---|
+| Deux retours pour un double appui | Verrou de la feuille de confirmation à la fin de l'écriture ; même identifiant de retour si l'on réessaie |
+| Remboursement en espèces sans caisse ouverte | L'app demande d'ouvrir la caisse ; rien n'est enregistré avant |
+| Saisie perdue sur tablette, en touchant une autre vente | Confirmation « Abandonner ce retour ? », sur téléphone aussi |
+| Saisie perdue en tournant l'appareil | Le retour garde son état quand la disposition change |
+| Caissier : marge, retours, ventes des autres | Lignes absentes ; la vente d'un autre reste fermée |
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Articles d'une vente | « 2 × 1 500 » | « Huile végétale 1 L, 2 » et le total de la ligne : le prix à l'unité n'est plus affiché |
+| Résumé dans la liste | « + 1 autre » | « + 1 » |
+| Synchronisation | Indicateur dans l'en-tête | Bandeau hors ligne, et « En attente de synchro » sur la ligne |
+| Titres de section | Collés en haut de leur ligne | Centrés, comme les maquettes : ils descendent de 10 points dans l'accueil et le stock aussi |
+
+**Écarts gardés avec les maquettes**
+
+- Remboursement : la maquette ne montre que les espèces. Le choix du mode reste, car l'app l'enregistre.
+- Motif « Autre », avec son commentaire obligatoire : gardé.
+- Flèche de retour ajoutée dans le panneau de la tablette : la maquette ne montre pas comment en sortir.
+- « Vendeur » affiché seulement au caissier ; avis des 30 jours en Découverte et « Configurer » sans imprimante : gardés.
+
+**Corrigé pendant la phase**
+
+Les deux premiers défauts ont été trouvés par le robot sur l'iPhone simulé, puis reproduits par un test avant d'être corrigés.
+
+- Un double appui sur « Rembourser » refermait le récapitulatif : le second appui touchait le voile, ou « Revenir ». Le récapitulatif ignore maintenant les appuis pendant 600 ms, et toucher à côté ne le ferme plus. « Fermer » et « Revenir » restent.
+- Après l'ouverture de la caisse, le message « Validez de nouveau le retour » couvrait « Rembourser » pendant quatre secondes. Il se place au-dessus. Ce défaut existait avant la refonte.
+- Des noms de produits longs coupaient le mode de paiement dans la liste.
+
+**Défauts déjà présents, non corrigés ici**
+
+- Titre « Ouvrez la caisse pour rembourser » coupé sur iPhone : à traiter avec la caisse (P9).
+- Les messages d'impression couvrent quelques secondes le bouton du bas.
+- Les autres feuilles de l'app peuvent aussi se refermer sur un double appui très rapproché. Elles n'ont pas été vérifiées une à une.
+
+**Tests** — ajoutés : `history_pages` (29 tests) et 35 images de référence (`history_golden`). Adaptés aux nouveaux textes : `returns_pages`, `sales_pages_layout`, `sales_history_search`, `sales_history_logic`. Dix images de l'accueil et du stock mises à jour : seul le titre de section y a bougé.
+
+**Vérifié**
+
+- 1 908 tests réussis, aucun échec. Analyse et format sans remarque.
+- Onze protections retirées une à une : un test échoue à chaque fois.
+- iPhone 18 Pro simulé, parcours joué par un robot : liste, détail, quantités, rotation, caisse fermée, ouverture de la caisse, retour enregistré. Doubles appuis sur « Rembourser » et « Enregistrer le retour ».
+- Base de l'iPhone simulé relue après le parcours : un seul retour, de 1 500 FCFA ; stock de l'huile passé de 40 à 41 ; vente d'origine inchangée. Caisse fermée, rien n'était enregistré.
+- iPad (A16) simulé : liste, détail, quantités, rotation et étape 2 seulement.
+
+**Non vérifié**
+
+- iPad simulé : la confirmation et l'enregistrement. Calendrier « Période » : sur aucun simulateur. Le disque du Mac était plein ; ces étapes sont couvertes par les tests.
+- Android et appareils réels ; vraie imprimante ; retour envoyé à un vrai serveur ; lecteur d'écran.
 
 ## P7 — 28 décembre 2026
 
