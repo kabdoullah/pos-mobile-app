@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/session/operation_author.dart';
@@ -120,5 +121,21 @@ void main() {
     expect(session.closedByMemberId, 'm-cashier');
     final seqs = (await db.select(db.syncQueue).get()).map((e) => e.deviceSeq);
     expect(seqs, [1, 2]);
+  });
+
+  test('en attente par type : même total que le compteur, refusées et '
+      'envoyées exclues', () async {
+    await insertSale('s1');
+    await insertSale('s2');
+    await insertSale('s3');
+    for (final id in ['s1', 's2', 's3']) {
+      await queue.enqueueSale(saleId: id, salePayload: {'id': id});
+    }
+    await (db.update(db.syncQueue)..where((t) => t.entityId.equals('s3')))
+        .write(const SyncQueueCompanion(status: Value('rejected')));
+
+    final byType = await queue.watchPendingByType().first;
+    expect(byType, {'sale': 2});
+    expect(await queue.pendingCount(), 2);
   });
 }

@@ -104,10 +104,10 @@ Le panier dépliable sans quitter le catalogue (D-07) n'est dessiné que sur tab
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Parametres`, `Parametres-Sombre`, `Parametres-Suite`, `Role-Caissier-Parametres`, `Role-Gerant-Parametres`, `Deconnexion` | `/settings` | settings_page, settings_section | 1, 2 : 5 sections | Élevé : visibilité par rôle, déconnexion | P11 |
-| `Magasin` | `/store-setup` en modification | auth/…/store_setup_page | 1 | Moyen : TVA | P11 |
-| `Recus` | feuille | receipt_settings_sheet | 1, 2 : la feuille devient une page. Aperçu PDF et 58 mm (D-50) non dessinés | Moyen | P11 |
-| `Compte`, `Compte-Email`, `Mot-De-Passe-Confirmer`, `Supprimer-Compte`, `Supprimer-Compte-Confirmer` | feuilles | seller_name_sheet, account_email_tile, account_email_sheet, delete_account_sheet | 1, 2 : une page « Mon compte » ; **3** : « Modifier le PIN » volontaire (A-13) | Élevé : suppression du compte | P11 |
+| `Parametres`, `Parametres-Sombre`, `Parametres-Suite`, `Role-Caissier-Parametres`, `Role-Gerant-Parametres`, `Deconnexion` | `/settings` | settings_page, settings_row | 1, 2 : 5 sections | Élevé : visibilité par rôle, déconnexion | P11 |
+| `Magasin` | `/settings/store` | auth/…/store_setup_page | 1 | Moyen : TVA | P11 |
+| `Recus` | `/settings/receipts` | receipt_settings_page | 1, 2 : la feuille devient une page. Aperçu PDF et 58 mm (D-50) non dessinés | Moyen | P11 |
+| `Compte`, `Compte-Email`, `Mot-De-Passe-Confirmer`, `Supprimer-Compte`, `Supprimer-Compte-Confirmer` | `/settings/account`, `/settings/account/pin`, feuilles | account_page, change_pin_page, account_email_sheet, delete_account_sheet | 1, 2 : une page « Mon compte » ; « Modifier le PIN » ajouté (A-13) | Élevé : suppression du compte | P11 |
 | `Imprimante-Autoriser`, `Imprimante-Choisir`, `Imprimante-Connectee`, `Imprimante-Echec` | `/settings/printer` | printing/…/bluetooth_setup_page | 1. Les étapes de D-27 existent | Élevé : imprimante réelle nécessaire | P11 |
 | `Synchro`, `Synchro-Attente`, `Synchro-En-Cours`, `Synchro-Echec` | `/settings/sync` | sync_status_page | 1 | Moyen | P11 |
 | `Abonnement`, `Abonnement-Verification`, `Formule-Decouverte`, `Formule-Starter`, `Formule-Expiree`, `Formule-Refusee` | `/settings/subscription` | subscription_page | 1 ; 4 : « Assistance prioritaire » vient du serveur (B-03) ; 3, 4 : jours restants, comparaison, historique des paiements (D-29) non dessinés | Élevé : offres réelles | P11 |

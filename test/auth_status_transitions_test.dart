@@ -1754,6 +1754,65 @@ void main() {
       expect(_error(app), isA<WrongPin>());
     });
   });
+
+  group('Modifier le PIN (session ouverte)', () {
+    /// Propriétaire connecté avec le code 482915.
+    Future<(_Device, ProviderContainer, Auth)> signedIn() async {
+      final device = _Device();
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+      await auth.setupPin('482915');
+      expect(_status(app), isA<AuthAuthenticated>());
+      return (device, app, auth);
+    }
+
+    test('nouveau code accepté : session gardée, l’ancien ne vaut plus, '
+        'même hors ligne', () async {
+      final (device, app, auth) = await signedIn();
+      await auth.changePin('731604');
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(device.serverPin, '731604');
+
+      device.offline = true;
+      auth.lock();
+      await auth.verifyPin('482915');
+      expect(_error(app), isA<WrongPin>());
+      await auth.verifyPin('731604');
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
+    test('panne de réseau : message en français, session et ancien code '
+        'intacts', () async {
+      final (device, app, auth) = await signedIn();
+      device.offline = true;
+      await expectLater(auth.changePin('731604'), throwsA(isA<String>()));
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(device.serverPin, '482915');
+      auth.lock();
+      await auth.verifyPin('482915');
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
+    test('mot de passe à redemander : StepUpRequiredException, session '
+        'gardée', () async {
+      final (device, app, auth) = await signedIn();
+      app.read(stepUpSessionProvider.notifier).forget();
+      await expectLater(
+        auth.changePin('731604'),
+        throwsA(isA<StepUpRequiredException>()),
+      );
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(device.serverPin, '482915');
+
+      await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+      await auth.changePin('731604');
+      expect(device.serverPin, '731604');
+    });
+  });
 }
 
 /// Horloge monotone pilotée par le test.

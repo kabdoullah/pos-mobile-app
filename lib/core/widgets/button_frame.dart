@@ -68,9 +68,12 @@ class ButtonFrame extends StatelessWidget {
             KeyTone.neutral => colors.textPrimary,
             KeyTone.danger => colors.error,
           };
+    final isTall = height >= AppSpacing.buttonHeight;
     final style = tone != KeyTone.primary
-        ? AppTypography.label
-        : isProminent || height >= AppSpacing.buttonHeight
+        ? AppTypography.label.copyWith(
+            fontSize: isTall && tone == KeyTone.neutral ? 19 : null,
+          )
+        : isProminent || isTall
         ? AppTypography.actionLabel
         : AppTypography.actionLabel.copyWith(fontSize: 17);
 

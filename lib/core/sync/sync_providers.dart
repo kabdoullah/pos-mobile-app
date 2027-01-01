@@ -72,6 +72,12 @@ Stream<int> pendingSyncCount(Ref ref) {
   return ref.watch(syncQueueRepositoryProvider).watchPendingCount();
 }
 
+/// Entrées en attente ou en échec, par type, en direct.
+@riverpod
+Stream<Map<String, int>> pendingSyncByType(Ref ref) {
+  return ref.watch(syncQueueRepositoryProvider).watchPendingByType();
+}
+
 /// Opérations refusées définitivement par le serveur, en direct.
 @riverpod
 Stream<List<RejectedOperation>> rejectedOperations(Ref ref) {

@@ -16,7 +16,7 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-07 | Panier fixe ; dépliable | Vendre | P6a | **Testé** pour la barre et le panneau de droite ; dépliage : F-01 | Panier, rotation, stock | En attente |
 | D-08 | Encaissement adaptatif | Encaisser | P6b | **Testé** : page, deux colonnes en paysage, panneau sur tablette | Montants, panneau, rotation, double appui | En attente |
 | D-09 | Confirmation de vente | Vente enregistrée | P6b | **Testé** (A-07 : plein écran, « Nouvelle vente » en principal) | Ordre des actions, impression, hors ligne, Retour | En attente |
-| D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **En cours** : composant en P2 ; accueil en P5 (icône et nombre, bandeaux) ; détail en P11 | Six états | En attente |
+| D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **Fait** : composant en P2 ; accueil en P5 (icône et nombre, bandeaux) ; page de détail en P11, par type d’opération | Six états | En attente |
 | D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **Validé** | Rôles, états | Validée le 28/12 |
 | D-12 | Graphique interactif | Accueil | P5 | **Validé** pour l'histogramme et son animation ; toucher et filtres : F-02 | Données horaires | Validée le 28/12 |
 | D-13 | Visites guidées | Tous les modules | P12 | **Bloqué** (A-04) ; A-06 : « Premiers pas » gardés jusqu'à la P12 | Déclenchement, relance | En attente |
@@ -32,15 +32,15 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-23 | Clôture en deux étapes | Clôturer | P9 | **Testé** | Aveugle, écart | En attente |
 | D-24 | Phrases des écarts | Clôturer | P9 | **Testé** | Manque, surplus, juste | En attente |
 | D-25 | Rapport de clôture | Caisse clôturée | P9 | **Testé** pour le résumé ; impression : F-05, non faite | Résumé | En attente |
-| D-26 | Paramètres organisés | Paramètres | P11 | **À faire** selon la maquette ; recherche et 9 sections : F-06 | Visibilité par rôle | En attente |
-| D-27 | Assistant Bluetooth | Imprimante | P11 | **À faire** | Autorisation, échec | En attente |
-| D-28 | Fonctions Starter et Business | Feuille de formule | P11 | **À faire** | Droits et rôles | En attente |
-| D-29 | Écran des abonnements | Mon abonnement | P11 | **À faire** selon la maquette ; le reste : F-07, B-04 | Statuts | En attente |
+| D-26 | Paramètres organisés | Paramètres | P11 | **Fait** selon la maquette ; recherche et 9 sections : F-06 | Visibilité par rôle | En attente |
+| D-27 | Assistant Bluetooth | Imprimante | P11 | **Fait** ; vraie imprimante : non testée | Autorisation, échec | En attente |
+| D-28 | Fonctions Starter et Business | Feuille de formule | P11 | **Fait** | Droits et rôles | En attente |
+| D-29 | Écran des abonnements | Mon abonnement | P11 | **Fait** selon la maquette ; le reste : F-07, B-04 | Statuts | En attente |
 | D-30 | Rappels d'expiration | Accueil | Hors refonte | **Bloqué** (F-07) | — | En attente |
 | D-31 | Thèmes clair, sombre, système | Tous | P1 | **Validé**. Mécanisme déjà présent, couleurs changées | Démarrage, contraste | Validée le 28/12 |
 | D-32 | Animations | Tous | P1, P2, puis chaque écran | **En cours** : touches, feuilles et chargements en P2 ; le reste avec chaque écran | Animations réduites | En attente |
 | D-33 | Navigation adaptative | Navigation | P3 | **Validé** | 599/600, 1199/1200, rotation, texte à 200 % | Validée le 28/12 |
-| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **En cours** : Vendre, Encaisser, Stock, Historique, Caisse et Équipe faits, les autres dans leur phase | Portrait, paysage, rotation | En attente |
+| D-34 | Dispositions tablette | Huit écrans | P3, P5 à P11 | **Fait** : Vendre, Encaisser, Stock, Historique, Caisse, Équipe et Paramètres | Portrait, paysage, rotation | En attente |
 | D-35 | Choix du profil | Profils | P4 | **Validé** (A-12 : deux écrans, dernier profil ouvert directement) ; recherche : F-08 | Retour aux profils, dernier profil, images | Validée le 28/12 |
 | D-36 | Saisie du PIN | PIN | P4 | **Validé** | Tentatives, blocage, images | Validée le 28/12 |
 | D-37 | Passation facultative | Passation | P9 | **Testé** | Trois actions | En attente |
@@ -56,6 +56,6 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-47 | Montants complets | Tous | P2 | **Testé** : composant refait en P2 ; à revérifier sur chaque écran | 9 chiffres | Composants validés le 28/12 |
 | D-48 | Clavier 00 et 000 | Encaisser, Caisse | Hors refonte | **Bloqué** (F-11) | — | En attente |
 | D-49 | Inscription en 3 étapes | Inscription | P4 | **Validé** | Reprise, retour, images | Validée le 28/12 |
-| D-50 | Reçus avec aperçu | Reçus | P11 | **À faire** selon la maquette ; PDF et 58 mm : F-12 | Aperçu | En attente |
+| D-50 | Reçus avec aperçu | Reçus | P11 | **Fait** selon la maquette ; PDF et 58 mm : F-12 | Aperçu | En attente |
 
 **Bilan au 27 décembre 2026** : 41 à faire, 9 bloquées, 0 implémentée, 0 validée.

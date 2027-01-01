@@ -42,6 +42,9 @@ import '../../features/sales/presentation/pages/sales_history_page.dart';
 import '../../features/returns/presentation/pages/sale_return_page.dart';
 import '../../features/sales/presentation/pages/sale_detail_page.dart';
 import '../../features/sales/domain/entities/sale.dart';
+import '../../features/settings/presentation/pages/account_page.dart';
+import '../../features/settings/presentation/pages/change_pin_page.dart';
+import '../../features/settings/presentation/pages/receipt_settings_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/settings/presentation/pages/rejected_operations_page.dart';
 import '../../features/settings/presentation/pages/sync_status_page.dart';
@@ -158,6 +161,18 @@ abstract class Routes {
 
   /// Retour d'articles d'une vente (extra : la [Sale]).
   static const String saleReturn = '/sales/return';
+
+  /// « Mon magasin » (nom, adresse, informations fiscales).
+  static const String storeSettings = '/settings/store';
+
+  /// « Reçus » (logo, pied de page, aperçu).
+  static const String receiptSettings = '/settings/receipts';
+
+  /// « Mon compte » (téléphone, e-mail, nom du vendeur).
+  static const String account = '/settings/account';
+
+  /// « Modifier le PIN », depuis « Mon compte ».
+  static const String changePin = '/settings/account/pin';
 
   /// Configuration de l'imprimante Bluetooth.
   static const String bluetoothSetup = '/settings/printer';
@@ -281,6 +296,10 @@ const _routePermissions = <String, AppPermission>{
   Routes.cashHistory: AppPermission.cashView,
   Routes.cashSessionDetail: AppPermission.cashView,
   Routes.cashClose: AppPermission.cashClose,
+  Routes.storeSettings: AppPermission.storeSettings,
+  Routes.receiptSettings: AppPermission.storeSettings,
+  Routes.account: AppPermission.accountManage,
+  Routes.changePin: AppPermission.accountManage,
   Routes.subscription: AppPermission.subscriptionManage,
   Routes.subscriptionPayment: AppPermission.subscriptionManage,
   Routes.devices: AppPermission.devicesRevoke,
@@ -479,6 +498,22 @@ GoRouter appRouter(Ref ref) {
         path: Routes.productStockHistory,
         builder: (context, state) =>
             StockHistoryPage(productId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.storeSettings,
+        builder: (context, state) => const StoreSetupPage(isEditMode: true),
+      ),
+      GoRoute(
+        path: Routes.receiptSettings,
+        builder: (context, state) => const ReceiptSettingsPage(),
+      ),
+      GoRoute(
+        path: Routes.account,
+        builder: (context, state) => const AccountPage(),
+      ),
+      GoRoute(
+        path: Routes.changePin,
+        builder: (context, state) => const ChangePinPage(),
       ),
       GoRoute(
         path: Routes.bluetoothSetup,

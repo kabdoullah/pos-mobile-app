@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:decimal/decimal.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -350,9 +351,13 @@ void main() {
         }, skip: skipGoldens);
       }
       testWidgets('au déverrouillage', (tester) async {
-        final c = await pumpHome(tester, size: phone);
-        unlockNow(c, _owner);
-        await tester.pumpAndSettle();
+        // Heure fixe : l'accueil dit « Bonsoir » à partir de 18 h. Une semaine
+        // après l'ouverture, pour que la date soit écrite en entier.
+        await withClock(Clock.fixed(DateTime(2026, 12, 14, 10)), () async {
+          final c = await pumpHome(tester, size: phone);
+          unlockNow(c, _owner);
+          await tester.pumpAndSettle();
+        });
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile('goldens/cash_handover_unlock.png'),

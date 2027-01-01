@@ -868,6 +868,44 @@ class Auth extends _$Auth {
     );
   }
 
+  /// « Modifier le PIN » : remplace le code du membre connecté. L'ancien reste
+  /// valable, et la session ouverte, tant que le serveur n'a pas accepté le
+  /// nouveau.
+  ///
+  /// Lève [StepUpRequiredException] si le mot de passe doit être redemandé,
+  /// [PinTooWeak] si le serveur refuse le code, sinon le message de l'erreur.
+  Future<void> changePin(String pin) async {
+    final stepUp = ref.read(stepUpSessionProvider.notifier);
+    final token = stepUp.validToken;
+    if (token == null) {
+      throw StepUpRequiredException(detail: 'Step-up authentication required.');
+    }
+    final Member member;
+    try {
+      member = await ref
+          .read(authRepositoryProvider)
+          .changePin(pin, stepUpToken: token);
+    } on StepUpRequiredException {
+      stepUp.forget();
+      rethrow;
+    } on PinTooWeak {
+      rethrow;
+    } catch (e) {
+      throw errorToFrench(e);
+    }
+    _logger.i('[Auth.changePin] PIN changed');
+    // Écran verrouillé entre-temps : il le reste.
+    if (state.value case final AuthAuthenticated current) {
+      state = AsyncData(
+        AuthAuthenticated(
+          current.user,
+          member: member,
+          authLevel: AuthLevel.server,
+        ),
+      );
+    }
+  }
+
   /// « Code PIN oublié » (ou bloqué) : le mot de passe du compte, revérifié
   /// par le serveur (step-up, connexion requise), autorise un nouveau PIN.
   /// L'app passe à la création du PIN ; l'ancien PIN reste valable tant que

@@ -250,6 +250,50 @@ final class PendingSyncCountProvider
 
 String _$pendingSyncCountHash() => r'a6617ec5e24f5f95dc116e73f4ab768576e2c0f8';
 
+/// Entrées en attente ou en échec, par type, en direct.
+
+@ProviderFor(pendingSyncByType)
+final pendingSyncByTypeProvider = PendingSyncByTypeProvider._();
+
+/// Entrées en attente ou en échec, par type, en direct.
+
+final class PendingSyncByTypeProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, int>>,
+          Map<String, int>,
+          Stream<Map<String, int>>
+        >
+    with $FutureModifier<Map<String, int>>, $StreamProvider<Map<String, int>> {
+  /// Entrées en attente ou en échec, par type, en direct.
+  PendingSyncByTypeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pendingSyncByTypeProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pendingSyncByTypeHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, int>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, int>> create(Ref ref) {
+    return pendingSyncByType(ref);
+  }
+}
+
+String _$pendingSyncByTypeHash() => r'aaa2ed03edbc722bda221a5f7870434d4ee480f5';
+
 /// Opérations refusées définitivement par le serveur, en direct.
 
 @ProviderFor(rejectedOperations)

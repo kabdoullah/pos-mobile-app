@@ -179,11 +179,18 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | ★ `ShellPage` (`core/router`) | Page ouverte par-dessus un onglet : en-tête, retour et menu de gauche sur tablette | P10 |
 | ★ `LinkRow`, `RowCaret`, `PanelBackKey` | Ligne qui ouvre une page, sa flèche ; touche de retour d'un panneau | P10 |
 | `IconRow.isStacked`, `IconRow.subtitleSpan` | Action sous le texte quand il est agrandi ; détail avec une partie en couleur | P10 |
+| `ShellPage` : `actions`, `bottom`, `isPanel` | Actions d'en-tête, bouton fixé en bas, effacé pendant une saisie sur téléphone couché ; la même page se pose à droite d'une liste | P11 |
+| ★ `UnsavedForm` | Formulaire de réglages : confirmation avant de quitter une saisie non enregistrée | P11 |
+| ★ `SelectedRowFrame` | Ligne choisie dans une liste à deux panneaux ; partagée par Équipe et Paramètres | P11 |
+| ★ `SettingsGroup`, `SettingsRow`, `AppearanceRow` (`settings`) | Groupes et lignes des Paramètres. Remplacent `SettingsSection`, supprimée | P11 |
+| ★ `PlanCard` (`subscription`) | Une formule : prix, contenus, touche. Or pâle pour celle de la boutique | P11 |
+| `IconRow.hasDivider`, `IconRow.subtitleMaxLines` | Ligne seule sans filet ; détail limité en hauteur | P11 |
+| `PageAppBar.backLabel` | Nom de l'écran précédent sur iPhone, seulement s'il tient en entier | P11 |
 | ★ `ActivityRow` (`activity`) | Une opération du journal. Remplace `ActivityTimeline`, supprimée car plus utilisée | P10 |
 
 ### Règles d'usage (P2)
 
-- **Touche** : `KeySurface` dessine le relief et les états ; `PrimaryButton`, `SecondaryButton`, `SegmentedControl`, `FilterKeys`, `QuickChoiceButton` et `QuantityStepper` s'appuient dessus. Ne pas redessiner une touche dans un écran.
+- **Touche** : `KeySurface` dessine le relief et les états ; `PrimaryButton`, `SecondaryButton`, `SegmentedControl`, `FilterKeys`, `QuickChoiceButton` et `QuantityStepper` s'appuient dessus. Un texte posé juste avant une touche, dans la même colonne, se mêle à son nom pour le lecteur d'écran : entourer la touche d'un `Semantics(container: true)` à cet endroit (voir `PlanCard`). Ne pas le faire pour toutes les touches : sur un écran avec clavier, leur position lue resterait en retard après la fermeture du clavier. Ne pas redessiner une touche dans un écran.
 - **Feuille** : toujours `showAppSheet`. Un test refuse tout autre appel à `showModalBottomSheet`.
 - **Bandeau** : toujours `NoticeBanner`, avec une icône et un titre ou une phrase.
 - **Montant à annoncer au client** (monnaie à rendre, reste en mobile money) : `AmountBanner`. Le montant passe sous le libellé quand la place manque ; il n'est jamais coupé.

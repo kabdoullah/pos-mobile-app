@@ -14,9 +14,92 @@
 | P8 Historique et retours | Terminée | `feat/refonte-p8-historique` | Validée le 29 décembre 2026 |
 | P9 Caisse | Terminée | `feat/refonte-p9-caisse` | Validée le 29 décembre 2026 |
 | P10 Équipe, activité, appareils | Terminée | `feat/refonte-p10-equipe` | Validée le 29 décembre 2026 |
-| P11 à P13 | À faire | | |
+| P11 Paramètres et abonnement | Terminée | `feat/refonte-p11-parametres` | Validée le 1er janvier 2027 |
+| P12 à P13 | À faire | | |
 
 Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026.
+
+## P11 — 1er janvier 2027
+
+**Fait**
+
+- « Paramètres » : Commerce, Équipe et compte, Application, Aide, Compte. Chaque ligne dit son état (« MTP-II connectée », « Business, actif »).
+- « Mon magasin », « Reçus » et « Mon compte » sont de vraies pages, avec « Enregistrer » fixé en bas. Elles remplacent trois feuilles.
+- « Reçus » : l'aperçu est le ticket de la dernière vente, et suit la saisie.
+- « Modifier le PIN » : nouveau, depuis « Mon compte ».
+- « Imprimante » : autoriser, choisir, connectée, échec. Un écran par situation.
+- « Synchronisation » : tout est envoyé, en attente (avec le détail par type), en cours, échec.
+- « Mon abonnement » : la formule de la boutique d'abord, une seule touche principale. « Payer » et « Demande envoyée » redessinés, ainsi que la feuille « comprise dans la formule … ».
+- Tablette et téléphone en paysage : la liste à gauche, le réglage choisi à droite.
+- Contrats d'API, base de données et backend inchangés. Aucune dépendance ajoutée.
+- Captures dans [captures-p11](captures-p11/).
+
+**Décisions rendues pour cette phase**
+
+| Sujet | Décision |
+|---|---|
+| A-13, « Modifier le PIN » | Ajouté. Le serveur savait déjà le faire ; il faut internet et le mot de passe du compte |
+| Aperçu du reçu | La vraie dernière vente. Sans vente : « Vos articles et le total », jamais d'exemple inventé |
+| Référence du paiement Wave, absente de la maquette | Gardée, facultative, sous le numéro |
+| Paiement en vérification | La formule en vigueur, sans bouton, sous le message et le détail de la demande |
+
+**Protections**
+
+| Risque | Ce qui l'empêche |
+|---|---|
+| Caisse inaccessible après un changement de PIN raté | L'ancien code reste valable, et la session ouverte, tant que le serveur n'a pas accepté le nouveau |
+| PIN changé par quelqu'un d'autre | Propriétaire seulement, mot de passe du compte valable 5 minutes, redemandé s'il est trop ancien |
+| Deux demandes de paiement, deux enregistrements pour un double appui | Verrou dès le premier appui |
+| Saisie perdue par un retour ou un appui dans la liste | « Abandonner ces changements ? » |
+| Rotation du téléphone pendant une saisie | En paysage, un formulaire s'ouvre en plein écran et garde la saisie |
+| Ventes perdues à la déconnexion | Règle inchangée : refusée si la caisse est ouverte ou non envoyée ; sinon le nombre en attente est dit |
+| Suppression du compte par erreur | Deux étapes et le mot de passe ; un double appui n'avance que d'une étape |
+
+**Changements visibles à connaître**
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Synchronisation dans la liste | Lien « Relancer » en cas d'échec | La ligne ouvre la page, qui a le bouton « Envoyer maintenant » |
+| Informations fiscales | Repliées | Toujours visibles |
+| E-mail non confirmé | Un appui renvoyait le lien | « Renvoyer » renvoie ; la ligne sert à corriger l'adresse |
+| Retour avec une saisie non enregistrée | Perdue sans rien dire | Confirmation |
+| Imprimante enregistrée mais absente de la liste | Rien | Elle reste visible, avec « Tester » et « Oublier » |
+
+**Écarts gardés avec les maquettes**
+
+- « Choisir Starter » reste proposé à une boutique Business, et Découverte reste affichée après une expiration : les retirer serait une décision commerciale.
+- Aperçu : adresse, téléphone, NCC, vendeur et pied de page sont affichés parce qu'ils sont imprimés. « Merci de votre visite ! » est déjà imprimé sur chaque reçu : si le commerçant l'écrit aussi en pied de page, il apparaît deux fois.
+- Aperçu : le montant reçu en espèces n'est pas enregistré (B-02), l'aperçu montre le total.
+- Formule expirée : pas de date, le serveur ne la donne pas.
+- Pendant un envoi, « Dernier envoi réussi » n'est pas affiché : l'information n'est pas gardée à ce moment.
+- Gérant : même ordre de lignes que le propriétaire, et « Appareils » gardé pour qui en a le droit.
+- Textes des formules : ceux du serveur. « Assistance prioritaire » n'y est pas encore (B-03).
+- « Revoir le tutoriel » garde son nom jusqu'à la P12.
+- Feuille d'offre : « par mois » est écrit même si le serveur vendait une autre durée. Texte déjà présent, sans effet avec les offres actuelles.
+- Jours restants, comparaison et historique des paiements (F-07, B-04), recherche dans les Paramètres (F-06), PDF et 58 mm (F-12) : hors de cette phase.
+
+**Corrigé pendant la phase, défauts déjà présents**
+
+- iPhone : le nom de l'écran précédent était coupé s'il était long (« Para… »). Il s'affiche en entier, ou pas du tout s'il ne tient pas.
+- Lecteur d'écran, « Mon abonnement » : la touche était lue avec toute la liste (« Tout Starter, Gestion des employés… Renouveler Business »). Elle est lue seule.
+- Tablette : le trait du bas de la ligne choisie était à moitié caché par le séparateur, dans Paramètres et dans Équipe.
+- Test de la passation (P9) : il lisait l'heure du Mac et échouait après 18 h (« Bonsoir »). Heure figée ; l'application et l'image n'ont pas changé.
+- Téléphone couché, clavier ouvert : le bouton fixe coupait le champ en cours. Il s'efface le temps de la saisie, comme dans Vendre et Stock ; un appui à côté ferme le clavier.
+
+**Vérifications**
+
+- Suite complète : 2 229 tests, aucun échec. `flutter analyze` : aucun défaut. 65 images de référence pour les Paramètres ; 5 de l'équipe refaites (trait de la ligne choisie).
+- Protections retirées une à une (40 essais) : chaque retrait fait échouer un test. Quatre tests ont été renforcés pour y arriver.
+- iPhone et iPad simulés, vrais écrans et vrai routeur, serveur simulé. Joué en trois parties : boutique (rotation, clavier, abandon, double appui), reçus, mot de passe et code PIN, abonnement et paiement, synchronisation, thème, déconnexion annulée, page Imprimante.
+- Les trois défauts corrigés ci-dessus (lecteur d'écran, trait du bas, téléphone couché) ont été trouvés pendant ces essais.
+- `ipad-simule.png` : les trois vues claires datent d'avant la correction du trait du bas ; la vue sombre et les images de référence montrent le cadre corrigé.
+
+**Non vérifié**
+
+- **Impression sur une vraie imprimante** : aucune disponible. Le code d'impression n'a pas changé, mais connexion, test et reçu sont à essayer avant la mise en vente.
+- Android : tests et images seulement, pas d'appareil ni d'émulateur pour cette phase.
+- Vrai serveur : paiement Wave, changement de PIN et envoi du logo n'ont pas été joués contre lui.
+- VoiceOver sur un vrai iPhone : juste après un changement de thème, l'outil d'Apple dit les lignes « non touchables » jusqu'à l'écran suivant, alors que l'appui marche. À écouter en P13.
 
 ## P10 — 29 décembre 2026
 

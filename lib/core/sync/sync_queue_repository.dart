@@ -47,6 +47,21 @@ class SyncQueueRepository {
         .map((rows) => rows.length);
   }
 
+  /// Même file, comptée par type d'entrée (`sale`, `cash_movement`…), en
+  /// direct.
+  Stream<Map<String, int>> watchPendingByType() {
+    return (_db.select(_db.syncQueue)
+          ..where((row) => row.status.isIn(['pending', 'failed'])))
+        .watch()
+        .map((rows) {
+          final counts = <String, int>{};
+          for (final row in rows) {
+            counts.update(row.entityType, (n) => n + 1, ifAbsent: () => 1);
+          }
+          return counts;
+        });
+  }
+
   /// Même nombre, lu maintenant : juste après une synchro, le flux de
   /// [watchPendingCount] peut encore donner l'ancien.
   Future<int> pendingCount() async => (await (_db.select(

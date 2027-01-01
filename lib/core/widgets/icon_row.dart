@@ -16,10 +16,12 @@ class IconRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.subtitleSpan,
+    this.subtitleMaxLines,
     this.trailing,
     this.titleColor,
     this.minHeight = AppSpacing.rowHeight,
     this.isStacked = false,
+    this.hasDivider = true,
     this.onTap,
     super.key,
   });
@@ -36,6 +38,9 @@ class IconRow extends StatelessWidget {
   /// Précision mise en forme (un mot en couleur), à la place de [subtitle].
   final InlineSpan? subtitleSpan;
 
+  /// Coupe la précision au-delà de ce nombre de lignes ; `null` = entière.
+  final int? subtitleMaxLines;
+
   /// Contenu à droite.
   final Widget? trailing;
 
@@ -47,6 +52,9 @@ class IconRow extends StatelessWidget {
 
   /// Place [trailing] sous le texte (texte agrandi).
   final bool isStacked;
+
+  /// Trait sous la ligne ; faux pour une ligne seule.
+  final bool hasDivider;
 
   /// Action de la ligne ; `null` = ligne à lire.
   final VoidCallback? onTap;
@@ -63,7 +71,9 @@ class IconRow extends StatelessWidget {
       constraints: BoxConstraints(minHeight: minHeight),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.border)),
+        border: hasDivider
+            ? Border(bottom: BorderSide(color: colors.border))
+            : null,
       ),
       child: Row(
         children: [
@@ -84,6 +94,10 @@ class IconRow extends StatelessWidget {
                 if (subtitleSpan ?? _span(subtitle) case final span?)
                   Text.rich(
                     span,
+                    maxLines: subtitleMaxLines,
+                    overflow: subtitleMaxLines == null
+                        ? null
+                        : TextOverflow.ellipsis,
                     style: AppTypography.metaRegular.copyWith(
                       color: colors.textSecondary,
                       fontFeatures: AppTypography.tabularFigures,

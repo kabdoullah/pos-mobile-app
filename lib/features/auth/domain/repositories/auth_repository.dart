@@ -72,6 +72,13 @@ abstract class AuthRepository {
   /// `ConnectionException`.
   Future<Member> setNewPin(String pin, {String? stepUpToken});
 
+  /// Remplace le PIN du propriétaire connecté, mot de passe revérifié
+  /// ([stepUpToken]). Contrairement à [setNewPin], un échec laisse la session
+  /// d'opérateur et l'ancien PIN intacts.
+  ///
+  /// Lève `PinTooWeak`, `StepUpRequiredException` ou `ConnectionException`.
+  Future<Member> changePin(String pin, {required String stepUpToken});
+
   /// Oublie le jeton d'opérateur (fin de session locale) : les requêtes
   /// repartent avec le jeton de l'appareil.
   Future<void> endOperatorSession();

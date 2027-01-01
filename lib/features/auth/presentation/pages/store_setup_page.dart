@@ -6,9 +6,12 @@ import 'package:logger/logger.dart';
 
 import '../../../../core/icons/app_icons.dart';
 import '../../../../app/theme/app_animations.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
+import '../../../../core/router/main_shell.dart';
+import '../../../../core/router/shell_page.dart';
 import '../../../../core/utils/phone_formatter.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/store.dart';
@@ -24,21 +27,29 @@ import '../widgets/registration_stepper.dart';
 /// au relancement si l'app a été fermée à cette étape). Mode édition : ouverte
 /// depuis les paramètres, se ferme après l'enregistrement.
 ///
-/// Les informations fiscales (NCC, TVA) sont repliées par défaut : la plupart
-/// des petits commerces n'en ont pas besoin pour démarrer.
+/// À l'inscription, les informations fiscales (NCC, TVA) sont repliées : la
+/// plupart des petits commerces n'en ont pas besoin pour démarrer.
 class StoreSetupPage extends ConsumerStatefulWidget {
   /// Crée une page de configuration de la boutique.
-  const StoreSetupPage({this.isEditMode = false, super.key});
+  const StoreSetupPage({
+    this.isEditMode = false,
+    this.isPanel = false,
+    super.key,
+  });
 
   /// Si true, la page est en mode édition (depuis les paramètres) et se ferme
   /// au lieu de router.
   final bool isEditMode;
 
+  /// Mode édition affiché à droite des Paramètres (tablette).
+  final bool isPanel;
+
   @override
   ConsumerState<StoreSetupPage> createState() => _StoreSetupPageState();
 }
 
-class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
+class _StoreSetupPageState extends ConsumerState<StoreSetupPage>
+    with UnsavedForm {
   static final _logger = Logger();
 
   final _nameController = TextEditingController();
@@ -57,6 +68,23 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
   /// existante. Évite d'écraser les modifications de l'utilisateur si le
   /// provider réémet.
   bool _prefilled = false;
+
+  /// Saisie enregistrée, à comparer à celle du formulaire (mode édition).
+  _StoreInput _saved = const ('', '', '', '', false);
+
+  _StoreInput get _input => (
+    _nameController.text.trim(),
+    _addressController.text.trim(),
+    _nccController.text.trim(),
+    _phoneController.text.trim(),
+    _isSubjectToVat,
+  );
+
+  @override
+  bool get isSaving => _isLoading;
+
+  @override
+  bool get hasChanges => widget.isEditMode && _input != _saved;
 
   /// Pré-remplit le formulaire depuis la boutique dès que ses données sont
   /// disponibles.
@@ -89,6 +117,7 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
       if (!mounted) return;
       setState(() {
         _isSubjectToVat = store.isSubjectToVat;
+        _saved = _input;
         _showFiscal = store.isSubjectToVat || (store.ncc ?? '').isNotEmpty;
       });
     });
@@ -155,9 +184,20 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
       if (!mounted) return;
 
       if (widget.isEditMode) {
-        // Le mode édition est poussé par le Navigator Flutter (paramètres),
-        // pas par go_router.
-        Navigator.of(context).pop();
+        setState(() {
+          _saved = _input;
+          _isLoading = false;
+        });
+        if (widget.isPanel) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Magasin enregistré'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } else {
+          popOnce<void>(context);
+        }
       } else {
         // Le routeur passe à l'étape PIN.
         await ref.read(authProvider.notifier).proceedToPinSetup();
@@ -194,9 +234,11 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isEditMode)
-          const AuthHeader(
-            title: 'Modifier ma boutique',
-            subtitle: 'Ces informations apparaissent sur vos reçus.',
+          Text(
+            'Ces informations apparaissent sur vos reçus.',
+            style: AppTypography.body.copyWith(
+              color: AppColors.of(context).textSecondary,
+            ),
           )
         else ...[
           const RegistrationStepper(currentStep: 2),
@@ -219,6 +261,7 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
           textInputAction: TextInputAction.next,
           onChanged: (_) {
             if (_nameError != null) setState(() => _nameError = null);
+            _onInput();
           },
         ),
         const SizedBox(height: 18),
@@ -226,6 +269,7 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
           label: 'Adresse (facultatif)',
           hint: 'ex. Marché de Cocody',
           controller: _addressController,
+          onChanged: (_) => _onInput(),
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 18),
@@ -238,44 +282,46 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
           errorText: _phoneError,
           onChanged: (_) {
             if (_phoneError != null) setState(() => _phoneError = null);
+            _onInput();
           },
-          helper: const FieldHint('Imprimé sur vos reçus.'),
+          // En édition, la première phrase le dit déjà.
+          helper: isEditMode ? null : const FieldHint('Imprimé sur vos reçus.'),
         ),
         const SizedBox(height: 18),
-        AnimatedSize(
-          duration: AppMotion.of(context, AppAnimations.viewSwitch),
-          alignment: Alignment.topCenter,
-          child: _showFiscal ? _buildFiscalFields() : _buildFiscalToggle(),
-        ),
         if (isEditMode) ...[
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            label: 'Enregistrer ma boutique',
-            loadingLabel: 'Enregistrement…',
-            onPressed: _saveStore,
-            isLoading: _isLoading,
+          const SectionHeader('Informations fiscales'),
+          const SizedBox(height: AppSpacing.s12),
+          _buildFiscalFields(),
+        ] else
+          AnimatedSize(
+            duration: AppMotion.of(context, AppAnimations.viewSwitch),
+            alignment: Alignment.topCenter,
+            child: _showFiscal ? _buildFiscalFields() : _buildFiscalToggle(),
           ),
-        ],
       ],
     );
 
     if (isEditMode) {
-      return Scaffold(
-        appBar: AppBar(
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(AppIcons.x),
-            tooltip: 'Fermer',
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+      final margin = ShellPage.marginOf(context, isPanel: widget.isPanel);
+      final page = ShellPage(
+        branch: ShellBranch.settings,
+        title: 'Mon magasin',
+        backLabel: 'Paramètres',
+        isPanel: widget.isPanel,
+        confirmLeave: confirmLeave,
+        bottom: PrimaryButton(
+          label: 'Enregistrer',
+          loadingLabel: 'Enregistrement…',
+          height: AppSpacing.buttonHeight,
+          onPressed: _saveStore,
+          isLoading: _isLoading,
         ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: form,
-          ),
+        body: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(margin, 0, margin, AppSpacing.lg),
+          child: form,
         ),
       );
+      return widget.isPanel ? page : guardBack(page);
     }
     // Étape 2 : aucun retour possible vers « Compte » (déjà créé). La flèche
     // et le retour du téléphone proposent de quitter.
@@ -312,38 +358,55 @@ class _StoreSetupPageState extends ConsumerState<StoreSetupPage> {
     ),
   );
 
-  Widget _buildFiscalFields() {
-    final cs = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppTextField(
-          label: 'NCC (facultatif)',
-          hint: 'Numéro de compte contribuable',
-          controller: _nccController,
-          helper: const FieldHint(
-            'Attribué par la DGI, imprimé sur vos reçus.',
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Material(
-          color: cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-          clipBehavior: Clip.antiAlias,
-          child: SwitchListTile(
-            value: _isSubjectToVat,
-            onChanged: (value) => setState(() => _isSubjectToVat = value),
-            title: Text(
-              'Assujetti à la TVA',
-              style: AppTypography.meta.copyWith(color: cs.onSurface),
-            ),
-            subtitle: Text(
-              'Votre boutique facture avec TVA.',
-              style: AppTypography.caption.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ),
-        ),
-      ],
+  Widget _buildFiscalFields() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AppTextField(
+        label: 'NCC (facultatif)',
+        hint: 'Numéro de compte contribuable',
+        controller: _nccController,
+        onChanged: (_) => _onInput(),
+        helper: const FieldHint('Attribué par la DGI, imprimé sur vos reçus.'),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      _VatRow(
+        value: _isSubjectToVat,
+        onChanged: (value) => setState(() => _isSubjectToVat = value),
+      ),
+    ],
+  );
+
+  /// Le retour ne demande confirmation que si la saisie a changé.
+  void _onInput() {
+    if (widget.isEditMode) setState(() {});
+  }
+}
+
+/// Champs du formulaire : nom, adresse, NCC, téléphone, TVA.
+typedef _StoreInput = (String, String, String, String, bool);
+
+/// « Assujetti à la TVA » : toute la ligne bascule l'interrupteur.
+class _VatRow extends StatelessWidget {
+  const _VatRow({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: value,
+      onChanged: onChanged,
+      title: Text(
+        'Assujetti à la TVA',
+        style: AppTypography.bodyStrong.copyWith(color: colors.textPrimary),
+      ),
+      subtitle: Text(
+        'Votre boutique facture avec TVA.',
+        style: AppTypography.metaRegular.copyWith(color: colors.textSecondary),
+      ),
     );
   }
 }

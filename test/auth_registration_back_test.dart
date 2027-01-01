@@ -169,7 +169,7 @@ void main() {
     );
     await tester.tap(find.text('Modifier'));
     await tester.pumpAndSettle();
-    expect(find.text('Modifier ma boutique'), findsOneWidget);
+    expect(find.text('Mon magasin'), findsOneWidget);
 
     await _back(tester);
     expect(find.text(_title), findsNothing);
