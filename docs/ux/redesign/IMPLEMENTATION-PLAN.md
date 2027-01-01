@@ -258,7 +258,15 @@ test('aucun écran ne surcharge fontWeight', () {
 | **A-10** | Décisions sans maquette : voir § 7 | Hors refonte, sauf demande contraire ; chacune passe d'abord par une maquette | |
 | **A-11** | « Retourner des articles » : sous le total (D-20) ou fixé en bas (maquette) ? | **Tranché le 29 décembre 2026** : fixé en bas, visible sans défiler, même pour une longue vente | P8 |
 | **A-12** | Profil puis PIN sur deux écrans (maquette), au lieu d'un seul | **Tranché le 28 décembre 2026 : deux écrans.** L'app s'ouvre sur le PIN du dernier profil : aucun appui de plus chaque jour | P4 |
-| **A-13** | « Modifier le PIN » depuis « Mon compte » : l'app ne le propose qu'en cas d'oubli ou à l'inscription | L'inclure : le serveur sait déjà changer un PIN après vérification du mot de passe. À confirmer techniquement en P11 | P11 |
+| **A-13** | « Modifier le PIN » depuis « Mon compte » : l'app ne le propose qu'en cas d'oubli ou à l'inscription | **Tranché le 29 décembre 2026** : ajouté. Internet et mot de passe du compte ; l'ancien code vaut jusqu'à l'enregistrement du nouveau | P11 |
+
+### Tranché pendant la P11, le 29 décembre 2026
+
+| Sujet | Maquette | Décision |
+|---|---|---|
+| Aperçu du reçu | Une vente d'exemple | La dernière vente du téléphone ; sans vente, « Vos articles et le total » |
+| Référence du paiement Wave | Absente | Gardée, facultative |
+| « Mon abonnement » pendant une vérification | Message et détail de la demande | Suivie, puis la formule en vigueur, sans bouton |
 
 ### Tranché pendant la P10, le 29 décembre 2026
 

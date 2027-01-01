@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
@@ -9,8 +11,10 @@ import '../../../../core/widgets/index.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/sale.dart';
 
-/// Reçu montré juste après la vente : boutique, numéro, articles, total et
-/// paiement, sur un papier au bord inférieur dentelé.
+/// Reçu à l'écran : boutique, numéro, articles, total et paiement, sur un
+/// papier au bord inférieur dentelé. Montré juste après la vente et dans les
+/// réglages des reçus, où [storeDetails] et [footer] disent aussi ce que
+/// l'imprimante ajoute.
 class ConfirmationTicket extends StatelessWidget {
   /// Crée le ticket.
   const ConfirmationTicket({
@@ -19,28 +23,43 @@ class ConfirmationTicket extends StatelessWidget {
     required this.items,
     required this.sale,
     required this.payments,
+    this.logo,
+    this.storeDetails = const [],
+    this.footer = const [],
     super.key,
   });
 
   /// Nom de la boutique ; `null` tant qu'il n'est pas chargé.
   final String? storeName;
 
-  /// Ligne sous le nom : « Reçu n° 13, 27/12/2026 11:42 ».
-  final String caption;
+  /// Ligne sous le nom : « Reçu n° 13, 27/12/2026 11:42 » ; `null` = aucune.
+  final String? caption;
 
   /// Articles vendus.
   final List<CartItem> items;
 
-  /// Vente : total et remise.
-  final Sale sale;
+  /// Vente : total et remise ; `null` = « Vos articles et le total ».
+  final Sale? sale;
 
   /// Montants payés, par moyen de paiement.
   final List<(String, Decimal)> payments;
+
+  /// Logo imprimé en tête.
+  final Uint8List? logo;
+
+  /// Lignes sous le nom (NCC, adresse, téléphone).
+  final List<String> storeDetails;
+
+  /// Lignes en bas du reçu (pied de page).
+  final List<String> footer;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final name = storeName;
+    final caption = this.caption;
+    final sale = this.sale;
+    final logo = this.logo;
     final line = AppTypography.body.copyWith(
       height: 1.7,
       color: colors.textPrimary,
@@ -69,6 +88,18 @@ class ConfirmationTicket extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (logo != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    child: Image.memory(
+                      logo,
+                      height: 48,
+                      // Rendu en niveaux de gris, comme sur l'imprimante.
+                      color: Colors.grey,
+                      colorBlendMode: BlendMode.saturation,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
                 if (name != null)
                   Text(
                     name,
@@ -77,11 +108,12 @@ class ConfirmationTicket extends StatelessWidget {
                       color: colors.textPrimary,
                     ),
                   ),
-                Text(
-                  caption,
-                  textAlign: TextAlign.center,
-                  style: detail.copyWith(height: 1.2),
-                ),
+                for (final line in [...storeDetails, ?caption])
+                  Text(
+                    line,
+                    textAlign: TextAlign.center,
+                    style: detail.copyWith(height: 1.2),
+                  ),
                 const DashedRule(),
                 for (final item in items) ...[
                   _TicketRow(
@@ -102,7 +134,13 @@ class ConfirmationTicket extends StatelessWidget {
                     ),
                 ],
                 if (items.isNotEmpty) const DashedRule(),
-                if (sale.discountAmount > Decimal.zero) ...[
+                if (sale == null)
+                  Text(
+                    'Vos articles et le total',
+                    textAlign: TextAlign.center,
+                    style: muted,
+                  ),
+                if (sale != null && sale.discountAmount > Decimal.zero) ...[
                   _TicketRow(
                     label: 'Sous-total',
                     value: formatAmount(sale.subtotalAmount),
@@ -114,21 +152,27 @@ class ConfirmationTicket extends StatelessWidget {
                     style: muted,
                   ),
                 ],
-                _TicketRow(
-                  label: 'Total',
-                  value: formatFcfa(sale.totalAmount),
-                  style: AppTypography.actionLabel.copyWith(
-                    height: 1.7,
-                    color: colors.textPrimary,
-                    fontFeatures: AppTypography.tabularFigures,
+                if (sale != null)
+                  _TicketRow(
+                    label: 'Total',
+                    value: formatFcfa(sale.totalAmount),
+                    style: AppTypography.actionLabel.copyWith(
+                      height: 1.7,
+                      color: colors.textPrimary,
+                      fontFeatures: AppTypography.tabularFigures,
+                    ),
                   ),
-                ),
                 for (final (label, amount) in payments)
                   _TicketRow(
                     label: label,
                     value: formatAmount(amount),
                     style: muted,
                   ),
+                if (footer.isNotEmpty) ...[
+                  const DashedRule(),
+                  for (final line in footer)
+                    Text(line, textAlign: TextAlign.center, style: detail),
+                ],
               ],
             ),
           ),

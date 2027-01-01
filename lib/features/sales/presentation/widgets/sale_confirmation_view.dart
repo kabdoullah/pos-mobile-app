@@ -26,6 +26,7 @@ import '../../domain/entities/sale.dart';
 import '../providers/sales_providers.dart';
 import '../receipt_pdf.dart';
 import 'confirmation_header.dart';
+import '../sale_payment_lines.dart';
 import 'confirmation_ticket.dart';
 import 'late_tap_guard.dart';
 import 'sale_step_layout.dart';
@@ -143,22 +144,13 @@ class _SaleConfirmationViewState extends ConsumerState<SaleConfirmationView> {
 
   /// Montants payés. En espèces, le montant reçu : total et monnaie rendue. En
   /// deux fois, les deux parts, sans celle qui vaut 0.
-  List<(String, Decimal)> _payments(Sale sale, {String cash = 'Espèces'}) {
-    final total = sale.totalAmount;
-    switch (sale.paymentMethod) {
-      case PaymentMethod.cash:
-        return [(cash, total + _change)];
-      case PaymentMethod.orangeMoney || PaymentMethod.mtn || PaymentMethod.wave:
-        return [(sale.paymentMethod.label, total)];
-      case PaymentMethod.mixed:
-        final mobileMoney = widget.completed.mobileMoney ?? Decimal.zero;
-        return [
-          if (total > mobileMoney || mobileMoney == Decimal.zero)
-            ('Espèces', total - mobileMoney),
-          if (mobileMoney > Decimal.zero) ('Mobile money', mobileMoney),
-        ];
-    }
-  }
+  List<(String, Decimal)> _payments(Sale sale, {String cash = 'Espèces'}) =>
+      salePaymentLines(
+        sale,
+        change: _change,
+        mobileMoney: widget.completed.mobileMoney,
+        cashLabel: cash,
+      );
 
   @override
   Widget build(BuildContext context) {

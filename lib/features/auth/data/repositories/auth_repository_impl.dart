@@ -337,6 +337,27 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Member> changePin(String pin, {required String stepUpToken}) async {
+    // Le jeton d'opérateur reste en place : c'est lui que le mot de passe a
+    // confirmé, et un échec ne doit pas fermer la session en cours.
+    final OperatorTokenDto response;
+    try {
+      response = await dataSource.changePin(
+        PinChangeRequestDto(newPin: pin),
+        stepUpToken,
+      );
+    } on DioException catch (e) {
+      throw switch (_networkError(e)) {
+        PinTooWeakException(:final reason) => PinTooWeak(
+          PinWeakness.fromReason(reason),
+        ),
+        final other => other,
+      };
+    }
+    return _openedOnline(response, pin);
+  }
+
+  @override
   Future<void> endOperatorSession() => tokenStorage.clearOperatorToken();
 
   @override

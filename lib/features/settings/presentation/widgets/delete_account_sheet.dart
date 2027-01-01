@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
@@ -12,6 +13,8 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 Future<void> showDeleteAccountSheet(BuildContext context) {
   return showAppSheet<void>(
     context: context,
+    // Le second appui d'un double appui refermerait la feuille.
+    isDismissible: false,
     builder: (_) => const DeleteAccountSheet(),
   );
 }
@@ -51,7 +54,7 @@ class _DeleteAccountSheetState extends ConsumerState<DeleteAccountSheet> {
       await ref.read(authProvider.notifier).deleteAccount(password);
       // Le routeur ramène à la connexion ; la feuille ne doit pas rester
       // au-dessus si elle n'a pas déjà été retirée.
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) popOnce<void>(context);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -63,66 +66,53 @@ class _DeleteAccountSheetState extends ConsumerState<DeleteAccountSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final error = _error;
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Confirmez avec votre mot de passe',
-                style: AppTypography.sectionTitle,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Saisissez votre mot de passe pour confirmer. Cette action est '
-                'définitive.',
-                style: AppTypography.metaRegular.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppTextField(
-                label: 'Mot de passe',
-                controller: _controller,
-                obscureText: true,
-                errorText: error,
-                prefixIcon: Icons.lock_outlined,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.password],
-                onChanged: (_) => setState(() => _error = null),
-                onSubmitted: (_) => _delete(),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              ValueListenableBuilder(
-                valueListenable: _controller,
-                builder: (context, value, _) => FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: cs.error,
-                    foregroundColor: cs.onError,
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  onPressed: value.text.isEmpty || _deleting ? null : _delete,
-                  child: _deleting
-                      ? AppLoadingIndicator.small(color: cs.onError)
-                      : const Text('Supprimer définitivement'),
-                ),
-              ),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
       ),
-    );
-  }
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          AppSheetHeader(
+            title: 'Confirmez avec votre mot de passe',
+            onClose: _deleting ? null : () => popOnce<void>(context),
+          ),
+          Text(
+            'Saisissez votre mot de passe pour confirmer. Cette action est '
+            'définitive.',
+            style: AppTypography.body.copyWith(
+              color: AppColors.of(context).textSecondary,
+            ),
+          ),
+          AppTextField(
+            label: 'Mot de passe',
+            controller: _controller,
+            obscureText: true,
+            errorText: _error,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.password],
+            onChanged: (_) => setState(() => _error = null),
+            onSubmitted: (_) => _delete(),
+          ),
+          ValueListenableBuilder(
+            valueListenable: _controller,
+            builder: (context, value, _) => PrimaryButton(
+              label: 'Supprimer définitivement',
+              loadingLabel: 'Suppression…',
+              isDangerous: true,
+              height: 58,
+              isLoading: _deleting,
+              onPressed: value.text.isEmpty ? null : _delete,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

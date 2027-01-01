@@ -313,9 +313,6 @@ class _TeamPageState extends ConsumerState<TeamPage> {
 
 /// D'où viennent les montants : le serveur seul connaît les ventes des autres
 /// appareils.
-String salesSourceNote(BuildContext context) {
-  final isTablet =
-      MediaQuery.sizeOf(context).shortestSide >= ResponsiveBreakpoints.medium;
-  return 'Montants : ventes du jour enregistrées sur '
-      '${isTablet ? 'cette tablette' : 'ce téléphone'}.';
-}
+String salesSourceNote(BuildContext context) =>
+    'Montants : ventes du jour enregistrées sur '
+    '${context.isTablet ? 'cette tablette' : 'ce téléphone'}.';

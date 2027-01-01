@@ -39,6 +39,11 @@ extension ResponsiveContext on BuildContext {
   /// plus côte à côte : ce qui était à droite passe alors dessous.
   bool get hasLargeText => MediaQuery.textScalerOf(this).scale(1) > 1.4;
 
+  /// Vrai sur une tablette, dans les deux sens : les textes disent alors
+  /// « tablette » au lieu de « téléphone ».
+  bool get isTablet =>
+      MediaQuery.sizeOf(this).shortestSide >= ResponsiveBreakpoints.medium;
+
   /// Densité de pixels de l'appareil (pixels logiques → pixels physiques).
   /// Aide à détecter les écrans retina / haute densité.
   double get devicePixelRatio => MediaQuery.of(this).devicePixelRatio;

@@ -39,9 +39,6 @@ class MemberRow extends ConsumerWidget {
   /// Fiche affichée à côté (tablette).
   final bool isSelected;
 
-  /// Débord du cadre de la ligne choisie, de chaque côté.
-  static const double _overhang = 10;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
@@ -53,63 +50,43 @@ class MemberRow extends ConsumerWidget {
         : null;
     // Texte agrandi : le montant passe sous le rôle, le nom garde sa place.
     final isStacked = context.hasLargeText;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: margin - _overhang),
-      child: Semantics(
-        selected: isSelected ? true : null,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: isSelected ? colors.actionSubtle : null,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
-            border: isSelected
-                ? Border.all(color: colors.selectedBorder, width: 2)
-                : null,
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _overhang),
-              child: IconRow(
-                leading: ExcludeSemantics(
-                  child: ProfileAvatar(name: member.displayName, size: 44),
-                ),
-                title: member.displayName,
-                subtitleSpan: _details(
-                  context,
-                  amount: isStacked && total != null ? formatFcfa(total) : null,
-                ),
-                minHeight: 68,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.s12,
-                  children: [
-                    if (!isStacked && total != null)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 130),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            formatAmount(total),
-                            semanticsLabel: formatFcfa(total),
-                            style:
-                                AppTypography.weight(
-                                  AppTypography.label,
-                                  800,
-                                ).copyWith(
-                                  color: colors.textPrimary,
-                                  fontFeatures: AppTypography.tabularFigures,
-                                ),
-                          ),
-                        ),
-                      ),
-                    const RowCaret(),
-                  ],
-                ),
-                onTap: onTap,
-              ),
-            ),
-          ),
+    return SelectedRowFrame(
+      margin: margin,
+      isSelected: isSelected,
+      child: IconRow(
+        leading: ExcludeSemantics(
+          child: ProfileAvatar(name: member.displayName, size: 44),
         ),
+        title: member.displayName,
+        subtitleSpan: _details(
+          context,
+          amount: isStacked && total != null ? formatFcfa(total) : null,
+        ),
+        minHeight: 68,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.s12,
+          children: [
+            if (!isStacked && total != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    formatAmount(total),
+                    semanticsLabel: formatFcfa(total),
+                    style: AppTypography.weight(AppTypography.label, 800)
+                        .copyWith(
+                          color: colors.textPrimary,
+                          fontFeatures: AppTypography.tabularFigures,
+                        ),
+                  ),
+                ),
+              ),
+            const RowCaret(),
+          ],
+        ),
+        onTap: onTap,
       ),
     );
   }
