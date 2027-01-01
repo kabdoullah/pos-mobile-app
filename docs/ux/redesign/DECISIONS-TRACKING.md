@@ -19,7 +19,7 @@ Quand une décision et la maquette publiée diffèrent, la partie dessinée est 
 | D-10 | Indicateur de synchronisation | Accueil, Paramètres | P2, P5, P11 | **Fait** : composant en P2 ; accueil en P5 (icône et nombre, bandeaux) ; page de détail en P11, par type d’opération | Six états | En attente |
 | D-11 | Accueil selon la situation et le rôle | Accueil | P5 | **Validé** | Rôles, états | Validée le 28/12 |
 | D-12 | Graphique interactif | Accueil | P5 | **Validé** pour l'histogramme et son animation ; toucher et filtres : F-02 | Données horaires | Validée le 28/12 |
-| D-13 | Visites guidées | Tous les modules | P12 | **Bloqué** (A-04) ; A-06 : « Premiers pas » gardés jusqu'à la P12 | Déclenchement, relance | En attente |
+| D-13 | Visites guidées | Tous les modules | P12 | **Validé** (A-04 : bulle de l'app, sans dépendance ; A-06 : « Premiers pas », Bienvenue et tutoriel retirés) | Déclenchement, relance, droits, tailles, lecteur d'écran | Validée le 01/01 |
 | D-14 | Création d'un produit | Nouveau produit | P7 | **Testé** (photo comprise) | Champs, marge | En attente |
 | D-15 | Doublons | Nouveau produit | P7 | **Testé** pour 2 actions ; 3ᵉ : F-03 | Doublon | En attente |
 | D-16 | Ajustement du stock | Ajuster | P7 | **Testé** pour entrée et sortie ; inventaire : F-04 | Calcul du stock | En attente |

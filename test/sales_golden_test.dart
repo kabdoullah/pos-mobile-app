@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,6 +19,7 @@ import 'package:mobile/features/catalog/domain/entities/product_page.dart';
 import 'package:mobile/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:mobile/features/catalog/providers/catalog_di_providers.dart';
 import 'package:mobile/features/inventory/presentation/providers/inventory_providers.dart';
+import 'package:mobile/features/onboarding/domain/entities/tour.dart';
 import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
 import 'package:mobile/features/sales/presentation/pages/new_sale_page.dart';
 import 'package:mobile/features/sales/presentation/pages/sale_scanner_page.dart';
@@ -28,6 +30,7 @@ import 'package:mobile/features/sales/presentation/widgets/sale_checkout_view.da
 
 import 'golden_harness.dart';
 import 'home_harness.dart' show NoAuth, openSession;
+import 'onboarding_tour_harness.dart';
 import 'permission_fixtures.dart';
 import 'sales_checkout_harness.dart' show checkoutSale;
 import 'sales_confirmation_harness.dart'
@@ -102,6 +105,7 @@ void main() {
     int pending = 0,
     TargetPlatform platform = TargetPlatform.android,
     Widget page = const NewSalePage(),
+    List<Override> extra = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -145,6 +149,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...extra,
           cashier ? onlyPermissionsOverride(const {}) : allPermissionsOverride,
           authProvider.overrideWith(NoAuth.new),
           catalogRepositoryProvider.overrideWithValue(repo),
@@ -206,6 +211,87 @@ void main() {
       }, skip: skipGoldens);
 
   const list = SaleCatalogLayout.list;
+
+  // Visite de l'écran : l'étape voulue, panier vide.
+  Future<void> tour(
+    WidgetTester t,
+    int step, {
+    bool dark = false,
+    Size size = const Size(390, 764),
+    double textScale = 1,
+    SaleCatalogLayout layout = SaleCatalogLayout.grid,
+  }) async {
+    await sale(
+      t,
+      cart: 0,
+      dark: dark,
+      size: size,
+      textScale: textScale,
+      layout: layout,
+      extra: firstVisit(),
+    );
+    for (var i = 1; i < step; i++) {
+      await waitForBubble(t);
+      await t.tap(find.text('Suivant'));
+    }
+    await waitForBubble(t);
+  }
+
+  golden('tour_1', (t) => tour(t, 1));
+  golden('tour_1_list', (t) => tour(t, 1, layout: list));
+  golden('tour_2', (t) => tour(t, 2));
+  golden('tour_3', (t) => tour(t, 3));
+  golden('tour_3_dark', (t) => tour(t, 3, dark: true));
+  golden(
+    'tour_3_text_200',
+    (t) => tour(t, 3, size: const Size(360, 760), textScale: 2),
+  );
+  golden('tour_1_landscape', (t) => tour(t, 1, size: const Size(764, 390)));
+  golden('tour_3_landscape', (t) => tour(t, 3, size: const Size(764, 390)));
+  golden('tour_3_tablet', (t) => tour(t, 3, size: const Size(1088, 820)));
+
+  testWidgets('visite : trois étapes, la barre du panier en dernier', (
+    tester,
+  ) async {
+    await sale(tester, cart: 0, extra: firstVisit());
+    expect(await followTour(tester), [
+      TourStop.product,
+      TourStop.catalogLayout,
+      TourStop.cartBar,
+    ]);
+  });
+
+  testWidgets('visite sur tablette : le panneau du panier en dernier', (
+    tester,
+  ) async {
+    await sale(
+      tester,
+      cart: 0,
+      size: const Size(1088, 820),
+      extra: firstVisit(),
+    );
+    expect(await followTour(tester), [
+      TourStop.product,
+      TourStop.catalogLayout,
+      TourStop.cartPanel,
+    ]);
+  });
+
+  for (final (name, open, products) in [
+    ('caisse fermée', false, _products),
+    ('aucun produit', true, const <Product>[]),
+  ]) {
+    testWidgets('pas de visite : $name', (tester) async {
+      await sale(
+        tester,
+        cart: 0,
+        open: open,
+        products: products,
+        extra: firstVisit(),
+      );
+      expect(await followTour(tester), isEmpty);
+    });
+  }
 
   golden('grid', sale);
   golden('grid_dark', (t) => sale(t, dark: true));

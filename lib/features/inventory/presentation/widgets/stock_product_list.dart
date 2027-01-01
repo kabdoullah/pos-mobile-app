@@ -103,6 +103,8 @@ class StockProductList extends ConsumerWidget {
       categoryId: activeCategory == null ? null : categoryId,
       alertsFirst: true,
     );
+    // Un produit sans suivi de stock n'a pas de touche « Ajuster ».
+    final firstTracked = visible.indexWhere((p) => p.currentStock != null);
     String counted(String label, int? count) =>
         count == null ? label : '$label $count';
 
@@ -198,6 +200,7 @@ class StockProductList extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final product = visible[index];
                 return StockProductTile(
+                  isTourTarget: index == firstTracked,
                   key: ValueKey(product.id),
                   product: product,
                   categoryName: categoryNames[product.categoryId],

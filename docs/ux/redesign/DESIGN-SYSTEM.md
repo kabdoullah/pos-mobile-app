@@ -41,7 +41,7 @@ Les jetons d'`AppColors` gardent leur nom quand leur rôle ne change pas : les 1
 - **`performance*` et `compare*` (sarcelle, indigo) disparaissent.** 19 usages dans 2 fichiers (`today_summary.dart`, `activity_timeline.dart`). Ils ont reçu des valeurs du nouveau système en P1 et sont supprimés depuis la P10.
 - **`ColorScheme.secondary`** valait la couleur de réussite ; la maquette y met la couleur de lien. Un seul écran la lisait, le scanner de produit (cadre de visée) : il utilise désormais `AppColors.onCamera`, lisible sur l'image de la caméra dans les deux thèmes.
 - **`action` ne sert plus qu'aux fonds.** En sombre, la nouvelle valeur n'atteint pas 4,5:1 sur le fond de l'app : les textes, icônes et contours qui l'utilisaient passent à `actionText` ou `selectedBorder`.
-- **Fond et surface deviennent tous deux blancs en clair.** Les blocs distingués par leur seule couleur (`FlatList`, `AppCard`) reposent désormais sur les filets.
+- **Fond et surface deviennent tous deux blancs en clair.** Les blocs distingués par leur seule couleur (`FlatList`, `AppCard`, supprimés depuis la P12) reposent désormais sur les filets.
 - **`textDisabled`** n'est pas défini par la maquette. Une touche inactive y est une zone de repos avec un texte secondaire : on supprime ce jeton au profit de cette règle.
 
 ### Contrastes mesurés
@@ -156,18 +156,18 @@ L'app compte 158 usages d'icônes Material dans 67 fichiers (80 icônes distinct
 | `QuantityStepper` | Touches − et + de 44 séparées | P2 |
 | `AppTextField`, `AppSearchBar` | Étiquette toujours visible, contour de champ | P2 |
 | `AmountDisplay` | FCFA à demi-taille, réduction si le montant ne tient pas | P2 |
-| `AppCard`, `FlatList`, `AppListGroup`, `DefinitionRow` | Filets, sans carte | P2 |
+| `DefinitionRow` | Filets, sans carte. `AppCard`, `FlatList` et `AppListGroup`, plus utilisés, sont supprimés en P12 | P2, P12 |
 | `EmptyState`, `SkeletonBox`, `StatusIndicator` | Nouveau style ; ★ `NoticeBanner` regroupe les bandeaux | P2 |
 | `OfflineStatusIndicator`, `ConnectionRequired` | Textes de la planche `DS-Messages` | P2 |
 | `AppDialog`, `ConfirmDialog`, feuilles (24 appels) | ★ `showAppSheet`, un seul point d'entrée, Android et iPhone | P2 |
-| `StrokeIcon` | Remplacé par `AppIcons` | P1 à P3 |
+| `StrokeIcon` | Remplacé par `AppIcons` ; seul le colis des produits sans photo reste (`PackageIcon`) | P1 à P3, P12 |
 | ★ `SaleCatalogView`, `SaleProductTile`, `SaleLayoutToggle`, `SaleCartPanel` ; `SaleProductRow` refaite | Vendre : catalogue, tuile, choix grille ou liste, panier à droite | P6a |
 | ★ `ProductPictogram` (dans `ProductThumbnail`) | Sans photo : dessin selon le nom, sinon deux initiales. Partout où un produit a une image | P6a |
 | ★ `PageAppBar`, `PanelHeader`, `TabTitle`, `BottomActionBar`, `ContentWidth` | En-têtes de page, de panneau et d'onglet ; action fixée en bas ; colonne de 640 au plus sur tablette | P7 |
 | ★ `IconRow`, `IconTile` | Ligne avec icône, titre, détail et filet | P7 |
 | `ProductSearchBar`, `TabBackScope` | Venus de Vendre, partagés avec Stock | P7 |
 | ★ `AdaptiveShell`, `SplitView` | Barre, rail ou menu latéral ; liste et détail | P3 |
-| ★ `TourStep` | Bulle des visites, autour de `showcaseview` | P12 |
+| ★ `showTour`, `TourLauncher`, `TourTarget` (`onboarding`) | Visites guidées : voile percé, cadre ambré, bulle avec flèche. Composants de l'app, sans dépendance | P12 |
 | ★ `DashedRule` | Filet en pointillés du ticket ; remplace `ZigzagClipper`, supprimé car plus utilisé | P8 |
 | ★ `RangeCalendar` (`sales`) | Choix d'une période sur un mois, 90 jours en arrière ; aussi utilisé par Activité | P8 |
 | `SectionHeader` | Titre centré dans ses 44 de haut, comme les maquettes | P8 |

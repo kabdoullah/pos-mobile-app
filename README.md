@@ -14,7 +14,7 @@ Backend : dépôt `pos-mobile` (FastAPI + PostgreSQL), déployé sur `https://ma
 | `inventory` | Onglet Stock, ajustements manuels, historique des mouvements (en ligne uniquement) |
 | `returns` | Retours clients d'une vente synchronisée, remboursement, reçu de retour (ADR-0010) |
 | `printing` | Imprimante thermique Bluetooth ESC/POS 58 mm |
-| `home`, `onboarding`, `settings` | Tableau de bord, tutoriel, paramètres |
+| `home`, `onboarding`, `settings` | Tableau de bord, visites guidées, paramètres |
 
 La synchronisation hors ligne vit dans `lib/core/sync/` : file d'événements pour les ventes et retours, flag `dirty` pour le catalogue, pull au démarrage et au retour du réseau (ADR-0003, ADR-0008).
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -219,6 +220,7 @@ Future<FakeReturns> pumpHistory(
   bool isFreePlan = false,
   bool isCashOpen = true,
   FakeReturns? returns,
+  List<Override> extra = const [],
 }) async {
   registerFallbackValue(DateTime(2026));
   tester.view.physicalSize = size;
@@ -287,6 +289,7 @@ Future<FakeReturns> pumpHistory(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...extra,
         if (!isFreePlan) allFeaturesOverride,
         if (isCashier) ...[
           onlyPermissionsOverride(const {

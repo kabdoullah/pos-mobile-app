@@ -55,6 +55,7 @@ Cette organisation force le découplage : on peut changer d'API ou de DB locale 
 | `returns` | Retours clients, remboursement manuel, reçu de retour (ADR-0010) | Implémenté |
 | `cash_register` | Sessions de caisse : ouverture, entrées/sorties, solde théorique, clôture avec écart, historique (ADR-0015) | Implémenté |
 | `printing` | Bluetooth, impression ESC/POS | Implémenté |
-| `home` / `onboarding` / `settings` | Présentation uniquement | Implémenté |
+| `home` / `settings` | Présentation uniquement | Implémenté |
+| `onboarding` | Visites guidées (vues par personne, sur l'appareil) | Implémenté |
 
 La synchronisation n'est pas une feature : elle vit dans `lib/core/sync/`.

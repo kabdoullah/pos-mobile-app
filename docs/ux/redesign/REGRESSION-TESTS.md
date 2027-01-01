@@ -57,6 +57,8 @@ Chaque règle est rejouée à la fin des phases indiquées. La colonne « Tests 
 | R-21 | Modifier un produit ne change jamais son stock | `catalog_product_form_save_test` | P7 |
 | R-20 | Les formules et les prix viennent du serveur | `subscription_repository_test`, `subscription_pages_test` | P11 |
 | R-21 | Reçu imprimé et reçu texte identiques | `printing_return_receipt_test`, `sales_receipt_text_test` | P6b, P8 |
+| R-22 | Une visite guidée ne s'ouvre jamais pendant une vente, ni par-dessus une feuille, un clavier ou une passation ; un double appui ne touche pas l'écran dessous | `onboarding_tour_test` | P12 |
+| R-23 | Une visite ne montre que ce que la personne a le droit de faire | `home_golden_test`, `inventory_golden_test`, `history_golden_test` | P12 |
 
 ## 4. Matrice d'affichage
 

@@ -12,11 +12,13 @@ import 'package:mobile/features/auth/domain/entities/account_email.dart';
 import 'package:mobile/features/auth/providers/account_email_provider.dart';
 import 'package:mobile/features/auth/presentation/providers/profile_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
+import 'package:mobile/features/onboarding/domain/entities/tour.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
 
 import 'golden_harness.dart';
 import 'home_harness.dart';
+import 'onboarding_tour_harness.dart';
 
 /// Journée des maquettes : dimanche 27 décembre, 11:50.
 final _now = DateTime(2026, 12, 27, 11, 50);
@@ -136,8 +138,12 @@ void main() {
     bool newStore = false,
     bool cashier = false,
     bool email = false,
+    double textScale = 1,
+    FakeTours? tours,
   }) => pumpHome(
     tester,
+    textScale: textScale,
+    tours: tours,
     theme: dark ? AppTheme.dark() : AppTheme.light(),
     withData: withData,
     data: data ?? _data(cashier: cashier),
@@ -159,6 +165,76 @@ void main() {
       if (email) emailReminderProvider.overrideWith(_EmailToConfirm.new),
     ],
   );
+
+  // Visite de l'accueil.
+  Future<void> tour(
+    WidgetTester t,
+    int step, {
+    bool dark = false,
+    Size size = const Size(390, 764),
+    double textScale = 1,
+  }) async {
+    await home(
+      t,
+      dark: dark,
+      size: size,
+      textScale: textScale,
+      tours: FakeTours(),
+    );
+    if (step == 2) {
+      await waitForBubble(t);
+      await t.tap(find.text('Suivant'));
+    }
+    await waitForBubble(t);
+  }
+
+  const small = Size(360, 560);
+  const tablet = Size(1088, 820);
+  golden('tour_1', (t) => tour(t, 1));
+  golden('tour_1_dark', (t) => tour(t, 1, dark: true));
+  golden('tour_1_text_200', (t) => tour(t, 1, size: small, textScale: 2));
+  golden('tour_2', (t) => tour(t, 2));
+  golden('tour_2_small', (t) => tour(t, 2, size: small));
+  golden('tour_1_tablet', (t) => tour(t, 1, size: tablet));
+  golden('tour_2_tablet', (t) => tour(t, 2, size: tablet));
+  golden('tour_2_landscape', (t) => tour(t, 2, size: const Size(752, 390)));
+
+  Future<void> expectTour(
+    WidgetTester tester,
+    List<TourStop> stops, {
+    bool cashier = false,
+    bool open = true,
+    bool newStore = false,
+  }) async {
+    await withClock(Clock.fixed(_now), () async {
+      await home(
+        tester,
+        cashier: cashier,
+        open: open,
+        newStore: newStore,
+        tours: FakeTours(),
+      );
+      expect(await followTour(tester), stops);
+    });
+  }
+
+  testWidgets('visite : vendre, puis le tiroir', (tester) async {
+    await expectTour(tester, [TourStop.newSale, TourStop.drawer]);
+  });
+
+  testWidgets('visite du caissier : sans les entrées et sorties', (
+    tester,
+  ) async {
+    await expectTour(tester, [TourStop.newSale], cashier: true);
+  });
+
+  testWidgets('visite : elle attend une caisse ouverte', (tester) async {
+    await expectTour(tester, [], open: false);
+  });
+
+  testWidgets('visite : elle attend un premier produit', (tester) async {
+    await expectTour(tester, [], newStore: true);
+  });
 
   golden('open', home);
   golden('open_dark', (t) => home(t, dark: true));
@@ -189,7 +265,7 @@ void main() {
     ),
   );
   golden(
-    'first_steps',
+    'first_opening',
     (t) => home(
       t,
       open: false,

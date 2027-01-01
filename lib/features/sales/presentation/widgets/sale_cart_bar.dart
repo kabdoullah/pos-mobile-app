@@ -6,6 +6,8 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 
 /// Hauteur d'« Encaisser » dans la barre.
 const double _buttonHeight = 58;
@@ -105,7 +107,7 @@ class SaleCartBar extends StatelessWidget {
             horizontal: AppSpacing.md,
             vertical: 10,
           ),
-          child: content,
+          child: TourTarget(stop: TourStop.cartBar, child: content),
         ),
       ),
     );

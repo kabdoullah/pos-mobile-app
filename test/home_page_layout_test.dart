@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:decimal/decimal.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/icons/app_icons.dart';
@@ -333,7 +332,7 @@ void main() {
     expect(find.text('Ouvrir la caisse'), findsOneWidget);
   });
 
-  testWidgets('premiers pas : 1 sur 3, l’étape en cours ouvre la caisse', (
+  testWidgets('un produit, caisse jamais ouverte : l’accueil ordinaire', (
     tester,
   ) async {
     await pumpHome(
@@ -344,105 +343,29 @@ void main() {
       hasSale: false,
       withClosedSession: false,
     );
-    expect(find.text('1 sur 3'), findsOneWidget);
+    expect(find.text('Remplissez votre boutique'), findsNothing);
     expect(
       find.widgetWithText(PrimaryButton, 'Ouvrir la caisse'),
       findsOneWidget,
     );
     expect(find.byType(PrimaryButton), findsOneWidget);
-  });
-
-  testWidgets('premiers pas : 2 sur 3, étape suivante la vente', (
-    tester,
-  ) async {
-    await pumpHome(
-      tester,
-      theme: AppTheme.light(),
-      withData: false,
-      hasSale: false,
-    );
-    expect(find.text('2 sur 3'), findsOneWidget);
-    expect(find.text('Fait'), findsNWidgets(2));
-    expect(find.text('Faire une première vente'), findsOneWidget);
-    expect(
-      find.widgetWithText(PrimaryButton, 'Nouvelle vente'),
-      findsOneWidget,
-    );
-    expect(find.byType(PrimaryButton), findsOneWidget);
-  });
-
-  testWidgets('premiers pas : caisse refermée avant la première vente', (
-    tester,
-  ) async {
-    await pumpHome(
-      tester,
-      theme: AppTheme.light(),
-      withData: false,
-      registerOpen: false,
-      hasSale: false,
-    );
-    expect(find.text('2 sur 3'), findsOneWidget);
-    // On ne vend pas caisse fermée : le bouton la rouvre d'abord.
-    expect(
-      find.widgetWithText(PrimaryButton, 'Ouvrir la caisse'),
-      findsOneWidget,
-    );
-    expect(find.byType(PrimaryButton), findsOneWidget);
-  });
-
-  testWidgets('premiers pas : « Masquer » les cache et le retient', (
-    tester,
-  ) async {
-    final profile = visibleSteps();
-    await pumpHome(
-      tester,
-      theme: AppTheme.light(),
-      withData: false,
-      hasSale: false,
-      profile: profile,
-    );
-    final hide = find.text('Masquer les premiers pas');
-    await tester.ensureVisible(hide);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
-    await tester.pumpAndSettle();
-    await tester.tap(hide);
-    await tester.pumpAndSettle();
-    expect(find.text('Premiers pas'), findsNothing);
-    verify(profile.hideFirstSteps).called(1);
-  });
-
-  testWidgets('premiers pas déjà masqués : section absente', (tester) async {
-    final profile = MockProfile();
-    when(profile.firstStepsHidden).thenAnswer((_) async => true);
-    await pumpHome(
-      tester,
-      theme: AppTheme.light(),
-      withData: false,
-      hasSale: false,
-      profile: profile,
-    );
-    expect(find.text('Premiers pas'), findsNothing);
-  });
-
-  testWidgets('premiers pas masqués après la première vente', (tester) async {
-    await pumpHome(tester, theme: AppTheme.light(), withData: true);
-    expect(find.text('Premiers pas'), findsNothing);
   });
 
   testWidgets(
-    'reconnexion : sessions passées absentes, ventes présentes → pas de '
-    'premiers pas',
+    'reconnexion : ni produit ni session passée, mais des ventes → pas une '
+    'boutique neuve',
     (tester) async {
       // Après une reconnexion, l'historique des caisses n'est pas rechargé ;
-      // une vente prouve pourtant que la caisse a déjà été ouverte.
+      // une vente prouve pourtant que la boutique a déjà servi.
       await pumpHome(
         tester,
         theme: AppTheme.light(),
-        withData: true,
+        withData: false,
+        catalog: const [],
         registerOpen: false,
         withClosedSession: false,
       );
-      expect(find.text('Premiers pas'), findsNothing);
+      expect(find.text('Remplissez votre boutique'), findsNothing);
     },
   );
 

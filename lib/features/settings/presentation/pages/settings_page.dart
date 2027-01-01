@@ -30,6 +30,7 @@ import '../../../auth/presentation/providers/profile_providers.dart';
 import '../../../auth/providers/seller_profile_provider.dart';
 import '../../../auth/providers/store_provider.dart';
 import '../../../cash_register/presentation/widgets/handover_sheet.dart';
+import '../../../onboarding/presentation/providers/seen_tours_provider.dart';
 import '../../../printing/presentation/pages/bluetooth_setup_page.dart';
 import '../../../printing/presentation/providers/printer_provider.dart';
 import '../../../subscription/domain/entities/subscription.dart';
@@ -116,6 +117,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!opened && mounted) {
       showSettingsMessage(context, 'Impossible d’ouvrir la page.');
     }
+  }
+
+  Future<void> _replayTours() async {
+    await ref.read(seenToursProvider.notifier).replayAll();
+    if (!mounted) return;
+    showSettingsMessage(
+      context,
+      'Chaque visite s’ouvrira avec son écran : commencez par l’accueil.',
+    );
   }
 
   @override
@@ -410,9 +420,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       group('Aide', [
         link(
           icon: AppIcons.question,
-          title: 'Revoir le tutoriel',
-          subtitle: 'Visite guidée de l’application',
-          onTap: () => context.push(Routes.tutorial),
+          title: 'Revoir les visites guidées',
+          subtitle: 'Accueil, Vendre, Stock, Caisse…',
+          hasCaret: false,
+          onTap: _replayTours,
         ),
         link(
           icon: AppIcons.shieldCheck,

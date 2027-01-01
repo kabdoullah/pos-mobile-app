@@ -23,11 +23,12 @@ import 'package:mobile/features/catalog/domain/entities/product.dart';
 import 'package:mobile/features/home/presentation/pages/home_page.dart';
 import 'package:mobile/features/home/presentation/providers/home_providers.dart';
 import 'package:mobile/features/inventory/presentation/providers/inventory_providers.dart';
-import 'package:mobile/features/onboarding/presentation/providers/welcome_provider.dart';
+import 'package:mobile/features/onboarding/providers/onboarding_di_providers.dart';
 import 'package:mobile/features/sales/domain/entities/margin_summary.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
 
+import 'onboarding_tour_harness.dart' show FakeTours;
 import 'permission_fixtures.dart';
 
 /// Évite que l'orchestrateur de synchro (écouté par la pastille réseau)
@@ -158,11 +159,11 @@ Future<void> pumpHome(
   List<Product>? catalog,
   bool hasSale = true,
   bool withClosedSession = true,
-  ProfileRepository? profile,
   Override? permissions,
   Auth Function()? auth,
   CashSession? session,
   List<Override> extra = const [],
+  FakeTours? tours,
   bool online = true,
   Size size = const Size(360, 640),
   double textScale = 1,
@@ -181,10 +182,12 @@ Future<void> pumpHome(
         permissions ?? allPermissionsOverride,
         authProvider.overrideWith(auth ?? NoAuth.new),
         ...extra,
+        tourRepositoryProvider.overrideWithValue(
+          tours ?? FakeTours(isAllSeen: true),
+        ),
         // Jour d'ouverture de `openSession` : la caisse du jour.
         todayProvider.overrideWithValue(data?.today ?? DateTime(2026, 11, 11)),
-        welcomePendingProvider.overrideWith((ref) async => false),
-        profileRepositoryProvider.overrideWithValue(profile ?? visibleSteps()),
+        profileRepositoryProvider.overrideWithValue(MockProfile()),
         storeConfigProvider.overrideWith(() => _Store(data?.storeName)),
         isOnlineProvider.overrideWith((ref) => Stream.value(online)),
         pendingSyncCountProvider.overrideWith((ref) => Stream.value(pending)),
@@ -330,12 +333,4 @@ Future<void> pumpHome(
   } else {
     await tester.pumpAndSettle();
   }
-}
-
-/// Profil où les « Premiers pas » ne sont pas masqués.
-MockProfile visibleSteps() {
-  final profile = MockProfile();
-  when(profile.firstStepsHidden).thenAnswer((_) async => false);
-  when(profile.hideFirstSteps).thenAnswer((_) async {});
-  return profile;
 }

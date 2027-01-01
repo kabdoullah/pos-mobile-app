@@ -31,6 +31,7 @@ import 'package:mobile/features/auth/providers/store_provider.dart';
 import 'package:mobile/features/cash_register/providers/cash_register_di_providers.dart';
 import 'package:mobile/features/devices/providers/devices_di_providers.dart';
 import 'package:mobile/features/members/providers/members_di_providers.dart';
+import 'package:mobile/features/onboarding/providers/onboarding_di_providers.dart';
 import 'package:mobile/features/printing/domain/repositories/bluetooth_refusal_repository.dart';
 import 'package:mobile/features/printing/domain/repositories/printer_repository.dart';
 import 'package:mobile/features/printing/domain/repositories/saved_printer_repository.dart';
@@ -52,6 +53,7 @@ import 'package:mobile/features/subscription/presentation/pages/subscription_pay
 import 'package:mobile/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:mobile/features/subscription/providers/subscription_di_providers.dart';
 
+import 'onboarding_tour_harness.dart' show FakeTours;
 import 'team_screens_harness.dart'
     show
         FakeActivity,
@@ -577,6 +579,7 @@ Future<GoRouter> pumpSettings(
   FakeDevices? devices,
   FakeActivity? activity,
   TeamCash? cash,
+  FakeTours? tours,
   int pending = 0,
   Map<String, int> pendingByType = const {},
   List<RejectedOperation> rejected = const [],
@@ -613,7 +616,6 @@ Future<GoRouter> pumpSettings(
         Routes.activity,
         Routes.operationsToReview,
         Routes.rejectedOperations,
-        Routes.tutorial,
       ])
         GoRoute(path: path, pageBuilder: (_, _) => textPage(path)),
       GoRoute(
@@ -660,6 +662,9 @@ Future<GoRouter> pumpSettings(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
+        tourRepositoryProvider.overrideWithValue(
+          tours ?? FakeTours(isAllSeen: true),
+        ),
         authProvider.overrideWith(() => auth ?? SettingsAuth(member)),
         storeConfigProvider.overrideWith(() => store ?? SettingsStoreConfig()),
         storeLogoBytesProvider.overrideWith((ref) async => null),

@@ -11,10 +11,12 @@ import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/cash_register/domain/entities/cash_session.dart';
 import 'package:mobile/features/cash_register/domain/repositories/cash_register_repository.dart';
 import 'package:mobile/features/cash_register/presentation/pages/open_cash_session_page.dart';
+import 'package:mobile/features/onboarding/domain/entities/tour.dart';
 import 'package:mobile/features/sales/presentation/widgets/late_tap_guard.dart';
 
 import 'cash_harness.dart';
 import 'golden_harness.dart';
+import 'onboarding_tour_harness.dart';
 
 void main() {
   setUpAll(() async {
@@ -25,6 +27,12 @@ void main() {
   void golden(String name, Future<void> Function(WidgetTester tester) pump) =>
       testWidgets('image de référence : $name', (tester) async {
         await withClock(Clock.fixed(cashNow), () => pump(tester));
+        // Le logo du menu se décode hors du temps simulé des tests.
+        for (final element in find.byType(Image).evaluate()) {
+          final image = (element.widget as Image).image;
+          await tester.runAsync(() => precacheImage(image, element));
+        }
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await expectLater(
           find.byType(MaterialApp),
@@ -42,6 +50,52 @@ void main() {
   const cash = Routes.cashRegister;
   const close = Routes.cashClose;
   String detail(String id) => Routes.cashSessionDetail.replaceFirst(':id', id);
+
+  // Visites : ouvrir la caisse, puis compter à la clôture.
+  Future<void> tour(
+    WidgetTester t,
+    String location, {
+    ThemeData? theme,
+    Size size = const Size(390, 844),
+  }) async {
+    await pumpCash(
+      t,
+      location,
+      theme: theme,
+      size: size,
+      cash: FakeCash(isOpen: location == close),
+      extra: firstVisit(),
+    );
+    await waitForBubble(t);
+  }
+
+  golden('tour_open', (t) => tour(t, cash));
+  golden('tour_open_dark', (t) => tour(t, cash, theme: dark));
+  golden('tour_open_tablet', (t) => tour(t, cash, size: tablet));
+  golden('tour_count', (t) => tour(t, close));
+  golden('tour_count_small', (t) => tour(t, close, size: small));
+  golden('tour_count_tablet', (t) => tour(t, close, size: tablet));
+  golden('tour_count_landscape', (t) => tour(t, close, size: landscape));
+
+  for (final (name, location, isOpen, byDenomination, stops) in [
+    ('caisse fermée', cash, false, true, [TourStop.openRegister]),
+    ('caisse ouverte', cash, true, true, <TourStop>[]),
+    ('comptage par coupure', close, true, true, [TourStop.countBills]),
+    ('total seulement', close, true, false, <TourStop>[]),
+  ]) {
+    testWidgets('visite, $name : $stops', (tester) async {
+      await withClock(Clock.fixed(cashNow), () async {
+        await pumpCash(
+          tester,
+          location,
+          byDenomination: byDenomination,
+          cash: FakeCash(isOpen: isOpen),
+          extra: firstVisit(),
+        );
+        expect(await followTour(tester), stops);
+      });
+    });
+  }
 
   // Ma caisse.
   golden('open', (t) => pumpCash(t, cash));

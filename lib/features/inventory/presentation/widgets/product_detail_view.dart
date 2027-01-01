@@ -20,6 +20,8 @@ import '../../../catalog/domain/entities/product.dart';
 import '../../../catalog/presentation/providers/category_providers.dart';
 import '../../../catalog/presentation/providers/product_image_providers.dart';
 import '../../../catalog/presentation/widgets/product_thumbnail.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../providers/inventory_providers.dart';
 import 'stock_adjustment_sheet.dart';
 import 'stock_level_banner.dart';
@@ -180,13 +182,16 @@ class _ProductDetailViewState extends ConsumerState<ProductDetailView> {
         if (isTracked && canAdjust)
           BottomActionBar(
             margin: margin,
-            child: PrimaryButton(
-              label: 'Ajuster le stock',
-              height: _isCompact ? 54 : AppSpacing.buttonHeight,
-              isProminent: true,
-              onPressed: isOnline
-                  ? () => showStockAdjustmentSheet(context, _product.id)
-                  : null,
+            child: TourTarget(
+              stop: TourStop.adjustStock,
+              child: PrimaryButton(
+                label: 'Ajuster le stock',
+                height: _isCompact ? 54 : AppSpacing.buttonHeight,
+                isProminent: true,
+                onPressed: isOnline
+                    ? () => showStockAdjustmentSheet(context, _product.id)
+                    : null,
+              ),
             ),
           )
         else

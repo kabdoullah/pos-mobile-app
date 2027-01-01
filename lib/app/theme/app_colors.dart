@@ -210,6 +210,15 @@ class AppColors extends ThemeExtension<AppColors> {
   /// `color_dark`).
   static const Color splashDark = Color(0xFF1C1107);
 
+  /// Voile d'une visite guidée.
+  static const Color tourScrim = Color(0xA81C1107);
+
+  /// Voile d'une visite guidée en sombre : plus dense, le fond l'est déjà.
+  static const Color tourScrimDark = Color(0xB8000000);
+
+  /// Cadre autour de l'élément montré par une visite, quel que soit le mode.
+  static const Color tourRing = Color(0xFFE3A979);
+
   /// Voile posé sur l'image caméra du scanner, quel que soit le mode.
   static const Color cameraScrim = Color(0x99141613);
 

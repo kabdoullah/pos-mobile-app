@@ -6,7 +6,7 @@
 
 **Architecture :** on change d'abord les fondations (jetons, police, icônes), puis les composants partagés en gardant leurs signatures, puis la navigation, puis chaque module. Les couches `data` et `domain` ne bougent pas. La grille de tests visuels est posée avant tout changement.
 
-**Technique :** Flutter 3.44, Dart 3.12, Riverpod, GoRouter, Drift. Une seule dépendance envisagée : `showcaseview`, en P12.
+**Technique :** Flutter 3.44, Dart 3.12, Riverpod, GoRouter, Drift. Aucune dépendance ajoutée pour les visites guidées (A-04).
 
 **Référence :** [DESIGN-SYSTEM](DESIGN-SYSTEM.md), [SCREEN-MAPPING](SCREEN-MAPPING.md), [DECISIONS-TRACKING](DECISIONS-TRACKING.md), [REGRESSION-TESTS](REGRESSION-TESTS.md).
 
@@ -249,9 +249,9 @@ test('aucun écran ne surcharge fontWeight', () {
 | N° | Question | Recommandation | Phase |
 |---|---|---|---|
 | **A-03** | Barre d'onglets iPhone. Flutter ne dessine pas Liquid Glass : il faut intégrer la vraie barre d'iOS en Swift. Les maquettes utilisent des icônes Phosphor, D-03 demande des SF Symbols | **Tranché le 28 décembre 2026 : barre native adoptée**, après essai sur l'iPhone 12 Pro Max de l'utilisateur (« c'est fluide »). Icônes des maquettes. Repli possible : `useNativeTabBar` à `false` | P3 |
-| **A-04** | Visites guidées : ajouter `showcaseview` 5.1.0 ? | Oui : compatible (vérifié), licence MIT, sans autre dépendance | P12 |
+| **A-04** | Visites guidées : ajouter `showcaseview` 5.1.0 ? | **Tranché le 1er janvier 2027** : non, notre propre bulle. À l'essai, le cadre de `showcaseview` saute au lieu de glisser, n'a ni contour ambré ni flèche de la maquette, le lecteur d'écran lit l'écran dessous et « Retour » ne ferme pas la visite | P12 |
 | **A-05** | Illustrations. D-06 les choisit par **catégorie** ; les maquettes en ont une par **produit** (riz, huile, savon) et affichent deux initiales sinon. Les catégories sont écrites librement par les commerçants | **Tranché le 28 décembre 2026** : photo, puis dessin si un mot connu figure dans le nom, puis deux initiales. Petite table de mots sur le téléphone, rien côté serveur | P6a |
-| **A-06** | D-13 supprime « Premiers pas » et le tutoriel ; les maquettes les dessinent encore | **Tranché le 28 décembre 2026** : garder les écrans existants, redessinés, jusqu'à P12. Les retirer quand les visites fonctionnent | P5, P12 |
+| **A-06** | D-13 supprime « Premiers pas » et le tutoriel ; les maquettes les dessinent encore | **Tranché le 28 décembre 2026** : garder les écrans existants, redessinés, jusqu'à P12. Les retirer quand les visites fonctionnent : fait en P12 | P5, P12 |
 | **A-07** | Vente enregistrée : feuille (D-09) ou plein écran (maquette) ? Et bouton principal : aujourd'hui, c'est l'impression ou WhatsApp | **Tranché le 28 décembre 2026** : plein écran, « Nouvelle vente » en bouton principal | P6b |
 | **A-08** | Grille par défaut : pour tous, ou seulement les nouveaux ? | **Tranché le 28 décembre 2026** : grille si le commerçant n'a jamais choisi. Un choix déjà fait est gardé | P6a |
 | **A-09** | « Espèces reçues » et « Rendu » sur une vente passée : l'app ne les enregistre pas (sauf la part en espèces d'un paiement mixte) | **Tranché le 29 décembre 2026** : le moyen de paiement seul ; les deux parts pour un paiement mixte | P8 |

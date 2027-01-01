@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
+import 'package:mobile/features/onboarding/domain/entities/tour.dart';
 import 'package:mobile/features/returns/presentation/pages/sale_return_page.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/presentation/pages/sale_detail_page.dart';
@@ -11,6 +12,7 @@ import 'package:mobile/features/sales/presentation/pages/sales_history_page.dart
 
 import 'golden_harness.dart';
 import 'history_harness.dart';
+import 'onboarding_tour_harness.dart';
 
 void main() {
   setUpAll(() async {
@@ -37,6 +39,33 @@ void main() {
   final sale = historySales.first;
   final detail = SaleDetailPage(sale: sale);
   final saleReturn = SaleReturnPage(sale: sale);
+
+  // Visite du détail d'une vente.
+  Future<void> tour(WidgetTester t, Widget page, Size size) async {
+    await pumpHistory(t, page, size: size, extra: firstVisit());
+    await waitForBubble(t);
+  }
+
+  golden('tour', (t) => tour(t, detail, const Size(390, 844)));
+  golden('tour_tablet', (t) => tour(t, history, const Size(1088, 820)));
+  golden('tour_landscape', (t) => tour(t, history, const Size(764, 390)));
+
+  for (final (name, isCashier, stops) in [
+    ('retour possible', false, [TourStop.returnItems]),
+    ('sans droit de retour', true, <TourStop>[]),
+  ]) {
+    testWidgets('visite d’une vente, $name : $stops', (tester) async {
+      await withClock(Clock.fixed(historyNow), () async {
+        await pumpHistory(
+          tester,
+          detail,
+          isCashier: isCashier,
+          extra: firstVisit(),
+        );
+        expect(await followTour(tester), stops);
+      });
+    });
+  }
 
   // Liste.
   golden('list', (t) => pumpHistory(t, history, size: tab));

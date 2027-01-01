@@ -19,7 +19,7 @@
 | `Activation` | `/pin-login` | activation_panel | 1 | Élevé : première connexion d'un employé | P4 |
 | `Boutique-Suspendue` | `/store-suspended` | store_suspended_page, support_contact_buttons | 1 | Faible | P4 |
 | `Mise-A-Jour` | sans route | app_update/widgets/update_required_gate | 1 | Moyen : mise à jour forcée | P4 |
-| `Bienvenue`, `Tutoriel-1`, `Tutoriel-2`, `Tutoriel-3`, `Tutoriel-4` | `/welcome`, `/tutorial` | onboarding/pages/ | 1, 5 : D-13 demande leur suppression (A-06) | Faible | P4, P12 |
+| `Bienvenue`, `Tutoriel-1`, `Tutoriel-2`, `Tutoriel-3`, `Tutoriel-4` | supprimés | remplacés par les visites guidées | Retirés en P12 (D-13, A-06) | Faible | P4, P12 |
 
 ## Accueil (P5)
 
@@ -29,7 +29,7 @@
 | `Accueil-Caissier` | `/home` | home_page, today_summary | 1 | Élevé : le caissier ne voit que ses ventes | P5 |
 | `Accueil-Ferme` | `/home` | home_page, `showOpenCashSession` | 1 | Moyen | P5 |
 | `Accueil-Hors-Ligne`, `Accueil-Hors-Ligne-Sombre` | `/home` | home_page | 1, 2 : un bandeau remplace la pastille | Moyen | P5 |
-| `Accueil-Nouveau`, `Accueil-Premiers-Pas` | `/home` | first_steps_section | 1, 5 (A-06) | Faible | P5 |
+| `Accueil-Nouveau`, `Accueil-Premiers-Pas` | `/home` | new_store_view | « Premiers pas » retirés en P12 (A-06) ; la boutique sans produit garde son accueil | Faible | P5, P12 |
 | `Accueil-Email` | `/home` | account_email_banner | 1 | Faible | P5 |
 | `Utilisateur-Menu` | menu de l'opérateur | operator_chip | 1 | Moyen : verrouillage | P5 |
 
@@ -134,4 +134,4 @@ Aujourd'hui, seuls le PIN, l'équipe et les pages de connexion ont une vraie dis
 
 | Écran maquette | Écran Flutter | Fichiers concernés | Écart | Risque | Phase |
 |---|---|---|---|---|---|
-| `Visite-Accueil`, `Visite-Accueil-Caisse`, `Visite-Vendre`, `Visite-Vendre-Vue`, `Visite-Vendre-Encaisser`, `Visite-Stock`, `Visite-Caisse`, `Visite-Cloture`, `Visite-Retour` | aucun | à créer ; `origin/feature/home-showcase-tour` a une ébauche non fusionnée (1 commit, `showcaseview`) | 3 ; dépendance (A-04) | Moyen : ne jamais couper une vente | P12 |
+| `Visite-Accueil`, `Visite-Accueil-Caisse`, `Visite-Vendre`, `Visite-Vendre-Vue`, `Visite-Vendre-Encaisser`, `Visite-Stock`, `Visite-Caisse`, `Visite-Cloture`, `Visite-Retour` | par-dessus `/home`, `/sales/new`, `/inventory`, `/cash`, `/cash/close`, détail d'une vente | onboarding/widgets/tour_overlay, tour_launcher | Fait en P12, sans dépendance (A-04) | Moyen : ne jamais couper une vente | P12 |
