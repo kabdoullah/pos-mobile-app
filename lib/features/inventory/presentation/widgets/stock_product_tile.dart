@@ -8,6 +8,8 @@ import '../../../../core/utils/grouped_amount_formatter.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../catalog/domain/entities/product.dart';
 import '../../../catalog/presentation/widgets/product_thumbnail.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 
 /// Ligne d'un produit dans l'onglet Stock : nom, catégorie ou alerte, quantité
 /// et « Ajuster ».
@@ -22,6 +24,7 @@ class StockProductTile extends StatelessWidget {
     required this.onAdjust,
     this.categoryName,
     this.isSelected = false,
+    this.isTourTarget = false,
     super.key,
   });
 
@@ -33,6 +36,9 @@ class StockProductTile extends StatelessWidget {
 
   /// Ligne choisie, dont la fiche est affichée à côté (tablette).
   final bool isSelected;
+
+  /// La visite du stock montre la touche « Ajuster » de cette ligne.
+  final bool isTourTarget;
 
   /// Ouvre la fiche du produit.
   final VoidCallback onTap;
@@ -57,22 +63,24 @@ class StockProductTile extends StatelessWidget {
         null,
       ),
     };
-    final adjustKey = onAdjust == null
+    final Widget? adjustKey = onAdjust == null
         ? null
-        : Semantics(
-            label: 'Ajuster le stock de ${product.name}',
-            button: true,
-            excludeSemantics: true,
-            onTap: onAdjust,
-            child: KeySurface(
+        : _asTourTarget(
+            Semantics(
+              label: 'Ajuster le stock de ${product.name}',
+              button: true,
+              excludeSemantics: true,
               onTap: onAdjust,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-              child: Text(
-                'Ajuster',
-                style: AppTypography.weight(
-                  AppTypography.meta,
-                  700,
-                ).copyWith(color: colors.textPrimary),
+              child: KeySurface(
+                onTap: onAdjust,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                child: Text(
+                  'Ajuster',
+                  style: AppTypography.weight(
+                    AppTypography.meta,
+                    700,
+                  ).copyWith(color: colors.textPrimary),
+                ),
               ),
             ),
           );
@@ -178,4 +186,7 @@ class StockProductTile extends StatelessWidget {
       ),
     );
   }
+
+  Widget _asTourTarget(Widget key) =>
+      isTourTarget ? TourTarget(stop: TourStop.adjustStock, child: key) : key;
 }

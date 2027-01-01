@@ -15,6 +15,8 @@ import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../cash_register/domain/entities/cash_session.dart';
 import '../../../cash_register/presentation/cash_session_labels.dart';
 import '../../../cash_register/presentation/providers/cash_register_providers.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../providers/home_providers.dart';
 
 /// État de la caisse, en deux lignes. Tout le bloc ouvre « Ma caisse », où se
@@ -71,7 +73,7 @@ class _OpenBox extends ConsumerWidget {
             : null,
       );
     }
-    return _Box(
+    final box = _Box(
       title: drawer,
       titleColor: expected != null && expected < Decimal.zero
           ? colors.error
@@ -83,6 +85,9 @@ class _OpenBox extends ConsumerWidget {
               'ouverte $since',
       },
     );
+    return ref.watch(permissionsProvider).can(AppPermission.cashMovement)
+        ? TourTarget(stop: TourStop.drawer, child: box)
+        : box;
   }
 
   /// Membre qui a ouvert la session, s'il n'est pas l'opérateur courant.

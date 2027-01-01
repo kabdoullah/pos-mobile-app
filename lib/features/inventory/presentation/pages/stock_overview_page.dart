@@ -21,6 +21,8 @@ import '../../../catalog/domain/entities/product.dart';
 import '../../../catalog/presentation/providers/category_providers.dart';
 import '../../../catalog/presentation/widgets/category_filter_sheet.dart';
 import '../../../catalog/presentation/widgets/product_form.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../providers/inventory_providers.dart';
 import '../widgets/product_detail_view.dart';
 import '../widgets/stock_header.dart';
@@ -155,119 +157,126 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
       isActive:
           _isCreating && (branch == null || branch == ShellBranch.inventory),
       onBack: _closeForm,
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          left: false,
-          right: false,
-          child: KeyboardBuilder(
-            builder: (context, isKeyboardOpen) => LayoutBuilder(
-              builder: (context, constraints) {
-                final width = constraints.maxWidth;
-                final isWide = width >= ResponsiveBreakpoints.medium;
-                final isCompact =
-                    isWide &&
-                    MediaQuery.sizeOf(context).height < AppRail.compactHeight;
-                _hasPanel = isWide && hasProducts;
-                _hasRoomForForm = _hasPanel && !isCompact;
-                final form = _isCreating
-                    ? ProductForm(
-                        key: _formKey,
-                        layout: ProductFormLayout.panel,
-                        onClose: _closeForm,
-                        onDone: _onCreated,
-                      )
-                    : null;
-                // Fenêtre rétrécie pendant la saisie : le formulaire occupe
-                // l'écran, la liste garde sa place dessous.
-                final isFormAlone = form != null && !_hasRoomForForm;
-                final margin = _hasRoomForForm ? AppSpacing.s20 : AppSpacing.md;
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Visibility(
-                      visible: !isFormAlone,
-                      maintainState: true,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Toujours le premier enfant : la recherche et le
-                          // défilement survivent à une rotation.
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                StockHeader(
-                                  canEdit: canEdit,
-                                  isCompact: isCompact,
-                                  isWide: _hasRoomForForm,
-                                  // Boutique vide : rien à consulter, l'état
-                                  // vide porte les actions.
-                                  hasMenu: hasProducts || canEdit,
-                                  onCreate: hasProducts && isCompact
-                                      ? _createProduct
-                                      : null,
-                                ),
-                                Expanded(
-                                  child: _content(
-                                    context,
-                                    products: products,
+      child: TourLauncher(
+        tour: Tour.stock,
+        branch: ShellBranch.inventory,
+        isReady: hasProducts && !_isCreating,
+        child: Scaffold(
+          body: SafeArea(
+            bottom: false,
+            left: false,
+            right: false,
+            child: KeyboardBuilder(
+              builder: (context, isKeyboardOpen) => LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  final isWide = width >= ResponsiveBreakpoints.medium;
+                  final isCompact =
+                      isWide &&
+                      MediaQuery.sizeOf(context).height < AppRail.compactHeight;
+                  _hasPanel = isWide && hasProducts;
+                  _hasRoomForForm = _hasPanel && !isCompact;
+                  final form = _isCreating
+                      ? ProductForm(
+                          key: _formKey,
+                          layout: ProductFormLayout.panel,
+                          onClose: _closeForm,
+                          onDone: _onCreated,
+                        )
+                      : null;
+                  // Fenêtre rétrécie pendant la saisie : le formulaire occupe
+                  // l'écran, la liste garde sa place dessous.
+                  final isFormAlone = form != null && !_hasRoomForForm;
+                  final margin = _hasRoomForForm
+                      ? AppSpacing.s20
+                      : AppSpacing.md;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Visibility(
+                        visible: !isFormAlone,
+                        maintainState: true,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Toujours le premier enfant : la recherche et le
+                            // défilement survivent à une rotation.
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  StockHeader(
                                     canEdit: canEdit,
                                     isCompact: isCompact,
-                                    margin: margin,
+                                    isWide: _hasRoomForForm,
+                                    // Boutique vide : rien à consulter, l'état
+                                    // vide porte les actions.
+                                    hasMenu: hasProducts || canEdit,
+                                    onCreate: hasProducts && isCompact
+                                        ? _createProduct
+                                        : null,
                                   ),
-                                ),
-                                // Pendant une saisie au clavier, les résultats
-                                // prennent la place.
-                                if (canEdit &&
-                                    hasProducts &&
-                                    !isCompact &&
-                                    !isKeyboardOpen)
-                                  BottomActionBar(
-                                    margin: margin,
-                                    child: _hasPanel
-                                        ? SecondaryButton(
-                                            label: 'Nouveau produit',
-                                            icon: AppIcons.plus,
-                                            height: 58,
-                                            onPressed: _createProduct,
-                                          )
-                                        : PrimaryButton(
-                                            label: 'Nouveau produit',
-                                            icon: AppIcons.plus,
-                                            height: 58,
-                                            onPressed: _createProduct,
-                                          ),
+                                  Expanded(
+                                    child: _content(
+                                      context,
+                                      products: products,
+                                      canEdit: canEdit,
+                                      isCompact: isCompact,
+                                      margin: margin,
+                                    ),
                                   ),
-                              ],
-                            ),
-                          ),
-                          if (_hasPanel) ...[
-                            VerticalDivider(
-                              width: 1,
-                              color: AppColors.of(context).border,
-                            ),
-                            SizedBox(
-                              width: _panelWidth(
-                                width,
-                                isCompact: isCompact,
-                                isForm: form != null,
+                                  // Pendant une saisie au clavier, les résultats
+                                  // prennent la place.
+                                  if (canEdit &&
+                                      hasProducts &&
+                                      !isCompact &&
+                                      !isKeyboardOpen)
+                                    BottomActionBar(
+                                      margin: margin,
+                                      child: _hasPanel
+                                          ? SecondaryButton(
+                                              label: 'Nouveau produit',
+                                              icon: AppIcons.plus,
+                                              height: 58,
+                                              onPressed: _createProduct,
+                                            )
+                                          : PrimaryButton(
+                                              label: 'Nouveau produit',
+                                              icon: AppIcons.plus,
+                                              height: 58,
+                                              onPressed: _createProduct,
+                                            ),
+                                    ),
+                                ],
                               ),
-                              child:
-                                  form ??
-                                  _detail(
-                                    products.requireValue,
-                                    isCompact: isCompact,
-                                  ),
                             ),
+                            if (_hasPanel) ...[
+                              VerticalDivider(
+                                width: 1,
+                                color: AppColors.of(context).border,
+                              ),
+                              SizedBox(
+                                width: _panelWidth(
+                                  width,
+                                  isCompact: isCompact,
+                                  isForm: form != null,
+                                ),
+                                child:
+                                    form ??
+                                    _detail(
+                                      products.requireValue,
+                                      isCompact: isCompact,
+                                    ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    if (isFormAlone) form,
-                  ],
-                );
-              },
+                      if (isFormAlone) form,
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

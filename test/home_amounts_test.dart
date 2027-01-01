@@ -27,7 +27,6 @@ import 'package:mobile/features/cash_register/presentation/providers/cash_regist
 import 'package:mobile/features/home/presentation/pages/home_page.dart';
 import 'package:mobile/features/home/presentation/providers/home_providers.dart';
 import 'package:mobile/features/inventory/presentation/providers/inventory_providers.dart';
-import 'package:mobile/features/onboarding/presentation/providers/welcome_provider.dart';
 import 'package:mobile/features/sales/data/repositories/sales_repository_impl.dart';
 import 'package:mobile/features/sales/providers/sales_di_providers.dart';
 
@@ -190,15 +189,12 @@ void main() {
     );
     addTearDown(db.close);
     await seed(db);
-    final profile = _MockProfile();
-    when(profile.firstStepsHidden).thenAnswer((_) async => true);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authProvider.overrideWith(() => _SignedIn(member)),
-          profileRepositoryProvider.overrideWithValue(profile),
+          profileRepositoryProvider.overrideWithValue(_MockProfile()),
           storeConfigProvider.overrideWith(_Store.new),
-          welcomePendingProvider.overrideWith((ref) async => false),
           isOnlineProvider.overrideWith((ref) => Stream.value(true)),
           pendingSyncCountProvider.overrideWith((ref) => Stream.value(0)),
           syncOrchestratorProvider.overrideWith(_NoSync.new),

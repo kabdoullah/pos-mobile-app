@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
-import 'stroke_icon.dart';
+import 'package_icon.dart';
 
 /// Rayon des coins, en part du côté : 8 pour 44, 10 pour 52.
 const double _radiusRatio = 0.19;

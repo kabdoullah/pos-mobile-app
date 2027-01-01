@@ -83,11 +83,6 @@ class AppSpacing {
   /// Hauteur minimale d'une ligne de liste. 64 pt.
   static const double rowHeight = 64;
 
-  /// Taille de bouton icône — 48 pt minimum pour la zone tactile, peut grandir
-  /// pour des icônes plus grandes.
-  /// Usage : IconButton, boutons d'action flottants, actions en ligne.
-  static const double iconButtonSize = 48;
-
   /// Taille minimale de zone tactile selon les recommandations WCAG (44 pt).
   /// La plupart des éléments interactifs devraient au moins faire cette taille
   /// ; plus grand, c'est mieux.

@@ -7,6 +7,8 @@ import '../../../../app/theme/app_animations.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/responsive/responsive.dart';
 import '../../../catalog/domain/entities/product.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../providers/sale_catalog_layout_provider.dart';
 import 'sale_product_row.dart';
 import 'sale_product_tile.dart';
@@ -142,13 +144,16 @@ class _SaleCatalogViewState extends State<SaleCatalogView>
           Expanded(
             child: switch (rows.productAt(row, i)) {
               null => const SizedBox.shrink(),
-              final product => SaleProductTile(
-                key: ValueKey(product.id),
-                product: product,
-                inCart: widget.cartQuantities[product.id] ?? 0,
-                onAdd: () => widget.onAdd(product),
-                onDecrease: () => widget.onDecrease(product),
-                onEditQuantity: () => widget.onEditQuantity(product),
+              final product => _asTourTarget(
+                row == 0 && i == 0,
+                SaleProductTile(
+                  key: ValueKey(product.id),
+                  product: product,
+                  inCart: widget.cartQuantities[product.id] ?? 0,
+                  onAdd: () => widget.onAdd(product),
+                  onDecrease: () => widget.onDecrease(product),
+                  onEditQuantity: () => widget.onEditQuantity(product),
+                ),
               ),
             },
           ),
@@ -158,16 +163,23 @@ class _SaleCatalogViewState extends State<SaleCatalogView>
 
   Widget _row(_Rows rows, int index) {
     final product = rows.products[index];
-    return SaleProductRow(
-      key: ValueKey(product.id),
-      product: product,
-      inCart: widget.cartQuantities[product.id] ?? 0,
-      isStacked: rows.isStacked,
-      onAdd: () => widget.onAdd(product),
-      onDecrease: () => widget.onDecrease(product),
-      onEditQuantity: () => widget.onEditQuantity(product),
+    return _asTourTarget(
+      index == 0,
+      SaleProductRow(
+        key: ValueKey(product.id),
+        product: product,
+        inCart: widget.cartQuantities[product.id] ?? 0,
+        isStacked: rows.isStacked,
+        onAdd: () => widget.onAdd(product),
+        onDecrease: () => widget.onDecrease(product),
+        onEditQuantity: () => widget.onEditQuantity(product),
+      ),
     );
   }
+
+  /// La visite de « Vendre » montre le premier produit.
+  static Widget _asTourTarget(bool isFirst, Widget product) =>
+      isFirst ? TourTarget(stop: TourStop.product, child: product) : product;
 
   _Rows _measure(BuildContext context, double width) {
     final scaler = MediaQuery.textScalerOf(context);

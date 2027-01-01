@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -311,6 +312,7 @@ Future<GoRouter> pumpCash(
   bool isFreePlan = false,
   bool isOnline = true,
   Auth Function()? auth,
+  List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -355,6 +357,7 @@ Future<GoRouter> pumpCash(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
+        ...extra,
         if (!isFreePlan) allFeaturesOverride,
         if (isCashier)
           onlyPermissionsOverride(cashierPermissions)

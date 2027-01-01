@@ -42,6 +42,8 @@ import '../widgets/sale_toast.dart';
 import 'sale_scanner_page.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 
 /// Écran Vendre (onglet) : recherche et « Scanner » en haut, filtres par
 /// catégorie, puis le catalogue où toucher un produit ajoute une unité. Le
@@ -415,128 +417,141 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
     return TabBackScope(
       isActive: _hasStep && (branch == null || branch == ShellBranch.sale),
       onBack: _backFromStep,
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          left: false,
-          right: false,
-          child: KeyboardBuilder(
-            builder: (context, keyboardOpen) => LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide =
-                    constraints.maxWidth >= ResponsiveBreakpoints.medium;
-                // Téléphone en paysage : tout l'en-tête tient sur une ligne.
-                final isCompact =
-                    isWide &&
-                    MediaQuery.sizeOf(context).height < AppRail.compactHeight;
-                _hasRoomForSteps = isWide && !isCompact;
-                final step = _step(
-                  _hasRoomForSteps
-                      ? SaleStepLayout.panel
-                      : isCompact
-                      ? SaleStepLayout.compact
-                      : SaleStepLayout.page,
-                );
-                // Une étape garde le panneau même si le catalogue se vide.
-                final hasPanel = step != null
-                    ? _hasRoomForSteps
-                    : hasCart &&
-                          isWide &&
-                          // Avec le clavier, il ne reste que les résultats de
-                          // recherche.
-                          !(isCompact && keyboardOpen);
-                final isStepAlone = step != null && !hasPanel;
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // Caché sous une étape sans panneau, le catalogue garde sa
-                    // recherche et son défilement.
-                    Visibility(
-                      visible: !isStepAlone,
-                      maintainState: true,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Toujours le premier enfant : la recherche et le
-                          // défilement survivent à une rotation.
-                          Expanded(
-                            child: AbsorbPointer(
-                              absorbing: isSubmitting,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    child: _catalog(
-                                      context,
-                                      products: products,
-                                      isRegisterClosed:
-                                          isRegisterClosed && !catalogEmpty,
-                                      catalogEmpty: catalogEmpty,
-                                      isCompact: isCompact,
-                                      margin: _hasRoomForSteps
-                                          ? AppSpacing.s20
-                                          : AppSpacing.md,
-                                    ),
-                                  ),
-                                  // Pendant une saisie au clavier, les résultats
-                                  // prennent la place.
-                                  if (hasCart && !hasPanel && !keyboardOpen)
-                                    SaleCartBar(
-                                      units: cart.unitCount,
-                                      total: cart.total,
-                                      isRegisterClosed: isRegisterClosed,
-                                      onCheckout: _openCheckout,
-                                      onOpenRegister: _openCashSession,
-                                    )
-                                  else
-                                    // Rien ne reste caché sous la barre
-                                    // d'onglets de l'iPhone.
-                                    SizedBox(
-                                      height: MediaQuery.paddingOf(
+      child: TourLauncher(
+        tour: Tour.sale,
+        branch: ShellBranch.sale,
+        isReady:
+            !_hasStep &&
+            _query.isEmpty &&
+            session.value != null &&
+            (products.value?.isNotEmpty ?? false),
+        child: Scaffold(
+          body: SafeArea(
+            bottom: false,
+            left: false,
+            right: false,
+            child: KeyboardBuilder(
+              builder: (context, keyboardOpen) => LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide =
+                      constraints.maxWidth >= ResponsiveBreakpoints.medium;
+                  // Téléphone en paysage : tout l'en-tête tient sur une ligne.
+                  final isCompact =
+                      isWide &&
+                      MediaQuery.sizeOf(context).height < AppRail.compactHeight;
+                  _hasRoomForSteps = isWide && !isCompact;
+                  final step = _step(
+                    _hasRoomForSteps
+                        ? SaleStepLayout.panel
+                        : isCompact
+                        ? SaleStepLayout.compact
+                        : SaleStepLayout.page,
+                  );
+                  // Une étape garde le panneau même si le catalogue se vide.
+                  final hasPanel = step != null
+                      ? _hasRoomForSteps
+                      : hasCart &&
+                            isWide &&
+                            // Avec le clavier, il ne reste que les résultats de
+                            // recherche.
+                            !(isCompact && keyboardOpen);
+                  final isStepAlone = step != null && !hasPanel;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Caché sous une étape sans panneau, le catalogue garde sa
+                      // recherche et son défilement.
+                      Visibility(
+                        visible: !isStepAlone,
+                        maintainState: true,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Toujours le premier enfant : la recherche et le
+                            // défilement survivent à une rotation.
+                            Expanded(
+                              child: AbsorbPointer(
+                                absorbing: isSubmitting,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: _catalog(
                                         context,
-                                      ).bottom,
+                                        products: products,
+                                        isRegisterClosed:
+                                            isRegisterClosed && !catalogEmpty,
+                                        catalogEmpty: catalogEmpty,
+                                        isCompact: isCompact,
+                                        margin: _hasRoomForSteps
+                                            ? AppSpacing.s20
+                                            : AppSpacing.md,
+                                      ),
                                     ),
-                                ],
+                                    // Pendant une saisie au clavier, les résultats
+                                    // prennent la place.
+                                    if (hasCart && !hasPanel && !keyboardOpen)
+                                      SaleCartBar(
+                                        units: cart.unitCount,
+                                        total: cart.total,
+                                        isRegisterClosed: isRegisterClosed,
+                                        onCheckout: _openCheckout,
+                                        onOpenRegister: _openCashSession,
+                                      )
+                                    else
+                                      // Rien ne reste caché sous la barre
+                                      // d'onglets de l'iPhone.
+                                      SizedBox(
+                                        height: MediaQuery.paddingOf(
+                                          context,
+                                        ).bottom,
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          if (hasPanel) ...[
-                            VerticalDivider(
-                              width: 1,
-                              color: AppColors.of(context).border,
-                            ),
-                            SizedBox(
-                              width: _panelWidth(
-                                constraints.maxWidth,
-                                isCompact: isCompact,
-                                isStep: step != null,
+                            if (hasPanel) ...[
+                              VerticalDivider(
+                                width: 1,
+                                color: AppColors.of(context).border,
                               ),
-                              child:
-                                  step ??
-                                  SaleCartPanel(
-                                    cart: cart,
-                                    isRegisterClosed: isRegisterClosed,
-                                    isCompact: isCompact,
-                                    onIncrease: _increaseItem,
-                                    onDecrease: (item) =>
-                                        _decreaseById(item.productId),
-                                    onEditQuantity: _editItemQuantity,
-                                    onEditDiscount: () =>
-                                        editCartDiscount(context, ref),
-                                    onClear: () =>
-                                        confirmClearCart(context, ref),
-                                    onCheckout: _openCheckout,
-                                    onOpenRegister: _openCashSession,
-                                  ),
-                            ),
+                              SizedBox(
+                                width: _panelWidth(
+                                  constraints.maxWidth,
+                                  isCompact: isCompact,
+                                  isStep: step != null,
+                                ),
+                                child:
+                                    step ??
+                                    TourTarget(
+                                      stop: TourStop.cartPanel,
+                                      child: SaleCartPanel(
+                                        cart: cart,
+                                        isRegisterClosed: isRegisterClosed,
+                                        isCompact: isCompact,
+                                        onIncrease: _increaseItem,
+                                        onDecrease: (item) =>
+                                            _decreaseById(item.productId),
+                                        onEditQuantity: _editItemQuantity,
+                                        onEditDiscount: () =>
+                                            editCartDiscount(context, ref),
+                                        onClear: () =>
+                                            confirmClearCart(context, ref),
+                                        onCheckout: _openCheckout,
+                                        onOpenRegister: _openCashSession,
+                                      ),
+                                    ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    if (isStepAlone) step,
-                  ],
-                );
-              },
+                      if (isStepAlone) step,
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -610,9 +625,12 @@ class _NewSalePageState extends ConsumerState<NewSalePage> {
       onScan: _openScanner,
       isCompact: isCompact,
     );
-    final toggle = SaleLayoutToggle(
-      layout: layout,
-      onChanged: ref.read(saleCatalogLayoutPreferenceProvider.notifier).set,
+    final toggle = TourTarget(
+      stop: TourStop.catalogLayout,
+      child: SaleLayoutToggle(
+        layout: layout,
+        onChanged: ref.read(saleCatalogLayoutPreferenceProvider.notifier).set,
+      ),
     );
 
     return Column(

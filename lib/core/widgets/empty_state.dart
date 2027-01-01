@@ -6,7 +6,6 @@ import '../../app/theme/app_typography.dart';
 import '../../app/theme/key_decoration.dart';
 import 'goods_pictogram.dart';
 import 'primary_button.dart';
-import 'stroke_icon.dart';
 
 /// État vide d'une liste ou d'une page : une icône posée sur une touche au
 /// repos, un titre, une phrase et l'action pour commencer. Aligné à gauche,
@@ -21,19 +20,12 @@ class EmptyState extends StatelessWidget {
     this.actionIcon,
     this.moreActions = const [],
     this.icon,
-    this.graphic,
     this.goods = const [],
     super.key,
-  }) : assert(
-         icon == null || graphic == null,
-         'Fournir une icône, un pictogramme dessiné ou des marchandises.',
-       );
+  });
 
   /// Icône à afficher.
   final IconData? icon;
-
-  /// Pictogramme dessiné à la place de [icon] (ex. [PackageIcon]).
-  final Widget? graphic;
 
   /// Marchandises dessinées à la place de [icon], une touche chacune.
   final List<Goods> goods;
@@ -77,9 +69,7 @@ class EmptyState extends StatelessWidget {
                 children: [
                   if (goods.isEmpty)
                     RestingKey(
-                      child:
-                          graphic ??
-                          Icon(icon, size: 35, color: colors.selectedBorder),
+                      child: Icon(icon, size: 35, color: colors.selectedBorder),
                     ),
                   for (final item in goods)
                     RestingKey(child: GoodsPictogram(item)),

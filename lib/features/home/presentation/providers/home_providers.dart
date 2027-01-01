@@ -10,7 +10,6 @@ import '../../../sales/domain/entities/margin_summary.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../../sales/domain/repositories/sales_repository.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
-import '../../../auth/providers/auth_di_providers.dart';
 import '../../../sales/providers/sales_di_providers.dart';
 
 part 'home_providers.g.dart';
@@ -144,8 +143,8 @@ List<Decimal> salesByHour(Iterable<Sale> sales) {
   return totals;
 }
 
-/// Diffuse s'il existe au moins une vente sur l'appareil — dernière étape
-/// des « Premiers pas » de l'accueil.
+/// Diffuse s'il existe au moins une vente sur l'appareil : la boutique n'est
+/// plus toute neuve.
 @riverpod
 Stream<bool> hasAnySale(Ref ref) =>
     ref.watch(salesRepositoryProvider).watchHasSales();
@@ -161,21 +160,3 @@ Stream<List<Product>> homeLowStock(Ref ref) {
 /// les ventes brutes : un retour ne change pas le montant des paniers vendus.
 Decimal? averageBasket(DailyStats stats) =>
     averageOf(stats.totalAmount + stats.refundTotal, stats.saleCount);
-
-/// « Premiers pas » masqués par le compte connecté (préférence liée au
-/// compte : gardée à la reconnexion, jamais héritée par un autre compte).
-/// Écrit par la section qui le regarde : pas de risque de libération pendant
-/// l'écriture.
-@riverpod
-class FirstStepsHidden extends _$FirstStepsHidden {
-  @override
-  Future<bool> build() =>
-      ref.read(profileRepositoryProvider).firstStepsHidden();
-
-  /// Masque la section, tout de suite à l'écran puis sur l'appareil.
-  Future<void> hide() async {
-    final repository = ref.read(profileRepositoryProvider);
-    state = const AsyncData(true);
-    await repository.hideFirstSteps();
-  }
-}

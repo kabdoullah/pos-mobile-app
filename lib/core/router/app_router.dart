@@ -14,8 +14,6 @@ import '../../features/auth/presentation/pages/phone_login_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/store_setup_page.dart';
 import '../../features/auth/presentation/pages/store_suspended_page.dart';
-import '../../features/onboarding/presentation/pages/tutorial_page.dart';
-import '../../features/onboarding/presentation/pages/welcome_page.dart';
 import '../../features/auth/domain/entities/permission.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/providers/permissions_provider.dart';
@@ -86,12 +84,6 @@ abstract class Routes {
 
   /// Écran de configuration de la boutique.
   static const String storeSetup = '/store-setup';
-
-  /// Tutoriel d'onboarding.
-  static const String tutorial = '/tutorial';
-
-  /// « Votre boutique est prête » : après le PIN d'une inscription.
-  static const String welcome = '/welcome';
 
   /// Boutique suspendue par la plateforme : l'app y reste bloquée.
   static const String storeSuspended = '/store-suspended';
@@ -381,16 +373,6 @@ GoRouter appRouter(Ref ref) {
         path: Routes.storeSetup,
         pageBuilder: (context, state) =>
             PageTransitions.fade(context, state, const StoreSetupPage()),
-      ),
-      GoRoute(
-        path: Routes.tutorial,
-        pageBuilder: (context, state) =>
-            PageTransitions.fade(context, state, const TutorialPage()),
-      ),
-      GoRoute(
-        path: Routes.welcome,
-        pageBuilder: (context, state) =>
-            PageTransitions.fade(context, state, const WelcomePage()),
       ),
 
       // ==========================================

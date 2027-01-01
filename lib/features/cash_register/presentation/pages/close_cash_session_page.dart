@@ -23,6 +23,8 @@ import '../../../sales/presentation/widgets/late_tap_guard.dart';
 import '../../../sales/presentation/widgets/sale_step_layout.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../../domain/entities/cash_count.dart';
 import '../../domain/entities/cash_session.dart';
 import '../../domain/entities/cash_summary.dart';
@@ -328,77 +330,83 @@ class _CloseFormState extends ConsumerState<_CloseForm> {
         canCount && (ref.watch(cashCountByDenominationProvider).value ?? true);
     final isShort = isShortWindow(context);
     void setCount(CashCount count) => setState(() => _count = count);
-    return CashPage(
+    return TourLauncher(
       key: const ValueKey('count'),
-      title: 'Clôturer la caisse',
-      actions: const [CashStepCount(1)],
-      confirmLeave: _confirmLeave,
-      columnsFrom: cashCountColumnsFrom,
-      sideTitle: 'Pièces',
-      footer: byDenomination
-          ? CashCountFooter(
-              total: _count.total,
-              onContinue: () => _continue(true),
-            )
-          : PrimaryButton(
-              label: 'Continuer',
-              height: AppSpacing.buttonHeight,
-              onPressed: () => _continue(false),
+      tour: Tour.closeRegister,
+      child: CashPage(
+        title: 'Clôturer la caisse',
+        actions: const [CashStepCount(1)],
+        confirmLeave: _confirmLeave,
+        columnsFrom: cashCountColumnsFrom,
+        sideTitle: 'Pièces',
+        footer: byDenomination
+            ? CashCountFooter(
+                total: _count.total,
+                onContinue: () => _continue(true),
+              )
+            : PrimaryButton(
+                label: 'Continuer',
+                height: AppSpacing.buttonHeight,
+                onPressed: () => _continue(false),
+              ),
+        side: byDenomination
+            ? [
+                CashCountSection(
+                  isBill: false,
+                  hasTitle: !isShort,
+                  count: _count,
+                  onChanged: setCount,
+                ),
+              ]
+            : null,
+        children: [
+          if (!isShort || !byDenomination)
+            Text(
+              byDenomination
+                  ? 'Comptez le tiroir coupure par coupure. Le montant attendu '
+                        's’affiche ensuite.'
+                  : 'Comptez tout l’argent du tiroir. Le montant attendu '
+                        's’affiche ensuite.',
+              style: AppTypography.body.copyWith(
+                color: AppColors.of(context).textSecondary,
+              ),
             ),
-      side: byDenomination
-          ? [
-              CashCountSection(
-                isBill: false,
+          CashCountModeSelector(
+            byDenomination: byDenomination,
+            onChanged: (value) => changeCashCountMode(context, ref, value),
+          ),
+          if (byDenomination)
+            TourTarget(
+              stop: TourStop.countBills,
+              child: CashCountSection(
+                isBill: true,
+                // En paysage, la place manque : les coupures se reconnaissent.
                 hasTitle: !isShort,
                 count: _count,
                 onChanged: setCount,
               ),
-            ]
-          : null,
-      children: [
-        if (!isShort || !byDenomination)
-          Text(
-            byDenomination
-                ? 'Comptez le tiroir coupure par coupure. Le montant attendu '
-                      's’affiche ensuite.'
-                : 'Comptez tout l’argent du tiroir. Le montant attendu '
-                      's’affiche ensuite.',
-            style: AppTypography.body.copyWith(
-              color: AppColors.of(context).textSecondary,
+            )
+          else
+            AmountInput(
+              label: 'Total compté',
+              hint: '0',
+              value: _typedAmount,
+              errorText: _countedError,
+              large: true,
+              onChanged: (value) => setState(() {
+                _typedAmount = value;
+                _countedError = null;
+              }),
             ),
-          ),
-        CashCountModeSelector(
-          byDenomination: byDenomination,
-          onChanged: (value) => changeCashCountMode(context, ref, value),
-        ),
-        if (byDenomination)
-          CashCountSection(
-            isBill: true,
-            // En paysage, la place manque : les coupures se reconnaissent.
-            hasTitle: !isShort,
-            count: _count,
-            onChanged: setCount,
-          )
-        else
-          AmountInput(
-            label: 'Total compté',
-            hint: '0',
-            value: _typedAmount,
-            errorText: _countedError,
-            large: true,
-            onChanged: (value) => setState(() {
-              _typedAmount = value;
-              _countedError = null;
-            }),
-          ),
-        if (!canCount)
-          const NoticeBanner(
-            title: 'Billets et pièces',
-            message:
-                'Compter coupure par coupure fait partie de la formule '
-                'Starter.',
-          ),
-      ],
+          if (!canCount)
+            const NoticeBanner(
+              title: 'Billets et pièces',
+              message:
+                  'Compter coupure par coupure fait partie de la formule '
+                  'Starter.',
+            ),
+        ],
+      ),
     );
   }
 

@@ -13,7 +13,6 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/icons/app_icons.dart';
 import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/responsive/responsive.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/router/main_shell.dart';
 import '../../../../core/sync/sync_orchestrator.dart';
 import '../../../../core/sync/sync_providers.dart';
@@ -25,12 +24,14 @@ import '../../../auth/presentation/widgets/require_permission.dart';
 import '../../../auth/providers/store_provider.dart';
 import '../../../cash_register/presentation/pages/open_cash_session_page.dart';
 import '../../../cash_register/presentation/providers/cash_register_providers.dart';
-import '../../../onboarding/presentation/providers/welcome_provider.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../providers/home_providers.dart';
 import '../widgets/account_email_banner.dart';
 import '../widgets/cash_box.dart';
-import '../widgets/first_steps_section.dart';
 import '../widgets/low_stock_section.dart';
+import '../widgets/new_store_view.dart';
 import '../widgets/operator_chip.dart';
 import '../widgets/recent_sales_section.dart';
 import '../widgets/today_summary.dart';
@@ -49,15 +50,8 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Juste après l'inscription : « boutique prête » puis tutoriel, une fois
-    // (WelcomePage efface le drapeau avant de se fermer).
-    ref.listen(welcomePendingProvider, (previous, next) {
-      if (next.value == true && previous?.value != true) {
-        unawaited(context.push(Routes.welcome));
-      }
-    });
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final steps = watchShownFirstSteps(ref);
+    final isNewStore = watchIsNewStore(ref);
     final window = MediaQuery.sizeOf(context);
     final short =
         window.height - MediaQuery.viewPaddingOf(context).vertical <
@@ -65,71 +59,85 @@ class HomePage extends ConsumerWidget {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= ResponsiveBreakpoints.medium;
-              if (steps != null && !steps.product && !steps.register) {
-                return const Column(
-                  children: [
-                    _Header(),
-                    Expanded(child: NewStoreView()),
-                  ],
-                );
-              }
-              if (!wide) return _phone(context, steps);
-              return short
-                  ? _landscape(context, steps)
-                  : _tablet(context, steps, constraints.maxWidth);
-            },
+      child: TourLauncher(
+        tour: Tour.home,
+        branch: ShellBranch.home,
+        isReady: _isReadyForTour(ref),
+        child: Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide =
+                    constraints.maxWidth >= ResponsiveBreakpoints.medium;
+                if (isNewStore) {
+                  return const Column(
+                    children: [
+                      _Header(),
+                      Expanded(child: NewStoreView()),
+                    ],
+                  );
+                }
+                if (!wide) return _phone();
+                return short
+                    ? _landscape()
+                    : _tablet(context, constraints.maxWidth);
+              },
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _phone(BuildContext context, FirstSteps? steps) => Column(
+  /// La visite montre comment vendre et le tiroir : il faut des produits et une
+  /// caisse ouverte, tous deux lus.
+  bool _isReadyForTour(WidgetRef ref) {
+    final products = ref.watch(stockProductsProvider).value;
+    final session = ref.watch(activeCashSessionProvider).value;
+    if (session == null || (products?.isEmpty ?? true)) return false;
+    final summary = ref.watch(cashSummaryProvider(session.id));
+    return summary.hasValue || summary.hasError;
+  }
+
+  Widget _phone() => const Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const _Header(),
+      _Header(),
       Expanded(
         child: _Blocks(
           children: [
-            const _SyncNotice(),
-            if (steps != null) FirstStepsSection(steps: steps),
-            const _Summary(size: SummarySize.regular),
-            if (steps == null) const _MainAction(),
-            if (steps == null || steps.register) const CashBox(),
-            if (steps == null) const _BeforeOpening(),
-            const _OwnerFigures(),
-            const AccountEmailBanner(),
-            const _LowStock(),
+            _SyncNotice(),
+            _Summary(size: SummarySize.regular),
+            _MainAction(),
+            CashBox(),
+            _BeforeOpening(),
+            _OwnerFigures(),
+            AccountEmailBanner(),
+            _LowStock(),
             // Sur téléphone, le propriétaire a l'onglet Historique ; le
             // caissier garde ses dernières ventes sous la main.
-            const _RecentSales(ownOnly: true),
+            _RecentSales(ownOnly: true),
           ],
         ),
       ),
     ],
   );
 
-  Widget _landscape(BuildContext context, FirstSteps? steps) => Row(
+  Widget _landscape() => const Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _Header(showDate: false),
+            _Header(showDate: false),
             Expanded(
               child: _Blocks(
                 children: [
-                  const _SyncNotice(),
-                  if (steps != null) FirstStepsSection(steps: steps),
-                  const _Summary(size: SummarySize.short),
-                  const _OwnerFigures(),
+                  _SyncNotice(),
+                  _Summary(size: SummarySize.short),
+                  _OwnerFigures(),
                 ],
               ),
             ),
@@ -141,19 +149,19 @@ class HomePage extends ConsumerWidget {
         child: _Blocks(
           top: 14,
           children: [
-            if (steps == null) const _MainAction(),
-            if (steps == null || steps.register) const CashBox(),
-            if (steps == null) const _BeforeOpening(),
-            const AccountEmailBanner(),
-            const _LowStock(),
-            const _RecentSales(ownOnly: true),
+            _MainAction(),
+            CashBox(),
+            _BeforeOpening(),
+            AccountEmailBanner(),
+            _LowStock(),
+            _RecentSales(ownOnly: true),
           ],
         ),
       ),
     ],
   );
 
-  Widget _tablet(BuildContext context, FirstSteps? steps, double width) => Row(
+  Widget _tablet(BuildContext context, double width) => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Expanded(
@@ -166,14 +174,13 @@ class HomePage extends ConsumerWidget {
                 gutter: AppSpacing.s20,
                 children: [
                   const _SyncNotice(),
-                  if (steps != null) FirstStepsSection(steps: steps),
                   _Summary(
                     size: context.isPortrait
                         ? SummarySize.tall
                         : SummarySize.large,
                   ),
-                  if (steps == null) const _MainAction(),
-                  if (steps == null) const _BeforeOpening(),
+                  const _MainAction(),
+                  const _BeforeOpening(),
                   const _OwnerFigures(),
                 ],
               ),
@@ -184,10 +191,10 @@ class HomePage extends ConsumerWidget {
       const VerticalDivider(width: 1),
       SizedBox(
         width: width >= 900 ? 400 : 330,
-        child: Column(
+        child: const Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.s20,
                 AppSpacing.s20,
@@ -206,10 +213,10 @@ class HomePage extends ConsumerWidget {
               child: _Blocks(
                 gutter: AppSpacing.s20,
                 children: [
-                  if (steps == null || steps.register) const CashBox(),
-                  const AccountEmailBanner(),
-                  const _LowStock(),
-                  const _RecentSales(compact: true),
+                  CashBox(),
+                  AccountEmailBanner(),
+                  _LowStock(),
+                  _RecentSales(compact: true),
                 ],
               ),
             ),
@@ -393,12 +400,16 @@ class _MainAction extends ConsumerWidget {
     if (!permissions.can(AppPermission.salesCreate)) {
       return const SizedBox.shrink();
     }
-    return PrimaryButton(
-      label: 'Nouvelle vente',
-      icon: AppIcons.plus,
-      height: AppSpacing.buttonHeight,
-      onPressed: () =>
-          StatefulNavigationShell.of(context).goBranch(ShellBranch.sale.index),
+    return TourTarget(
+      stop: TourStop.newSale,
+      child: PrimaryButton(
+        label: 'Nouvelle vente',
+        icon: AppIcons.plus,
+        height: AppSpacing.buttonHeight,
+        onPressed: () => StatefulNavigationShell.of(
+          context,
+        ).goBranch(ShellBranch.sale.index),
+      ),
     );
   }
 }

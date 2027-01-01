@@ -16,6 +16,8 @@ import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../../domain/entities/return_labels.dart';
 import '../../domain/entities/sale_return.dart';
 import '../providers/returns_providers.dart';
@@ -96,21 +98,24 @@ class ReturnArticlesBar extends ConsumerWidget {
     }
     return BottomActionBar(
       margin: margin,
-      child: SecondaryButton(
-        label: 'Retourner des articles',
-        icon: AppIcons.arrowUUpLeft,
-        height: isCompact ? 54 : 58,
-        onPressed: () async {
-          if (!await requireFeature(context, ref, PlanFeature.returns) ||
-              !context.mounted) {
-            return;
-          }
-          if (onReturn case final onReturn?) {
-            onReturn();
-          } else {
-            unawaited(context.push(Routes.saleReturn, extra: sale));
-          }
-        },
+      child: TourTarget(
+        stop: TourStop.returnItems,
+        child: SecondaryButton(
+          label: 'Retourner des articles',
+          icon: AppIcons.arrowUUpLeft,
+          height: isCompact ? 54 : 58,
+          onPressed: () async {
+            if (!await requireFeature(context, ref, PlanFeature.returns) ||
+                !context.mounted) {
+              return;
+            }
+            if (onReturn case final onReturn?) {
+              onReturn();
+            } else {
+              unawaited(context.push(Routes.saleReturn, extra: sale));
+            }
+          },
+        ),
       ),
     );
   }

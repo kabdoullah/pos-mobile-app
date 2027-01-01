@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
@@ -28,9 +29,11 @@ import 'package:mobile/features/inventory/presentation/pages/product_detail_page
 import 'package:mobile/features/inventory/presentation/pages/stock_history_page.dart';
 import 'package:mobile/features/inventory/presentation/pages/stock_overview_page.dart';
 import 'package:mobile/features/inventory/providers/inventory_di_providers.dart';
+import 'package:mobile/features/onboarding/domain/entities/tour.dart';
 
 import 'golden_harness.dart';
 import 'home_harness.dart' show NoAuth;
+import 'onboarding_tour_harness.dart';
 import 'permission_fixtures.dart';
 
 class _Catalog extends Mock implements CatalogRepository {}
@@ -173,6 +176,7 @@ void main() {
     bool cashier = false,
     bool isOnline = true,
     bool hasMovements = true,
+    List<Override> extra = const [],
   }) async {
     final isTab = page is StockOverviewPage;
     tester.view.physicalSize = size ?? Size(390, isTab ? 764 : 844);
@@ -252,6 +256,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...extra,
           cashier
               ? onlyPermissionsOverride(const {AppPermission.catalogView})
               : allPermissionsOverride,
@@ -304,6 +309,52 @@ void main() {
   const large = Size(360, 760);
 
   // Onglet.
+  // Visite de l'écran.
+  Future<void> tour(WidgetTester t, {bool dark = false, Size? size}) async {
+    await pump(t, stock, dark: dark, size: size, extra: firstVisit());
+    await waitForBubble(t);
+  }
+
+  golden('tour', tour);
+  golden('tour_dark', (t) => tour(t, dark: true));
+  golden('tour_small', (t) => tour(t, size: small));
+  golden('tour_tablet', (t) => tour(t, size: const Size(1088, 820)));
+  golden('tour_landscape', (t) => tour(t, size: const Size(764, 390)));
+
+  for (final size in const [Size(390, 764), Size(1088, 820)]) {
+    testWidgets('visite : « Ajuster », à ${size.width.toInt()} de large', (
+      tester,
+    ) async {
+      await pump(tester, stock, size: size, extra: firstVisit());
+      expect(await followTour(tester), [TourStop.adjustStock]);
+    });
+  }
+
+  testWidgets('visite : premier produit dont le stock est suivi', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      stock,
+      products: [
+        Product(
+          id: 'ta',
+          name: 'Appel téléphonique',
+          sellingPrice: Decimal.fromInt(100),
+          updatedAt: DateTime(2026),
+        ),
+        _products[4],
+      ],
+      extra: firstVisit(),
+    );
+    expect(await followTour(tester), [TourStop.adjustStock]);
+  });
+
+  testWidgets('sans droit d’ajuster : pas de visite', (tester) async {
+    await pump(tester, stock, cashier: true, extra: firstVisit());
+    expect(await followTour(tester), isEmpty);
+  });
+
   golden('list', (t) => pump(t, stock));
   golden('list_dark', (t) => pump(t, stock, dark: true));
   golden(

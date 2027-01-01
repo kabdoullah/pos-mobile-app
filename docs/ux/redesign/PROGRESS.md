@@ -15,9 +15,67 @@
 | P9 Caisse | Terminée | `feat/refonte-p9-caisse` | Validée le 29 décembre 2026 |
 | P10 Équipe, activité, appareils | Terminée | `feat/refonte-p10-equipe` | Validée le 29 décembre 2026 |
 | P11 Paramètres et abonnement | Terminée | `feat/refonte-p11-parametres` | Validée le 1er janvier 2027 |
-| P12 à P13 | À faire | | |
+| P12 Visites guidées et finitions | Terminée | `feat/refonte-p12-visites` | Validée le 1er janvier 2027 |
+| P13 | À faire | | |
 
-Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026.
+Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026 ; A-04 (visites guidées sans dépendance), le 1er janvier 2027.
+
+## P12 — 1er janvier 2027
+
+**Fait**
+
+- Six visites guidées, une par écran : Accueil (2 étapes), Vendre (3), Stock, Ma caisse fermée, Clôture, détail d'une vente (1 chacune).
+- Chaque visite s'ouvre une fois par personne, à la première ouverture de son écran. « Passer » et le bouton Retour l'arrêtent pour de bon.
+- « Revoir les visites guidées », dans Paramètres, remplace « Revoir le tutoriel » : chaque visite revient avec son écran.
+- Retirés : pages Bienvenue et tutoriel, « Premiers pas » de l'accueil (D-13, A-06).
+- Finitions : huit composants et huit jetons ou mesures plus utilisés sont supprimés.
+- Contrats d'API, base de données et backend inchangés. Aucune dépendance ajoutée.
+- Captures dans [captures-p12](captures-p12/), dont la comparaison avec chaque maquette.
+
+**Décisions rendues pour cette phase**
+
+| Sujet | Décision |
+|---|---|
+| A-04, `showcaseview` | Non retenu après essai : le cadre saute au lieu de glisser, sans contour ambré ni flèche, l'écran dessous est lu par le lecteur d'écran. Notre propre bulle |
+| Qui voit les visites | Tout le monde, une fois chacun, commerçants déjà clients compris |
+| Vendre, étape 3 | La maquette montre « Encaisser » avec un panier rempli, ce qui contredit « jamais pendant une vente ». Le cadre entoure la barre du panier, et le texte dit que « Encaisser » y apparaît |
+
+**Protections**
+
+| Risque | Ce qui l'empêche |
+|---|---|
+| Visite pendant une vente | Panier vide exigé. Elle attend aussi la fin d'une passation, la fermeture d'une feuille ou du clavier |
+| Un appui sur la visite agit sur l'écran dessous | Rien ne passe à travers ; la sortie dure assez pour absorber un double appui |
+| Montrer une action interdite | L'étape est sautée si l'élément n'est pas affiché ou si le droit manque |
+| Réglages du téléphone illisibles | Aucune visite ; l'application marche normalement |
+| Liste qui bouge, rotation | Le cadre suit l'élément ; si l'élément disparaît, la visite passe à la suite |
+
+**Écarts gardés avec les maquettes**
+
+- Sur tablette et en paysage, l'étape 3 de Vendre montre le panneau du panier ; « Encaisser » y est déjà, grisé : le texte dit donc qu'il « s'active ».
+- Sur tablette, la visite du Stock montre « Ajuster le stock » dans la fiche : la liste n'y a pas de touche « Ajuster ».
+- « 1 sur 3 » est en 15 au lieu de 14, la plus petite taille de l'application.
+- Le produit montré est le premier de la liste, pas celui de la maquette.
+
+**Limites**
+
+- Petit écran et texte à 200 % : la bulle recouvre une partie de l'élément. Son texte et ses boutons restent visibles.
+- Dans ce même cas, l'accueil ne montre que sa première étape : le tiroir est trop bas pour être affiché.
+- Les visites vues sont gardées sur l'appareil. Une réinstallation ou un nouveau téléphone les montre à nouveau.
+- Deux anciennes clés (`welcome_pending_user_id`, `first_steps_hidden_users`) restent sur les téléphones déjà équipés, sans effet.
+
+**Vérifications**
+
+- Suite complète : 2 304 tests, aucun échec. `flutter analyze` : aucun défaut. 32 images de référence pour les visites.
+- Pendant la phase, une image de la caisse sur tablette a échoué : l'ancienne référence avait été prise avant le chargement du logo du menu. L'essai attend maintenant le logo ; l'application n'a pas changé.
+- Protections retirées une à une (23 essais) : 22 retraits font échouer un test. Le dernier est sans effet : caisse fermée, l'accueil n'affiche rien à montrer. Deux tests ont été ajoutés pour y arriver.
+- iPhone et iPad simulés, vrais écrans et vrai routeur, serveur simulé : les six visites, la rotation, le double appui, la vente en cours, la relance de l'application et « Revoir les visites guidées ».
+- Deux défauts trouvés et corrigés pendant la phase : sur petit écran, la bulle couvrait l'élément (la liste remonte maintenant) ; sur tablette, le texte disait que « Encaisser » apparaît alors qu'il est déjà là, grisé.
+
+**Non vérifié**
+
+- Android : tests et images seulement, pas d'appareil ni d'émulateur.
+- VoiceOver : l'arbre d'accessibilité ne contient que la bulle pendant une visite (tests et simulateurs) ; l'écoute sur un vrai iPhone reste à faire en P13.
 
 ## P11 — 1er janvier 2027
 

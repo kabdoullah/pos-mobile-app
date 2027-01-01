@@ -10,11 +10,13 @@ import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/domain/entities/member.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/auth/presentation/pages/store_setup_page.dart';
+import 'package:mobile/features/onboarding/domain/entities/tour.dart';
 import 'package:mobile/features/printing/presentation/pages/bluetooth_setup_page.dart';
 import 'package:mobile/features/settings/presentation/pages/account_page.dart';
 import 'package:mobile/features/settings/presentation/pages/sync_status_page.dart';
 import 'package:mobile/features/subscription/domain/entities/subscription.dart';
 
+import 'onboarding_tour_harness.dart' show FakeTours;
 import 'settings_screens_harness.dart';
 import 'team_screens_harness.dart' show TeamCash;
 import 'under_bar_harness.dart';
@@ -75,13 +77,17 @@ void main() {
     'Apparence',
     'Exporter les ventes',
     '# Aide',
-    'Revoir le tutoriel',
+    'Revoir les visites guidées',
     'Politique de confidentialité',
     '# Compte',
     'Se déconnecter',
     'Supprimer mon compte',
   ];
-  const help = ['# Aide', 'Revoir le tutoriel', 'Politique de confidentialité'];
+  const help = [
+    '# Aide',
+    'Revoir les visites guidées',
+    'Politique de confidentialité',
+  ];
   const managerCore = [
     'Imprimante',
     'Changer d’utilisateur',
@@ -94,6 +100,15 @@ void main() {
     'Exporter les ventes',
     ...help,
   ];
+
+  testAtNoon('« Revoir les visites guidées » : toutes reviennent', (t) async {
+    final tours = FakeTours(isAllSeen: true);
+    await pumpSettings(t, Routes.settings, tours: tours, size: _tall);
+    await t.tap(find.text('Revoir les visites guidées'));
+    await t.pump();
+    expect(tours.seen, {settingsOwner.id: <Tour>{}});
+    expect(find.textContaining('commencez par l’accueil'), findsOneWidget);
+  });
 
   group('rubriques visibles', () {
     // Le propriétaire voit tout, quelle que soit sa formule.

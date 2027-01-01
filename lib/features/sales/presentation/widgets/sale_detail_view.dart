@@ -13,6 +13,7 @@ import '../../../../core/icons/app_icons.dart';
 import '../../../../core/network/error_mapper.dart';
 import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/responsive/responsive.dart';
+import '../../../../core/router/main_shell.dart';
 import '../../../../core/utils/measure_label.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../auth/domain/entities/permission.dart';
@@ -20,6 +21,8 @@ import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/presentation/widgets/require_permission.dart';
 import '../../../members/providers/receipt_seller_provider.dart';
 import '../../../returns/presentation/widgets/sale_returns_section.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/margin_summary.dart';
 import '../../domain/entities/payment_method_label.dart';
@@ -95,49 +98,54 @@ class _SaleDetailViewState extends ConsumerState<SaleDetailView> {
       },
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (layout != SaleStepLayout.page)
-          PanelHeader(
-            title: saleTitle(_sale),
-            isCompact: layout == SaleStepLayout.compact,
-            actions: [PrintReceiptButton(sale: _sale)],
-          ),
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(margin, 0, margin, AppSpacing.lg),
-            children: [
-              _Summary(sale: _sale),
-              gap,
-              ..._lines(items),
-              const DashedRule(),
-              ..._totals(),
-              if (seller != null)
-                DefinitionRow(label: 'Vendeur', value: seller),
-              gap,
-              ..._receiptActions(items),
-              SaleReturnsSection(sale: _sale),
-              // Coût d'achat et marge : pas pour qui ne voit que ses ventes.
-              if (items != null &&
-                  items.any((item) => item.purchaseUnitPrice != null))
-                RequirePermission(
-                  permission: AppPermission.salesViewAll,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.md),
-                    child: _InternalInfo(sale: _sale, items: items),
+    return TourLauncher(
+      tour: Tour.saleDetail,
+      branch: ShellBranch.salesHistory,
+      isReady: items != null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (layout != SaleStepLayout.page)
+            PanelHeader(
+              title: saleTitle(_sale),
+              isCompact: layout == SaleStepLayout.compact,
+              actions: [PrintReceiptButton(sale: _sale)],
+            ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(margin, 0, margin, AppSpacing.lg),
+              children: [
+                _Summary(sale: _sale),
+                gap,
+                ..._lines(items),
+                const DashedRule(),
+                ..._totals(),
+                if (seller != null)
+                  DefinitionRow(label: 'Vendeur', value: seller),
+                gap,
+                ..._receiptActions(items),
+                SaleReturnsSection(sale: _sale),
+                // Coût d'achat et marge : pas pour qui ne voit que ses ventes.
+                if (items != null &&
+                    items.any((item) => item.purchaseUnitPrice != null))
+                  RequirePermission(
+                    permission: AppPermission.salesViewAll,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.md),
+                      child: _InternalInfo(sale: _sale, items: items),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        ReturnArticlesBar(
-          sale: _sale,
-          margin: margin,
-          isCompact: layout == SaleStepLayout.compact,
-          onReturn: widget.onReturn,
-        ),
-      ],
+          ReturnArticlesBar(
+            sale: _sale,
+            margin: margin,
+            isCompact: layout == SaleStepLayout.compact,
+            onReturn: widget.onReturn,
+          ),
+        ],
+      ),
     );
   }
 

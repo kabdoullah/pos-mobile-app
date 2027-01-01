@@ -20,6 +20,8 @@ import '../../../home/presentation/providers/home_providers.dart';
 import '../../../subscription/domain/entities/subscription.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../../domain/entities/cash_movement.dart';
 import '../../domain/entities/cash_session.dart';
 import '../cash_register_messages.dart';
@@ -69,7 +71,8 @@ class CashRegisterPage extends ConsumerWidget {
           actionLabel: 'Réessayer',
           onAction: () => ref.invalidate(activeCashSessionProvider),
         ),
-        data: (_) => const _ClosedCash(),
+        data: (_) =>
+            const TourLauncher(tour: Tour.openRegister, child: _ClosedCash()),
       ),
     );
   }
@@ -121,8 +124,18 @@ class _ClosedCash extends ConsumerWidget {
             message:
                 'Comptez les espèces du tiroir puis ouvrez la caisse. Ma '
                 'Caisse suivra le solde toute la journée.',
-            actionLabel: canOpen ? 'Ouvrir la caisse' : null,
-            onAction: canOpen ? () => showOpenCashSession(context) : null,
+            moreActions: [
+              if (canOpen)
+                TourTarget(
+                  stop: TourStop.openRegister,
+                  child: PrimaryButton(
+                    label: 'Ouvrir la caisse',
+                    height: 60,
+                    isProminent: true,
+                    onPressed: () => showOpenCashSession(context),
+                  ),
+                ),
+            ],
           ),
         ),
         if (last != null && counted != null)
