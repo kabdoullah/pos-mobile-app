@@ -34,6 +34,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.monotonicClock,
     Future<bool> Function()? isOfflineTooLong,
     this.onPinLocked,
+    this.onPinAccepted,
   }) : isOfflineTooLong = isOfflineTooLong ?? _never;
 
   /// Vérificateurs locaux des PIN de membre, leur barème et le membre en
@@ -51,6 +52,12 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Appelé quand le PIN d'un membre se bloque hors ligne (attente ou
   /// blocage) : événement `pin_locked` (phase 9). Un échec est ignoré.
   final Future<void> Function(String memberId)? onPinLocked;
+
+  /// Appelé quand le serveur vient d'accepter le PIN d'un membre : le choix
+  /// du vendeur doit savoir qu'il en a un. Après une activation, rien
+  /// d'autre ne le lui apprend (`roster_version` n'augmente pas). Un échec
+  /// est ignoré.
+  final Future<void> Function(Member member)? onPinAccepted;
 
   /// Data source distante.
   final AuthRemoteDataSource dataSource;
@@ -408,6 +415,11 @@ class AuthRepositoryImpl implements AuthRepository {
       credentialVersion: member.credentialVersion,
     );
     await verifiers.writeLockout(member.id, const PinLockoutState.initial());
+    try {
+      await onPinAccepted?.call(member);
+    } on Object {
+      // Liste locale non bloquante : la session, elle, est bien ouverte.
+    }
     return member;
   }
 

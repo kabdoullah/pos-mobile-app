@@ -70,38 +70,41 @@ class _LowStockRow extends StatelessWidget {
         fontFeatures: AppTypography.tabularFigures,
       ),
     );
-    return InkWell(
-      onTap: () => context.push(
-        Routes.productDetail.replaceFirst(':id', product.id),
-        extra: 'Accueil',
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Row(
-            children: [
-              ProductThumbnail(product: product, size: 40),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      product.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyStrong,
-                    ),
-                    if (context.hasLargeText) level,
-                  ],
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => context.push(
+          Routes.productDetail.replaceFirst(':id', product.id),
+          extra: 'Accueil',
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                ProductThumbnail(product: product, size: 40),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodyStrong,
+                      ),
+                      if (context.hasLargeText) level,
+                    ],
+                  ),
                 ),
-              ),
-              if (!context.hasLargeText) ...[
-                const SizedBox(width: AppSpacing.sm),
-                level,
+                if (!context.hasLargeText) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  level,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

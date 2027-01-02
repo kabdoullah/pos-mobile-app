@@ -112,6 +112,9 @@ void main() {
         Routes.activity,
         Routes.team,
         Routes.teamMember,
+        // Le serveur exige `stock.adjust` pour les lire.
+        Routes.stockMovements,
+        Routes.productStockHistory,
       ]) {
         expect(permissionRedirect(route, cashier), Routes.home, reason: route);
       }

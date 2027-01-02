@@ -165,6 +165,7 @@ class _ActivationPanelState extends ConsumerState<ActivationPanel> {
         if (!didPop) _goBack();
       },
       child: CodeEntryView(
+        headerOnTop: true,
         backLabel: _step == _Step.code
             ? changeProfileLabel
             : 'Étape précédente',

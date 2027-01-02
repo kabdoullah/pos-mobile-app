@@ -141,6 +141,12 @@ void main() {
       expect(find.text('Koffi'), findsOneWidget);
       expect(find.text('1\u00A0500\u00A0FCFA'), findsOneWidget);
 
+      // La ligne ouvre la vente : annoncée comme un bouton.
+      expect(
+        tester.getSemantics(find.text('Koffi')),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+
       await tester.tap(find.text('Voir plus'));
       await tester.pumpAndSettle();
       expect(find.text('Vente'), findsNWidgets(2));

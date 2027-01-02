@@ -174,6 +174,37 @@ class _AppTextFieldState extends State<AppTextField> {
         ? AppTypography.figureInput
         : AppTypography.weight(AppTypography.body, 600).copyWith(fontSize: 18);
 
+    final suffix =
+        widget.suffixAction ??
+        (widget.obscureText
+            ? IconButton(
+                tooltip: _isObscured
+                    ? 'Afficher le mot de passe'
+                    : 'Masquer le mot de passe',
+                icon: Icon(
+                  _isObscured ? AppIcons.eye : AppIcons.eyeSlash,
+                  size: 24,
+                  color: colors.textPrimary,
+                ),
+                onPressed: () => setState(() => _isObscured = !_isObscured),
+              )
+            : widget.suffixIcon != null
+            ? Icon(widget.suffixIcon, color: colors.textSecondary)
+            : suffixText == null
+            ? null
+            // En icône plutôt qu'en `suffixText` : Material cache ce
+            // dernier tant que le champ est vide.
+            : Padding(
+                padding: const EdgeInsets.only(left: AppSpacing.sm, right: 14),
+                child: Text(
+                  suffixText,
+                  style: AppTypography.weight(
+                    AppTypography.meta,
+                    700,
+                  ).copyWith(color: colors.textPrimary),
+                ),
+              ));
+
     // mainAxisSize.min : sans lui, le champ s'étire sur toute la hauteur
     // d'une boîte de dialogue.
     return Column(
@@ -239,40 +270,14 @@ class _AppTextFieldState extends State<AppTextField> {
             prefixIcon: widget.prefixIcon != null
                 ? Icon(widget.prefixIcon, color: colors.textSecondary)
                 : null,
-            suffixIcon:
-                widget.suffixAction ??
-                (widget.obscureText
-                    ? IconButton(
-                        tooltip: _isObscured
-                            ? 'Afficher le mot de passe'
-                            : 'Masquer le mot de passe',
-                        icon: Icon(
-                          _isObscured ? AppIcons.eye : AppIcons.eyeSlash,
-                          size: 24,
-                          color: colors.textPrimary,
-                        ),
-                        onPressed: () =>
-                            setState(() => _isObscured = !_isObscured),
-                      )
-                    : widget.suffixIcon != null
-                    ? Icon(widget.suffixIcon, color: colors.textSecondary)
-                    : suffixText == null
-                    ? null
-                    // En icône plutôt qu'en `suffixText` : Material cache ce
-                    // dernier tant que le champ est vide.
-                    : Padding(
-                        padding: const EdgeInsets.only(
-                          left: AppSpacing.sm,
-                          right: 14,
-                        ),
-                        child: Text(
-                          suffixText,
-                          style: AppTypography.weight(
-                            AppTypography.meta,
-                            700,
-                          ).copyWith(color: colors.textPrimary),
-                        ),
-                      )),
+            suffixIcon: suffix == null
+                ? null
+                // « Suivant » passe au champ suivant, pas au bouton du champ.
+                : Focus(
+                    canRequestFocus: false,
+                    descendantsAreTraversable: false,
+                    child: suffix,
+                  ),
             suffixIconConstraints:
                 suffixText != null &&
                     widget.suffixIcon == null &&

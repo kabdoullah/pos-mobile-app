@@ -48,8 +48,18 @@ class MembersRepositoryImpl implements MembersRepository {
   }
 
   @override
+  Future<void> recordPinSet(String id, {required int credentialVersion}) =>
+      (_db.update(_db.members)..where((m) => m.id.equals(id))).write(
+        MembersCompanion(
+          pinSet: const Value(true),
+          credentialVersion: Value(credentialVersion),
+        ),
+      );
+
+  @override
   Future<List<StoreMember>> listMembers() => _guard(() async {
     final dtos = await _remote.listMembers();
+    await _recordActivations(dtos);
     return dtos.map(_fromDto).toList();
   });
 
@@ -111,6 +121,22 @@ class MembersRepositoryImpl implements MembersRepository {
     await _mirror(dto);
     return _fromDto(dto);
   });
+
+  /// Employés activés depuis un autre téléphone : le delta `roster` ne
+  /// l'annonce pas. Seuls les membres encore « à activer » ici sont
+  /// corrigés ; un rôle ou un PIN changé reste au delta, qui oublie aussi
+  /// l'ancien vérificateur.
+  Future<void> _recordActivations(List<MemberSummaryDto> dtos) async {
+    final pending = {
+      for (final member in await localMembers())
+        if (!member.pinSet) member.id,
+    };
+    for (final dto in dtos) {
+      if (dto.pinSet && pending.contains(dto.id)) {
+        await recordPinSet(dto.id, credentialVersion: dto.credentialVersion);
+      }
+    }
+  }
 
   /// Membre renvoyé par le serveur appliqué au miroir : le choix du profil
   /// est à jour sans attendre le prochain delta `roster`.

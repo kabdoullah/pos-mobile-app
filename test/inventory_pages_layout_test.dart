@@ -228,11 +228,8 @@ void main() {
       expect(find.text('Catégories'), findsNothing);
       expect(find.text('Ajuster'), findsNothing);
 
-      await tester.tap(find.byTooltip('Plus d’options'));
-      await tester.pumpAndSettle();
-      expect(find.text('Mouvements de stock'), findsOneWidget);
-      expect(find.text('Catégories'), findsNothing);
-      expect(find.text('Importer des produits'), findsNothing);
+      // Ni mouvements ni import : le menu serait vide.
+      expect(find.byTooltip('Plus d’options'), findsNothing);
     });
 
     testWidgets('catalogue vide : aucune invitation à créer', (tester) async {

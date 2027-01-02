@@ -31,14 +31,8 @@ class SplashPage extends ConsumerWidget {
       );
     }
 
-    // Le splash natif couvre entièrement cet écran. La couleur reprend celle du
-    // splash natif (flutter_native_splash.yaml : color / color_dark) pour
+    // Le splash natif couvre entièrement cet écran. Même couleur que lui, pour
     // éviter un flash sur l'unique frame entre remove() et la redirection.
-    final theme = Theme.of(context);
-    return ColoredBox(
-      color: theme.brightness == Brightness.dark
-          ? AppColors.splashDark
-          : AppColors.splashLight,
-    );
+    return const ColoredBox(color: AppColors.splash);
   }
 }

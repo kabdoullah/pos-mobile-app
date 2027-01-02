@@ -149,49 +149,52 @@ class _Box extends StatelessWidget {
       color: colors.surfaceSunken,
       borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(Routes.cashRegister, extra: 'Accueil'),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(14, 6, action == null ? 14 : 2, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTypography.weight(AppTypography.body, 800)
-                            .copyWith(
-                              color: titleColor ?? colors.textPrimary,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: () => context.push(Routes.cashRegister, extra: 'Accueil'),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(14, 6, action == null ? 14 : 2, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTypography.weight(AppTypography.body, 800)
+                              .copyWith(
+                                color: titleColor ?? colors.textPrimary,
+                                fontFeatures: AppTypography.tabularFigures,
+                              ),
+                        ),
+                        if (detail != null)
+                          Text(
+                            detail,
+                            style: AppTypography.metaRegular.copyWith(
+                              color: colors.textSecondary,
                               fontFeatures: AppTypography.tabularFigures,
                             ),
-                      ),
-                      if (detail != null)
-                        Text(
-                          detail,
-                          style: AppTypography.metaRegular.copyWith(
-                            color: colors.textSecondary,
-                            fontFeatures: AppTypography.tabularFigures,
                           ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s12),
-                if (action case final action?)
-                  action
-                else if (actionLabel != null)
-                  Text(
-                    actionLabel,
-                    style: AppTypography.label.copyWith(
-                      color: colors.actionText,
+                      ],
                     ),
                   ),
-              ],
+                  const SizedBox(width: AppSpacing.s12),
+                  if (action case final action?)
+                    action
+                  else if (actionLabel != null)
+                    Text(
+                      actionLabel,
+                      style: AppTypography.label.copyWith(
+                        color: colors.actionText,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

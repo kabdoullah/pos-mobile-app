@@ -50,6 +50,7 @@ class SaleTile extends StatelessWidget {
     ].join(', ');
     final radius = BorderRadius.circular(AppSpacing.radiusKey);
     return Semantics(
+      button: true,
       selected: isSelected ? true : null,
       child: Container(
         decoration: isSelected

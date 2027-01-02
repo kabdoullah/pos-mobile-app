@@ -16,9 +16,78 @@
 | P10 Équipe, activité, appareils | Terminée | `feat/refonte-p10-equipe` | Validée le 29 décembre 2026 |
 | P11 Paramètres et abonnement | Terminée | `feat/refonte-p11-parametres` | Validée le 1er janvier 2027 |
 | P12 Visites guidées et finitions | Terminée | `feat/refonte-p12-visites` | Validée le 1er janvier 2027 |
-| P13 | À faire | | |
+| P13 Validation finale | Terminée | `feat/refonte-p13-validation` | Validée le 2 janvier 2027 |
 
 Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refonte/ui`), le 27 décembre 2026 ; A-03 (vraie barre d'onglets d'iOS), A-12 (profils puis PIN, sur deux écrans), A-06 (« Premiers pas » gardés, redessinés, jusqu'à la P12), A-05 (dessins des produits), A-08 (grille au départ) et A-07 (« Vente enregistrée » en plein écran), le 28 décembre 2026 ; A-04 (visites guidées sans dépendance), le 1er janvier 2027.
+
+## P13 — 2 janvier 2027
+
+**Fait**
+
+- Écran de démarrage blanc, icône et nom de l'app, comme `M-Demarrage`. Le même en clair et en sombre. Android 12 et suivants : icône seule.
+- Champ de saisie : « Suivant » passe au champ suivant au lieu de s'arrêter sur l'œil ou le bouton de scan. Défaut déjà présent en 1.9.0. Test : `app_text_field_next_test`.
+- `integration_test/daily_journey_test.dart` : la journée type de bout en bout, serveur simulé. Réussi sur iPhone simulé.
+- Suite complète du 2 janvier : 2 329 tests réussis ; analyse sans remarque.
+- Tailles, 1.9.0 puis refonte : iPhone 28,7 et 28,4 Mo ; Android (arm64) 28,7 et 28,7 Mo.
+- iPhone 12 Pro Max, 1.9.0, staging : parcours 1 réussi (inscription, boutique, PIN, trois produits, ouverture, première vente).
+
+**iPhone 12 Pro Max (iOS 27), refonte, staging, 2 janvier 2027**
+
+- Mise à jour 1.9.0 → refonte avec trois ventes non envoyées : compte, PIN, caisse ouverte et stock gardés ; ventes envoyées une fois, reçus n° 2, 3 et 4.
+- Parcours 1 : inscription avec la seule touche « Suivant », boutique, PIN, premier produit, ouverture, première vente, visites guidées.
+- Parcours 2, partie Découverte : clôture avec écart (45 250 attendus, 45 000 comptés, commentaire obligatoire). Le retour client propose Starter.
+- Parcours 3 : trois ventes en mode avion, envoyées seules au retour du réseau, reçus n° 6, 7 et 8.
+- Parcours 5 : panier et montant gardés après rotation ; double appui sur « Valider la vente » = une vente.
+- Reconnexion sur un téléphone vide : 8 ventes, 3 produits et stock retrouvés.
+- Temps d'ouverture jusqu'à la première image (mesure d'Apple, 8 ouvertures) : 0,19 s en 1.9.0, 0,19 s avec la refonte. La fluidité n'est pas mesurée.
+- Écran de démarrage conforme, teinte exacte (154, 85, 39). Après une mise à jour, iOS peut montrer l'ancien écran brun tant que son cache n'est pas vidé.
+- Derniers correctifs revus : bloc caisse, ventes et produits du stock annoncés comme des boutons ; « Nouvelle vente » à la même hauteur que les autres actions du bas (vente n° 9).
+
+**Xiaomi 22101316UG (Android 14), staging, 2 janvier 2027**
+
+- Mise à jour 1.9.0 → refonte avec une ouverture de caisse et trois ventes non envoyées : compte, PIN, caisse (35 000 dans le tiroir) et total (22 500) gardés ; ventes envoyées une fois, reçus n° 2, 3 et 4.
+- Parcours 1 : inscription, boutique, PIN, premier produit, ouverture, première vente, stock de 10 à 9, visites guidées.
+- Parcours 2, partie Découverte : clôture avec écart (39 500 attendus, 39 400 comptés) puis clôture juste ; 24 000 en espèces et 3 000 en mobile money avec une vente « Les deux ». Le retour client propose Starter.
+- Parcours 3 : trois ventes hors ligne, réseau coupé pour l'app seule. Envoyées une fois en revenant dans l'app, reçus n° 6, 7 et 8. Le mode avion n'a pas été essayé sur ce téléphone.
+- Parcours 5 : rotation pendant l'encaissement et trois appuis sur « Valider la vente » = une vente (n° 5).
+- Thème sombre, page Imprimante et bouton Retour du système vérifiés.
+- Ouverture à froid (Android, 6 mesures) : 0,29 à 0,35 s. Pas de mesure comparable en 1.9.0 ; fluidité non mesurée.
+- En mode sombre, ce téléphone affiche l'écran de démarrage sur fond gris foncé alors que l'app demande du blanc. Cela vient sans doute de Xiaomi ; non vérifié sur une autre marque.
+- Retour du système depuis un onglet autre qu'Accueil : l'app passe en arrière-plan, comme en 1.9.0. Non modifié.
+
+**Formule Business, même téléphone, boutique de test du staging, 2 janvier 2027**
+
+- Parcours 2 complet : ouverture en billets et pièces (20 000), vente avec monnaie à rendre, vente Orange Money, sortie de 1 500, entrée de 3 000, retour d'un article avec double appui (un seul retour), clôture détaillée juste (23 500).
+- Parcours 4 : employé créé, activé, PIN trop simple refusé ; passation sans clôture, puis avec clôture ; le caissier ouvre et ferme sa propre caisse. Il ne voit ni prix d'achat, ni marge, ni ajustement, ni retour. L'activité montre chaque étape avec son auteur.
+
+**Défauts d'affichage Android corrigés**
+
+- Bande noire sous la barre du bas, et sous tous les écrans clairs (déjà en 1.9.0) : l'app passe maintenant derrière la zone des gestes. Test : `system_bars_test`.
+- Passage au noir entre l'écran de démarrage et l'app, téléphone en mode sombre (déjà en 1.9.0) : fond blanc.
+- « Vente enregistrée » : « Nouvelle vente » touchait la barre du système. Même marge que les autres pages ; sur iPhone, le bouton remonte de 10 points. Six images de référence mises à jour.
+- Écrans du code (PIN, création, changement, activation) : sur un téléphone haut, un grand vide restait sous le clavier. Il descend en bas, sous le pouce ; le nom et les points se centrent au-dessus, un titre de page reste en haut. Écart avec la maquette, qui plaçait tout en haut, demandé le 2 janvier. Tablette et paysage inchangés. Test : `code_entry_layout_test`.
+
+**Erreurs préexistantes corrigées**
+
+- Totaux du jour (`watchTodayStats`) : une vente « Les deux » était comptée entièrement en mobile money, et un remboursement en espèces pouvait rendre le total des espèces négatif. Chaque part va maintenant à son moyen, comme dans le montant attendu du tiroir. Correction acceptée le 2 janvier. Vérifiée sur iPhone : 10 750 en espèces, 8 000 en mobile money. Test : `sales_today_payment_split_test`.
+- Lecteurs d'écran : six lignes touchables étaient lues comme du texte (bloc caisse, dernières ventes, stock bas, historique, stock, opérations à vérifier). Elles s'annoncent comme des boutons. Test : `tappable_rows_semantics_test`.
+
+- Employé bloqué après son activation : le choix du vendeur le laissait « à activer » et redemandait un code déjà utilisé. L'app ne mettait pas à jour sa liste locale des membres, et le serveur n'augmente pas `roster_version` à l'activation. L'app note maintenant chaque PIN accepté par le serveur, et corrige la liste quand le propriétaire ouvre « Équipe ». Correction acceptée le 2 janvier. Tests : `members_repository_test`, `auth_status_transitions_test`. Vérifiée sur le Xiaomi : PIN réinitialisé, activation, changement de vendeur, puis retour avec le PIN, aussi après un redémarrage de l'app. La correction par « Équipe » pour un employé activé ailleurs n'est vérifiée que par test automatique.
+- Mouvements de stock pour un caissier : le serveur exige `stock.adjust`, l'app montrait quand même « Derniers mouvements » et « Mouvements de stock ». Chargement d'environ 40 s, puis un message qui parlait à tort de connexion. Ces entrées et leurs pages demandent maintenant le même droit que le serveur. Correction acceptée le 2 janvier. Test : `inventory_product_permissions_test`.
+
+**Reste à corriger sur le serveur, hors de cette mission**
+
+- L'activation d'un employé devrait augmenter `roster_version`. Sans cela, sur les autres téléphones de la boutique, l'employé reste « à activer » tant que le propriétaire n'y a pas ouvert « Équipe ». Pour les clients en 1.9.0, le propriétaire peut modifier le nom de l'employé.
+
+**Construction Android : attention avant publication**
+
+- Constaté le 2 janvier sur ce Mac, avec la 1.9.0 comme avec la refonte : après une première construction, `flutter build apk --release` peut réussir et livrer un APK qui contient l'ancien code. L'étape `mergeDevReleaseJniLibFolders` se croit à jour. Essais faits dans un dossier temporaire ; cause exacte non trouvée.
+- Avant toute version publiée : `make clean`, puis `make install`, puis `make build-aab`.
+
+**À faire**
+
+- VoiceOver : écoute sur un vrai iPhone. Les libellés et les zones ont été lus par l'outil d'Apple, pas écoutés.
+- Imprimante : non testé, aucun appareil disponible.
 
 ## P12 — 1er janvier 2027
 

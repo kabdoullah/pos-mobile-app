@@ -146,6 +146,7 @@ class StockProductTile extends StatelessWidget {
     );
 
     return Semantics(
+      button: true,
       selected: isSelected ? true : null,
       child: Container(
         decoration: isSelected

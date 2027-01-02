@@ -380,8 +380,12 @@ class SalesRepositoryImpl implements SalesRepository {
           'SELECT '
           '  COUNT(*) AS sale_count, '
           '  COALESCE(SUM(CAST(total_amount AS INTEGER)), 0) AS total, '
-          '  COALESCE(SUM(CASE WHEN payment_method = ? THEN CAST(total_amount AS INTEGER) ELSE 0 END), 0) AS cash_total, '
-          '  COALESCE(SUM(CASE WHEN payment_method != ? THEN CAST(total_amount AS INTEGER) ELSE 0 END), 0) AS mobile_total, '
+          // « Les deux » : seule la part en espèces va au tiroir, comme dans
+          // CashBalanceCalculator.
+          '  COALESCE(SUM(CASE payment_method '
+          "    WHEN 'cash' THEN CAST(total_amount AS INTEGER) "
+          "    WHEN 'mixed' THEN CAST(cash_amount AS INTEGER) "
+          '    ELSE 0 END), 0) AS cash_total, '
           '  (SELECT COALESCE(SUM(CAST(refund_amount AS INTEGER)), 0) '
           "     FROM sale_returns WHERE created_at >= ? AND sync_status != 'rejected'$byMember) AS refund_total, "
           '  (SELECT COALESCE(SUM(CAST(refund_amount AS INTEGER)), 0) '
@@ -389,8 +393,6 @@ class SalesRepositoryImpl implements SalesRepository {
           "       AND refund_method = 'cash'$byMember) AS cash_refund "
           'FROM sales WHERE created_at >= ?$byMember',
           variables: [
-            drift.Variable.withString('cash'),
-            drift.Variable.withString('cash'),
             drift.Variable.withDateTime(todayStart),
             ...member,
             drift.Variable.withDateTime(todayStart),
@@ -403,15 +405,15 @@ class SalesRepositoryImpl implements SalesRepository {
         .watchSingle()
         .map((row) {
           Decimal fromInt(int v) => Decimal.fromInt(v);
+          final total = row.read<int>('total');
+          final cash = row.read<int>('cash_total');
           final refund = row.read<int>('refund_total');
           final cashRefund = row.read<int>('cash_refund');
           return (
             saleCount: row.read<int>('sale_count'),
-            totalAmount: fromInt(row.read<int>('total') - refund),
-            cashTotal: fromInt(row.read<int>('cash_total') - cashRefund),
-            mobileMoneyTotal: fromInt(
-              row.read<int>('mobile_total') - (refund - cashRefund),
-            ),
+            totalAmount: fromInt(total - refund),
+            cashTotal: fromInt(cash - cashRefund),
+            mobileMoneyTotal: fromInt(total - cash - (refund - cashRefund)),
             refundTotal: fromInt(refund),
           );
         });

@@ -40,6 +40,7 @@ class CodeEntryView extends StatelessWidget {
     this.keypadEnabled = true,
     this.replacement,
     this.footer,
+    this.headerOnTop = false,
     this.backLabel,
     this.onBack,
     super.key,
@@ -77,6 +78,10 @@ class CodeEntryView extends StatelessWidget {
 
   /// Lien ou explication sous le clavier.
   final Widget? footer;
+
+  /// Téléphone en portrait : [header] est un titre de page et reste en haut ;
+  /// false = un accueil, centré avec les points au-dessus du clavier.
+  final bool headerOnTop;
 
   /// Voir [AuthScaffold.backLabel].
   final String? backLabel;
@@ -119,14 +124,17 @@ class CodeEntryView extends StatelessWidget {
           keyHeight: landscape ? 52 : null,
         );
     final gap = SizedBox(height: short ? AppSpacing.s12 : AppSpacing.s20);
+    final wide = MediaQuery.sizeOf(context).width >= 600;
 
     return AuthScaffold(
       resizeToAvoidBottomInset: false,
       backLabel: backLabel,
       onBack: onBack,
       maxWidth: landscape ? 780 : 480,
-      // Tablette : au milieu. Téléphone : en haut, à la place de la maquette.
-      centered: MediaQuery.sizeOf(context).width >= 600,
+      // Tablette : au milieu. Téléphone : clavier en bas, sous le pouce, et la
+      // hauteur libre répartie au-dessus.
+      centered: wide,
+      fillHeight: !wide,
       child: landscape
           ? Row(
               children: [
@@ -146,16 +154,27 @@ class CodeEntryView extends StatelessWidget {
               ],
             )
           : Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                header,
-                gap,
-                status,
-                gap,
-                keypad,
-                if (footer != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  footer,
+                if (headerOnTop) ...[
+                  header,
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: gap.height!),
+                    child: status,
+                  ),
+                ] else ...[
+                  const SizedBox.shrink(),
+                  Column(children: [header, gap, status, gap]),
                 ],
+                Column(
+                  children: [
+                    keypad,
+                    if (footer != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      footer,
+                    ],
+                  ],
+                ),
               ],
             ),
     );

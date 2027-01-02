@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../app/theme/key_decoration.dart';
 import '../../../../core/icons/app_icons.dart';
@@ -22,6 +25,7 @@ class AuthScaffold extends StatelessWidget {
     this.resizeToAvoidBottomInset = true,
     this.maxWidth = 480,
     this.centered = false,
+    this.fillHeight = false,
     super.key,
   });
 
@@ -48,9 +52,12 @@ class AuthScaffold extends StatelessWidget {
   /// Centre le contenu dans la hauteur s'il y a la place.
   final bool centered;
 
+  /// Le contenu reçoit au moins toute la hauteur libre et y place lui-même
+  /// ses blocs (clavier d'un code en bas de l'écran). Passe avant [centered].
+  final bool fillHeight;
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final gutter = responsiveValue(
       context,
       small: AppSpacing.md,
@@ -60,14 +67,9 @@ class AuthScaffold extends StatelessWidget {
     final footer = this.footer;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Barre d'état transparente (pas d'AppBar sur ces écrans) : sans couleur
-      // explicite, Android affiche un fond gris. Seules les icônes suivent le
-      // thème ; la barre de navigation garde le style du système.
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-      ),
+      // Pas d'AppBar sur ces écrans : sans couleur explicite, Android affiche
+      // un fond gris sous la barre d'état.
+      value: AppTheme.systemBars(Theme.of(context).brightness),
       child: Scaffold(
         resizeToAvoidBottomInset: resizeToAvoidBottomInset,
         body: SafeArea(
@@ -94,23 +96,30 @@ class AuthScaffold extends StatelessWidget {
                       constraints: BoxConstraints(
                         minHeight: constraints.maxHeight,
                       ),
-                      child: Align(
-                        alignment: centered
-                            ? Alignment.center
-                            : Alignment.topCenter,
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            gutter,
-                            backLabel == null ? AppSpacing.md : 0,
-                            gutter,
-                            AppSpacing.md,
-                          ),
-                          child: _ReadingWidth(
-                            maxWidth: maxWidth,
-                            child: child,
-                          ),
-                        ),
-                      ),
+                      child: fillHeight
+                          ? Padding(
+                              // Marges calculées : un Align ne transmettrait
+                              // pas la hauteur minimale.
+                              padding: _contentPadding(
+                                math.max(
+                                  gutter,
+                                  (constraints.maxWidth - maxWidth) / 2,
+                                ),
+                              ),
+                              child: child,
+                            )
+                          : Align(
+                              alignment: centered
+                                  ? Alignment.center
+                                  : Alignment.topCenter,
+                              child: Padding(
+                                padding: _contentPadding(gutter),
+                                child: _ReadingWidth(
+                                  maxWidth: maxWidth,
+                                  child: child,
+                                ),
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -139,6 +148,13 @@ class AuthScaffold extends StatelessWidget {
       ),
     );
   }
+
+  EdgeInsets _contentPadding(double horizontal) => EdgeInsets.fromLTRB(
+    horizontal,
+    backLabel == null ? AppSpacing.md : 0,
+    horizontal,
+    AppSpacing.md,
+  );
 }
 
 /// Largeur de lecture limitée (tablette, paysage).

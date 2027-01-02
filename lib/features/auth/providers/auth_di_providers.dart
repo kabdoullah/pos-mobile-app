@@ -18,6 +18,7 @@ import '../domain/repositories/profile_repository.dart';
 import '../../../core/session/activity_log.dart';
 import '../../../core/sync/offline_duration_guard.dart';
 import '../../../core/sync/sync_providers.dart';
+import '../../members/providers/members_di_providers.dart';
 
 part 'auth_di_providers.g.dart';
 
@@ -41,6 +42,7 @@ AuthRepository authRepository(Ref ref) {
   // Hors ligne, le déverrouillage d'un employé échouait ainsi à chaque PIN.
   final offlineGuard = ref.read(offlineDurationGuardProvider);
   final activityLog = ref.read(activityLogProvider);
+  final members = ref.read(membersRepositoryProvider);
   return AuthRepositoryImpl(
     dataSource: ref.read(authRemoteDataSourceProvider),
     tokenStorage: ref.read(secureTokenStorageProvider),
@@ -51,6 +53,10 @@ AuthRepository authRepository(Ref ref) {
     monotonicClock: ref.read(monotonicClockProvider),
     isOfflineTooLong: offlineGuard.isBeyondLimit,
     onPinLocked: activityLog.pinLocked,
+    onPinAccepted: (member) => members.recordPinSet(
+      member.id,
+      credentialVersion: member.credentialVersion,
+    ),
   );
 }
 

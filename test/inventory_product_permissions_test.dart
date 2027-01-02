@@ -42,6 +42,8 @@ void main() {
     AppPermission.stockAdjust,
   });
 
+  late _MockInventory inventory;
+
   Future<void> pump(
     WidgetTester tester,
     Widget page, {
@@ -66,7 +68,7 @@ void main() {
         ),
       ]),
     );
-    final inventory = _MockInventory();
+    inventory = _MockInventory();
     when(
       () => inventory.getMovements(productId: any(named: 'productId')),
     ).thenAnswer(
@@ -127,6 +129,28 @@ void main() {
     expect(find.textContaining('photo'), findsNothing);
     expect(find.text('Modifier'), findsNothing);
     expect(find.text('Ajuster le stock'), findsNothing);
+  });
+
+  testWidgets(
+    'caissier : pas de mouvements, que le serveur lui refuse (R-30)',
+    (tester) async {
+      await pump(tester, detail, permissions: cashier);
+      expect(find.text('Derniers mouvements'), findsNothing);
+      expect(find.text('Voir tout'), findsNothing);
+      verifyNever(
+        () => inventory.getMovements(productId: any(named: 'productId')),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, detail, permissions: cashier, isOnline: false);
+      expect(find.textContaining('demande Internet'), findsNothing);
+    },
+  );
+
+  testWidgets('employé du stock : mouvements visibles', (tester) async {
+    await pump(tester, detail, permissions: stockKeeper);
+    expect(find.text('Derniers mouvements'), findsOneWidget);
+    expect(find.text('Voir tout'), findsOneWidget);
   });
 
   testWidgets('employé du stock : « Ajuster », sans prix d’achat ni marge', (
