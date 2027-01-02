@@ -75,60 +75,63 @@ class _SaleRow extends StatelessWidget {
       ),
     );
     final time = DateFormat.Hm('fr_FR').format(sale.createdAt.toLocal());
-    return InkWell(
-      onTap: () => context.push(Routes.saleDetail, extra: sale),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 58),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Row(
-            children: [
-              if (!compact) ...[
-                const IconTile(AppIcons.receipt),
-                const SizedBox(width: AppSpacing.s12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isSynced
-                          ? 'Vente n° ${sale.receiptNumber}'
-                          : 'Vente en attente',
-                      style: AppTypography.bodyStrong,
-                    ),
-                    Text(
-                      '$time, ${sale.paymentMethod.label}',
-                      style: AppTypography.metaRegular.copyWith(
-                        color: colors.textSecondary,
-                        fontFeatures: AppTypography.tabularFigures,
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => context.push(Routes.saleDetail, extra: sale),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 58),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                if (!compact) ...[
+                  const IconTile(AppIcons.receipt),
+                  const SizedBox(width: AppSpacing.s12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isSynced
+                            ? 'Vente n° ${sale.receiptNumber}'
+                            : 'Vente en attente',
+                        style: AppTypography.bodyStrong,
                       ),
-                    ),
-                    if (context.hasLargeText) amount,
-                    if (!isSynced)
-                      const StatusIndicator(
-                        label: 'En attente de synchro',
-                        tone: StatusTone.warning,
+                      Text(
+                        '$time, ${sale.paymentMethod.label}',
+                        style: AppTypography.metaRegular.copyWith(
+                          color: colors.textSecondary,
+                          fontFeatures: AppTypography.tabularFigures,
+                        ),
                       ),
-                  ],
-                ),
-              ),
-              if (!context.hasLargeText) ...[
-                const SizedBox(width: AppSpacing.sm),
-                amount,
-              ],
-              if (compact)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.s12),
-                  child: ExcludeSemantics(
-                    child: Icon(
-                      AppIcons.caretRight,
-                      size: 20,
-                      color: colors.textSecondary,
-                    ),
+                      if (context.hasLargeText) amount,
+                      if (!isSynced)
+                        const StatusIndicator(
+                          label: 'En attente de synchro',
+                          tone: StatusTone.warning,
+                        ),
+                    ],
                   ),
                 ),
-            ],
+                if (!context.hasLargeText) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  amount,
+                ],
+                if (compact)
+                  Padding(
+                    padding: const EdgeInsets.only(left: AppSpacing.s12),
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        AppIcons.caretRight,
+                        size: 20,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

@@ -185,31 +185,34 @@ class _ReviewRow extends ConsumerWidget {
       ],
     );
     return MergeSemantics(
-      child: InkWell(
-        onTap: opens ? () => _open(context, ref) : null,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: colors.border)),
-          ),
-          // Texte agrandi : le montant passe dessous, le texte garde sa place.
-          child: Flex(
-            direction: isStacked ? Axis.vertical : Axis.horizontal,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: isStacked ? AppSpacing.xs : AppSpacing.s12,
-            children: [
-              if (isStacked) details else Expanded(child: details),
-              if (amount != null)
-                Text.rich(
-                  amountSpan(
-                    amount,
-                    AppTypography.figureSmall.copyWith(
-                      color: colors.textPrimary,
-                      fontFeatures: AppTypography.tabularFigures,
+      child: Semantics(
+        button: opens,
+        child: InkWell(
+          onTap: opens ? () => _open(context, ref) : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.border)),
+            ),
+            // Texte agrandi : le montant passe dessous, le texte garde sa place.
+            child: Flex(
+              direction: isStacked ? Axis.vertical : Axis.horizontal,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: isStacked ? AppSpacing.xs : AppSpacing.s12,
+              children: [
+                if (isStacked) details else Expanded(child: details),
+                if (amount != null)
+                  Text.rich(
+                    amountSpan(
+                      amount,
+                      AppTypography.figureSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontFeatures: AppTypography.tabularFigures,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

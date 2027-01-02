@@ -278,8 +278,9 @@ const _routePermissions = <String, AppPermission>{
   Routes.categories: AppPermission.catalogEdit,
   Routes.productImport: AppPermission.catalogEdit,
   Routes.productDetail: AppPermission.catalogView,
-  Routes.stockMovements: AppPermission.catalogView,
-  Routes.productStockHistory: AppPermission.catalogView,
+  // Le serveur exige `stock.adjust` pour lire les mouvements.
+  Routes.stockMovements: AppPermission.stockAdjust,
+  Routes.productStockHistory: AppPermission.stockAdjust,
   Routes.barcodeScanner: AppPermission.catalogView,
   Routes.saleCheckout: AppPermission.salesCreate,
   Routes.saleScanner: AppPermission.salesCreate,

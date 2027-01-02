@@ -173,6 +173,7 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
         if (!didPop && !_saving) _goBack();
       },
       child: CodeEntryView(
+        headerOnTop: true,
         backLabel: _step == 1
             ? 'Modifier le PIN'
             : _inRegistration

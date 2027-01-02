@@ -150,6 +150,9 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
     final canEdit = ref
         .watch(permissionsProvider)
         .can(AppPermission.catalogEdit);
+    final canAdjust = ref
+        .watch(permissionsProvider)
+        .can(AppPermission.stockAdjust);
     final branch = ActiveShellBranch.maybeOf(context);
     final hasProducts = products.value?.isNotEmpty ?? false;
 
@@ -207,11 +210,13 @@ class _StockOverviewPageState extends ConsumerState<StockOverviewPage> {
                                 children: [
                                   StockHeader(
                                     canEdit: canEdit,
+                                    canAdjust: canAdjust,
                                     isCompact: isCompact,
                                     isWide: _hasRoomForForm,
                                     // Boutique vide : rien à consulter, l'état
                                     // vide porte les actions.
-                                    hasMenu: hasProducts || canEdit,
+                                    hasMenu:
+                                        canEdit || (hasProducts && canAdjust),
                                     onCreate: hasProducts && isCompact
                                         ? _createProduct
                                         : null,

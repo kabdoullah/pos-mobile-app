@@ -202,13 +202,9 @@ class AppColors extends ThemeExtension<AppColors> {
     elevationShadow: Color(0x00000000),
   );
 
-  /// Fond du splash natif clair (`flutter_native_splash.yaml` : `color`).
-  /// L'écran de démarrage Flutter le reprend pour éviter un flash.
-  static const Color splashLight = Color(0xFFFFFBF5);
-
-  /// Fond du splash natif sombre (`flutter_native_splash.yaml` :
-  /// `color_dark`).
-  static const Color splashDark = Color(0xFF1C1107);
+  /// Fond de l'écran de démarrage natif (`flutter_native_splash.yaml` :
+  /// `color`), le même en clair et en sombre.
+  static const Color splash = Color(0xFFFFFFFF);
 
   /// Voile d'une visite guidée.
   static const Color tourScrim = Color(0xA81C1107);

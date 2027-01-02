@@ -157,23 +157,18 @@ class _ProductDetailViewState extends ConsumerState<ProductDetailView> {
                 ),
               gap,
               ..._facts(context, showMargin: canEdit),
-              if (isTracked) ...[
+              if (isTracked && canAdjust) ...[
                 gap,
                 if (isOnline)
                   _RecentMovements(productId: _product.id)
                 else
-                  NoticeBanner(
+                  const NoticeBanner(
                     icon: AppIcons.cloudSlash,
-                    title: canAdjust
-                        ? 'L’ajustement demande Internet'
-                        : 'L’historique demande Internet',
-                    message: canAdjust
-                        ? 'L’historique des mouvements et l’ajustement '
-                              'reviendront avec la connexion. Vous pouvez '
-                              'continuer à vendre ce produit.'
-                        : 'L’historique des mouvements reviendra avec la '
-                              'connexion. Vous pouvez continuer à vendre ce '
-                              'produit.',
+                    title: 'L’ajustement demande Internet',
+                    message:
+                        'L’historique des mouvements et l’ajustement '
+                        'reviendront avec la connexion. Vous pouvez '
+                        'continuer à vendre ce produit.',
                   ),
               ],
             ],

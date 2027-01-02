@@ -121,6 +121,7 @@ class _ChangePinPageState extends ConsumerState<ChangePinPage> {
         if (!didPop && !_isSaving) _restart();
       },
       child: CodeEntryView(
+        headerOnTop: true,
         backLabel: isConfirming ? 'Modifier le code' : 'Retour',
         onBack: _isSaving
             ? null

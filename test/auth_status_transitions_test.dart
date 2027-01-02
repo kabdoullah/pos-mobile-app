@@ -304,6 +304,12 @@ class _Device {
   /// Membres dont le PIN s'est bloqué hors ligne (`pin_locked`, phase 9).
   final pinLocked = <String>[];
 
+  /// Membres dont le serveur vient d'accepter le PIN, avec sa version.
+  final pinAccepted = <(String, int)>[];
+
+  /// Le miroir local refuse l'écriture.
+  bool mirrorFails = false;
+
   final storeRepo = _MockStoreRepo();
   final profileRepo = _MockProfileRepo();
 
@@ -331,6 +337,10 @@ class _Device {
             monotonicClock: monotonic,
             isOfflineTooLong: () async => offlineTooLong,
             onPinLocked: (memberId) async => pinLocked.add(memberId),
+            onPinAccepted: (member) async {
+              if (mirrorFails) throw StateError('base verrouillée');
+              pinAccepted.add((member.id, member.credentialVersion));
+            },
             deviceDescriptor: () async => const DeviceDescriptor(
               installationId: 'install-1',
               name: 'Samsung SM-A125F',
@@ -1503,8 +1513,34 @@ void main() {
       },
     );
 
+    test('activation acceptée → la liste des vendeurs est prévenue, sinon '
+        'le code déjà utilisé serait redemandé (R-29)', () async {
+      final (app, device) = await lockedOwner();
+      device.pinAccepted.clear();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await auth.activate('12345678', '482916');
+
+      expect(device.pinAccepted, [('c1', cashierDto.credentialVersion)]);
+    });
+
+    test('miroir en échec : l’activation reste acceptée', () async {
+      final (app, device) = await lockedOwner();
+      device.mirrorFails = true;
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await auth.activate('12345678', '482916');
+
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
     test('code refusé → ActivationInvalid, reste sur l’activation', () async {
-      final (app, _) = await lockedOwner();
+      final (app, device) = await lockedOwner();
+      device.pinAccepted.clear();
       final auth = app.read(authProvider.notifier)
         ..chooseProfile()
         ..selectProfile(cashier(pinSet: false));
@@ -1513,6 +1549,7 @@ void main() {
         auth.activate('00000000', '482916'),
         throwsA(isA<ActivationInvalid>()),
       );
+      expect(device.pinAccepted, isEmpty);
       expect(_status(app), isA<AuthActivationRequired>());
     });
 

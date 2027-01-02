@@ -9,6 +9,10 @@ abstract interface class MembersRepository {
   /// Membre [id] du miroir local (désactivés compris), ou null.
   Future<StoreMember?> findLocal(String id);
 
+  /// Le serveur a accepté le PIN du membre [id] : le miroir local le note,
+  /// sans attendre de synchronisation. Sans effet sur un membre inconnu.
+  Future<void> recordPinSet(String id, {required int credentialVersion});
+
   /// Tous les membres du miroir local, désactivés compris, propriétaire
   /// d'abord puis par nom (filtre de l'activité).
   Future<List<StoreMember>> localMembers();

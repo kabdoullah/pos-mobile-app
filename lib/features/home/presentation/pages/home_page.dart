@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/icons/app_icons.dart';
 import '../../../../core/providers/connectivity_provider.dart';
@@ -50,7 +51,6 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isNewStore = watchIsNewStore(ref);
     final window = MediaQuery.sizeOf(context);
     final short =
@@ -58,7 +58,7 @@ class HomePage extends ConsumerWidget {
         AppRail.compactHeight;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: AppTheme.systemBars(Theme.of(context).brightness),
       child: TourLauncher(
         tour: Tour.home,
         branch: ShellBranch.home,

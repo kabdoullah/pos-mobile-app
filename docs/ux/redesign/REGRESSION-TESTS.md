@@ -55,10 +55,16 @@ Chaque règle est rejouée à la fin des phases indiquées. La colonne « Tests 
 | R-19 | L'historique est limité à 30 jours en Découverte | `subscription_entitlements_test` | P8, P11 |
 | R-20 | Un double appui ne crée qu'un produit ; une photo qui échoue ne le perd pas | `catalog_product_photo_test` | P7 |
 | R-21 | Modifier un produit ne change jamais son stock | `catalog_product_form_save_test` | P7 |
-| R-20 | Les formules et les prix viennent du serveur | `subscription_repository_test`, `subscription_pages_test` | P11 |
-| R-21 | Reçu imprimé et reçu texte identiques | `printing_return_receipt_test`, `sales_receipt_text_test` | P6b, P8 |
+| R-24 | Les formules et les prix viennent du serveur | `subscription_repository_test`, `subscription_pages_test` | P11 |
+| R-25 | Reçu imprimé et reçu texte identiques | `printing_return_receipt_test`, `sales_receipt_text_test` | P6b, P8 |
 | R-22 | Une visite guidée ne s'ouvre jamais pendant une vente, ni par-dessus une feuille, un clavier ou une passation ; un double appui ne touche pas l'écran dessous | `onboarding_tour_test` | P12 |
 | R-23 | Une visite ne montre que ce que la personne a le droit de faire | `home_golden_test`, `inventory_golden_test`, `history_golden_test` | P12 |
+| R-26 | Une vente « Les deux » se partage entre espèces et mobile money dans les totaux du jour | `sales_today_payment_split_test`, `daily_journey_test` | P13 |
+| R-27 | Une ligne touchable s'annonce comme un bouton | `tappable_rows_semantics_test` | P13 |
+| R-28 | Android : l'app se voit derrière la zone des gestes, jamais de bande noire | `system_bars_test` | P13 |
+| R-29 | Un employé activé revient avec son PIN : son code déjà utilisé n'est plus redemandé | `members_repository_test`, `auth_status_transitions_test` | P13 |
+| R-30 | Les mouvements de stock ne sont ni proposés ni demandés sans le droit d'ajuster | `inventory_product_permissions_test`, `inventory_pages_layout_test`, `auth_permissions_test` | P13 |
+| R-31 | Le clavier du code reste en bas d'un téléphone haut ; un message ne le déplace pas | `code_entry_layout_test` | P13 |
 
 ## 4. Matrice d'affichage
 
@@ -90,4 +96,4 @@ Tout croiser ferait des milliers d'images. Règle retenue : images en 360, 390, 
 
 - Pendant le travail : les fichiers du module, en quelques secondes.
 - En fin de phase : analyse, puis suite complète découpée en lots indépendants.
-- Avant la P13 : ajout d'un test d'intégration du parcours 2, sur simulateur, avec un faux serveur.
+- P13 : `integration_test/daily_journey_test.dart` joue le parcours 2 en entier, sur simulateur ou téléphone : vrais écrans, vraie base, vraie synchronisation, faux serveur. `flutter test integration_test/daily_journey_test.dart -d <appareil>`

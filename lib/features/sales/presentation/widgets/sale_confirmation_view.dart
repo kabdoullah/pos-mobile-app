@@ -239,13 +239,12 @@ class _SaleConfirmationViewState extends ConsumerState<SaleConfirmationView> {
           child: SafeArea(
             top: false,
             left: !isPanel,
-            minimum: EdgeInsets.only(bottom: isPanel ? 18 : 10),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 margin,
                 isPanel ? 14 : 10,
                 margin,
-                0,
+                isPanel ? 18 : 10,
               ),
               child: newSale,
             ),

@@ -66,6 +66,20 @@ void main() {
     expect(result.newSales, 0);
   });
 
+  testWidgets('« Nouvelle vente » ne colle pas à la barre du système', (
+    tester,
+  ) async {
+    // Gestes Android, iPhone, trois boutons Android.
+    for (final inset in [16.0, 34.0, 48.0]) {
+      await pumpConfirmation(tester, padding: EdgeInsets.only(bottom: inset));
+      expect(
+        tester.getBottomLeft(find.byType(PrimaryButton)).dy,
+        844 - inset - 10,
+        reason: 'encart $inset',
+      );
+    }
+  });
+
   testWidgets('« Nouvelle vente » : un double appui ne compte qu’une fois', (
     tester,
   ) async {

@@ -13,6 +13,7 @@ class StockHeader extends StatelessWidget {
   /// Crée l'en-tête.
   const StockHeader({
     required this.canEdit,
+    required this.canAdjust,
     required this.isCompact,
     required this.isWide,
     required this.hasMenu,
@@ -22,6 +23,9 @@ class StockHeader extends StatelessWidget {
 
   /// L'utilisateur gère le catalogue : catégories et import.
   final bool canEdit;
+
+  /// L'utilisateur ajuste le stock : il en voit aussi les mouvements.
+  final bool canAdjust;
 
   /// Téléphone en paysage : touches sans libellé.
   final bool isCompact;
@@ -108,10 +112,11 @@ class StockHeader extends StatelessWidget {
     icon: const Icon(AppIcons.dotsThreeVertical),
     onSelected: (route) => context.push(route),
     itemBuilder: (context) => [
-      const PopupMenuItem(
-        value: Routes.stockMovements,
-        child: Text('Mouvements de stock'),
-      ),
+      if (canAdjust)
+        const PopupMenuItem(
+          value: Routes.stockMovements,
+          child: Text('Mouvements de stock'),
+        ),
       if (canEdit)
         const PopupMenuItem(
           value: Routes.productImport,

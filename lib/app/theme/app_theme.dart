@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
@@ -171,6 +172,24 @@ class AppTheme {
 
   /// Barre d'application posée sur le fond d'écran, sans ombre ni teinte au
   /// défilement.
+  /// Barres système d'Android : l'app se voit derrière, icônes lisibles sur le
+  /// thème [brightness].
+  ///
+  /// Les styles tout prêts de Flutter ([SystemUiOverlayStyle.dark], `light`)
+  /// peignent en noir la zone des gestes : ne pas les utiliser.
+  static SystemUiOverlayStyle systemBars(Brightness brightness) {
+    final icons = brightness == Brightness.dark
+        ? Brightness.light
+        : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      statusBarBrightness: brightness,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: icons,
+    );
+  }
+
   static AppBarTheme _buildAppBarTheme(AppColors c) {
     return AppBarTheme(
       backgroundColor: c.canvas,

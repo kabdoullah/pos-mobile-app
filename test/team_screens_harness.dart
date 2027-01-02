@@ -139,6 +139,12 @@ class FakeMembers implements MembersRepository {
   Future<List<StoreMember>> listMembers() async => members;
 
   @override
+  Future<void> recordPinSet(
+    String id, {
+    required int credentialVersion,
+  }) async {}
+
+  @override
   Future<List<StoreMember>> localMembers() async => members;
 
   @override
