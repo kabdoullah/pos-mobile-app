@@ -1,5 +1,7 @@
 # Avancement
 
+> Les dossiers `captures-*` cités ici ont été retirés du dépôt le 2 janvier 2027. Ils restent dans l'historique : `git show f8df662:docs/ux/redesign/<dossier>/<image>`.
+
 | Phase | Statut | Branche | Validation |
 |---|---|---|---|
 | P0 Audit et préparation | Terminée | `docs/refonte-p0` | Validée le 27 décembre 2026 |
@@ -99,7 +101,7 @@ Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refont
 - Retirés : pages Bienvenue et tutoriel, « Premiers pas » de l'accueil (D-13, A-06).
 - Finitions : huit composants et huit jetons ou mesures plus utilisés sont supprimés.
 - Contrats d'API, base de données et backend inchangés. Aucune dépendance ajoutée.
-- Captures dans [captures-p12](captures-p12/), dont la comparaison avec chaque maquette.
+- Captures dans `captures-p12`, dont la comparaison avec chaque maquette.
 
 **Décisions rendues pour cette phase**
 
@@ -159,7 +161,7 @@ Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refont
 - « Mon abonnement » : la formule de la boutique d'abord, une seule touche principale. « Payer » et « Demande envoyée » redessinés, ainsi que la feuille « comprise dans la formule … ».
 - Tablette et téléphone en paysage : la liste à gauche, le réglage choisi à droite.
 - Contrats d'API, base de données et backend inchangés. Aucune dépendance ajoutée.
-- Captures dans [captures-p11](captures-p11/).
+- Captures dans `captures-p11`.
 
 **Décisions rendues pour cette phase**
 
@@ -240,7 +242,7 @@ Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refont
 - « Opérations à vérifier », « Opérations refusées » et « Accès réservé » au nouveau style.
 - Tablette : la liste à gauche, la fiche à droite. Le menu de gauche reste visible sur toutes ces pages.
 - Droits, règles, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
-- Captures dans [captures-p10](captures-p10/).
+- Captures dans `captures-p10`.
 
 **Décisions rendues pour cette phase**
 
@@ -316,7 +318,7 @@ Arbitrages rendus : A-01 (polices Phosphor embarquées) et A-02 (branche `refont
 - « Passer la main » redessinée, toujours facultative.
 - Tablette et téléphone en paysage : deux colonnes. Sur tablette, le menu de gauche reste visible.
 - Calculs, règles, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
-- Captures dans [captures-p9](captures-p9/).
+- Captures dans `captures-p9`.
 
 **Décisions rendues pour cette phase**
 
@@ -391,7 +393,7 @@ Textes retirés, absents des maquettes : « Les montants finaux sont confirmés 
 - Retour en deux étapes : les quantités, puis l'état de chaque article, le motif et le remboursement. Un récapitulatif demande de confirmer.
 - Tablette et téléphone en paysage : la liste à gauche, la vente à droite. Sur tablette, le retour se fait dans le panneau de droite.
 - Calcul du remboursement, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
-- Captures dans [captures-p8](captures-p8/).
+- Captures dans `captures-p8`.
 
 **Décisions rendues pour cette phase**
 
@@ -467,7 +469,7 @@ Les deux premiers défauts ont été trouvés par le robot sur l'iPhone simulé,
 - « Nouveau produit » : nom et prix d'abord, le reste sous « Facultatif ». « Modifier le produit », catégories et import redessinés.
 - Tablette et téléphone en paysage : la liste à gauche, la fiche à droite. Sur tablette, « Nouveau produit » s'ouvre aussi à droite.
 - Calculs, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
-- Captures dans [captures-p7](captures-p7/).
+- Captures dans `captures-p7`.
 
 **Décisions rendues pour cette phase**
 
@@ -535,7 +537,7 @@ Les deux premiers défauts ont été trouvés par le robot sur l'iPhone simulé,
 - Téléphone en paysage : la vente à gauche, le montant à droite.
 - Feuilles « Remise » et « WhatsApp », dialogues « Vider le panier » et « Ouvrez la caisse pour encaisser ».
 - Calculs, contrats d'API et base de données inchangés. Aucune dépendance ajoutée.
-- Captures dans [captures-p6b](captures-p6b/).
+- Captures dans `captures-p6b`.
 
 **Protections**
 
@@ -605,7 +607,7 @@ Les deux risques d'article perdu ou transmis existaient avant cette phase.
 - Panier fixe en bas sur téléphone ; à droite sur tablette et sur téléphone en paysage, avec les lignes et la remise.
 - Recherche, « Créer « … » », catalogue vide, chargement, caisse fermée, stock insuffisant, feuille « Quantité », scanner, caméra bloquée.
 - Prix, limite de stock, scan, appui long et vente hors ligne : règles inchangées. `cart_provider` et `scan_controller` ne sont pas modifiés. Aucune dépendance ajoutée.
-- Captures dans [captures-p6a](captures-p6a/).
+- Captures dans `captures-p6a`.
 
 **Changements visibles à connaître**
 
@@ -671,7 +673,7 @@ Avant correction, le passage de la grille à la liste montait à 44 ms : les hau
 - États : caisse fermée, chargement, résumé illisible, envois en échec, hors ligne, boutique neuve, premiers pas, e-mail à confirmer.
 - Trois mises en page : téléphone, téléphone en paysage, tablette en deux colonnes.
 - Aucun calcul modifié : dans `home_providers.dart`, seuls ont été supprimés les calculs que l'écran n'affiche plus.
-- Captures dans [captures-p5](captures-p5/).
+- Captures dans `captures-p5`.
 
 **Décision du 28 décembre 2026 : suivre la maquette.** Quatre informations quittent l'accueil : la marge en %, la répartition espèces / mobile money, les dernières ventes du propriétaire et du gérant sur téléphone (toujours sur tablette et dans l'Historique), le résumé de la journée d'hier. La marge du jour et le résumé d'hier ne sont plus affichés nulle part.
 
@@ -720,7 +722,7 @@ Avant correction, le passage de la grille à la liste montait à 44 ms : les hau
 - Connexion, inscription en trois étapes, création du PIN, activation, mot de passe et PIN oubliés, nouveau mot de passe, boutique suspendue, mise à jour requise : style des maquettes, en clair et en sombre.
 - `AuthScaffold` et `CodeEntryView` portent la mise en page commune ; `ProfileList` et `ProfileAvatar` remplacent `ProfileStrip`.
 - Règles de connexion, blocage, limite de 7 jours et verrouillage automatique : aucun changement, ni dans `auth_providers.dart`, ni dans les dépôts.
-- Captures dans [captures-p4](captures-p4/).
+- Captures dans `captures-p4`.
 
 **Changements visibles à connaître**
 
@@ -765,7 +767,7 @@ Avant correction, le passage de la grille à la liste montait à 44 ms : les hau
 - Les cinq pages d'onglet laissent la place de la barre en bas de leur contenu.
 - `SplitView` : liste et détail côte à côte. Première utilisatrice : la page Équipe, à l'aspect inchangé.
 - Onglets, adresses, droits par rôle et verrouillage : inchangés.
-- Captures dans [captures-p3](captures-p3/).
+- Captures dans `captures-p3`.
 
 **Choix**
 
@@ -794,7 +796,7 @@ Avant correction, le passage de la grille à la liste montait à 44 ms : les hau
 
 ## P3 — prototype de la barre iPhone (A-03), 28 décembre 2026
 
-Essai fait dans une copie jetable, sur iPhone 18 Pro simulé (iOS 27). Aucun code n'est dans le dépôt. [Captures](captures-p3/prototype-barre-iphone.png).
+Essai fait dans une copie jetable, sur iPhone 18 Pro simulé (iOS 27). Aucun code n'est dans le dépôt. Capture : `captures-p3/prototype-barre-iphone.png`.
 
 - **Principe** : une vraie `UITabBar`, écrite en Swift (environ 130 lignes), placée en bas de l'écran Flutter par une vue native. Aucun paquet ajouté. Les icônes et la police viennent des fichiers déjà embarqués par Flutter.
 - **Rendu** : Liquid Glass dessiné par iOS, clair et sombre ; en paysage, iOS affiche seul la barre flottante.
@@ -811,7 +813,7 @@ Essai fait dans une copie jetable, sur iPhone 18 Pro simulé (iOS 27). Aucun cod
 - Choix et filtres en touches séparées, or pâle une fois choisies. `UnderlineTabs` devient `FilterKeys`.
 - Champs, recherche, montants, lignes, états vides, chargements, dialogues : style des maquettes, signatures inchangées sauf `AppCard.elevated`, retiré (un seul usage).
 - `NoticeBanner` pour les bandeaux, `showAppSheet` pour les 24 feuilles : collée en bas sur Android, flottante sur iPhone.
-- Captures dans [captures-p2](captures-p2/).
+- Captures dans `captures-p2`.
 
 **Contradictions des maquettes, et choix fait**
 
@@ -847,7 +849,7 @@ Essai fait dans une copie jetable, sur iPhone 18 Pro simulé (iOS 27). Aucun cod
 - Nouvelles couleurs en clair et en sombre ; `textDisabled` supprimé.
 - Relief des touches (`KeyDecoration`), nouvelles durées et `AppMotion`.
 - 50 icônes Phosphor et 5 versions pleines (`AppIcons`) ; aucune icône d'écran remplacée.
-- Images de référence, [ADR-0013](../../adr/0013-design-system-les-touches.md), captures dans [captures-p1](captures-p1/).
+- Images de référence, [ADR-0013](../../adr/0013-design-system-les-touches.md), captures dans `captures-p1`.
 
 **Tests** : 1 316 réussis, aucun échec (1 207 avant). Les tests existants n'ont pas été modifiés ; deux fichiers ont reçu des cas en plus (contraste, confirmation de vente). Analyse sans remarque.
 
