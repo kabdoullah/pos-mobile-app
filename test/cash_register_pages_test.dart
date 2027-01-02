@@ -30,10 +30,11 @@ import 'package:mobile/features/cash_register/presentation/pages/cash_session_de
 import 'package:mobile/features/cash_register/presentation/pages/cash_session_history_page.dart';
 import 'package:mobile/features/cash_register/presentation/pages/close_cash_session_page.dart';
 import 'package:mobile/features/cash_register/presentation/widgets/cash_movement_tile.dart';
-import 'package:mobile/features/cash_register/presentation/widgets/discrepancy_badge.dart';
+import 'package:mobile/features/cash_register/presentation/widgets/discrepancy.dart';
 import 'package:mobile/features/cash_register/providers/cash_register_di_providers.dart';
 import 'package:mobile/features/home/presentation/pages/home_page.dart';
 import 'package:mobile/features/home/presentation/providers/home_providers.dart';
+import 'package:mobile/features/sales/domain/entities/margin_summary.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mobile/core/storage/cash_count_mode_storage.dart';
@@ -186,6 +187,7 @@ void main() {
     final router = GoRouter(
       initialLocation: initial,
       routes: [
+        GoRoute(path: Routes.home, builder: (_, _) => const Text('accueil')),
         GoRoute(
           path: Routes.cashRegister,
           builder: (_, _) => const CashRegisterPage(),
@@ -208,7 +210,21 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: overrides(online: online, byDenomination: byDenomination),
+        overrides: [
+          ...overrides(online: online, byDenomination: byDenomination),
+          dailySummaryProvider.overrideWith(
+            (ref) => Stream.value((
+              saleCount: 6,
+              totalAmount: d('55000'),
+              cashTotal: d('40000'),
+              mobileMoneyTotal: d('15000'),
+              refundTotal: Decimal.zero,
+            )),
+          ),
+          todayMarginSummaryProvider.overrideWith(
+            (ref) => Stream.value(MarginSummary.empty),
+          ),
+        ],
         retry: (_, _) => null,
         child: MaterialApp.router(
           theme: theme ?? AppTheme.light(),
@@ -244,7 +260,7 @@ void main() {
     );
     await pumpCash(tester, Routes.cashRegister);
 
-    expect(find.text('Caisse fermée'), findsOneWidget);
+    expect(find.text('La caisse est fermée'), findsOneWidget);
     // La clôture refusée reste visible depuis la caisse fermée.
     expect(
       find.textContaining(
@@ -274,7 +290,7 @@ void main() {
 
     expect(
       find.bySemanticsLabel(
-        'Solde théorique du tiroir : ${formatFcfa(d('47500'))}',
+        'Vous devriez avoir dans le tiroir : ${formatFcfa(d('47500'))}',
       ),
       findsOneWidget,
     );
@@ -316,7 +332,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(SecondaryButton, 'Sortie'));
     await tester.pumpAndSettle();
-    expect(find.text("Mouvement d'espèces"), findsOneWidget);
+    expect(find.text('Sortie d’argent'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '60000');
     await tester.pump();
@@ -328,7 +344,10 @@ void main() {
       findsOneWidget,
     );
     final button = tester.widget<PrimaryButton>(
-      find.widgetWithText(PrimaryButton, 'Retirer ${formatFcfa(d('60000'))}'),
+      find.widgetWithText(
+        PrimaryButton,
+        keepCurrencyWithAmount('Retirer ${formatFcfa(d('60000'))}'),
+      ),
     );
     expect(button.onPressed, isNull);
 
@@ -337,7 +356,10 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Le tiroir contient'), findsNothing);
     expect(
-      find.widgetWithText(PrimaryButton, 'Ajouter ${formatFcfa(d('60000'))}'),
+      find.widgetWithText(
+        PrimaryButton,
+        keepCurrencyWithAmount('Ajouter ${formatFcfa(d('60000'))}'),
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -366,11 +388,11 @@ void main() {
     when(() => repo.fetchRemoteDetail('s1')).thenThrow(Exception('offline'));
     final router = await pumpCash(tester, Routes.cashClose);
 
-    // Étape 1 « à l'aveugle » : le solde attendu n'est pas montré.
+    // Étape 1 « à l'aveugle » : le montant attendu n'est pas montré.
     Future<void> countThenContinue(String amount) async {
       await tester.enterText(find.byType(TextField).first, amount);
       await tester.pump();
-      expect(find.text('Solde théorique'), findsNothing);
+      expect(find.text('Vous devriez avoir'), findsNothing);
       await tester.tap(find.widgetWithText(PrimaryButton, 'Continuer'));
       await tester.pumpAndSettle();
     }
@@ -379,46 +401,58 @@ void main() {
     expect(find.text('Caisse équilibrée'), findsOneWidget);
     expect(find.text('Commentaire (facultatif)'), findsOneWidget);
 
-    await tester.tap(find.text('Modifier'));
+    await tester.tap(find.text('Recompter le tiroir'));
     await tester.pumpAndSettle();
     await countThenContinue('12000');
-    expect(find.text('Excédent de ${formatFcfa(d('2000'))}'), findsOneWidget);
-    expect(find.text("Expliquez l'écart (obligatoire)"), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Il y a en trop ${formatFcfa(d('2000'))}'),
+      findsOneWidget,
+    );
+    expect(find.text('Expliquez l’écart (obligatoire)'), findsOneWidget);
 
-    await tester.tap(find.text('Modifier'));
+    await tester.tap(find.text('Recompter le tiroir'));
     await tester.pumpAndSettle();
     await countThenContinue('9000');
-    expect(find.text('Déficit de ${formatFcfa(d('1000'))}'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Il manque ${formatFcfa(d('1000'))}'),
+      findsOneWidget,
+    );
 
-    // Écart sans commentaire : refusé avant même la confirmation.
+    // Écart sans explication : bouton inactif, aucune confirmation.
     await tester.tap(find.widgetWithText(PrimaryButton, 'Clôturer la caisse'));
     await tester.pumpAndSettle();
-    expect(find.text("Expliquez l'écart avant de clôturer."), findsOneWidget);
+    expect(
+      tester
+          .widget<PrimaryButton>(
+            find.widgetWithText(PrimaryButton, 'Clôturer la caisse'),
+          )
+          .onPressed,
+      isNull,
+    );
     expect(find.byType(AppDialog), findsNothing);
 
     await tester.enterText(find.byType(TextField).last, 'Pièce perdue');
+    await tester.pump();
     await tester.tap(find.widgetWithText(PrimaryButton, 'Clôturer la caisse'));
     await tester.pumpAndSettle();
-    // Le dialogue récapitule le solde théorique, le compté et l'écart.
+    // La confirmation redit le montant compté et l'écart.
     final dialog = find.byType(AppDialog);
     expect(
       find.descendant(
         of: dialog,
-        matching: find.text('Clôturer avec ${formatFcfa(d('9000'))} ?'),
+        matching: find.text(
+          keepCurrencyWithAmount('Clôturer avec ${formatFcfa(d('9000'))} ?'),
+        ),
       ),
       findsOneWidget,
     );
-    for (final line in [
-      'Solde théorique : ${formatFcfa(d('10000'))}',
-      'Compté : ${formatFcfa(d('9000'))}',
-      'Écart · déficit : − ${formatFcfa(d('1000'))}',
-    ]) {
-      expect(
-        find.descendant(of: dialog, matching: find.bySemanticsLabel(line)),
-        findsOneWidget,
-        reason: line,
-      );
-    }
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining('Il manque ${formatFcfa(d('1000'))}.'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(
       find.descendant(of: dialog, matching: find.text('Clôturer la caisse')),
     );
@@ -431,10 +465,12 @@ void main() {
         note: 'Pièce perdue',
       ),
     ).called(1);
-    expect(
-      router.routerDelegate.currentConfiguration.uri.path,
-      '/cash/sessions/s1',
-    );
+    // Bilan de la journée, puis l'accueil.
+    expect(find.text('Caisse clôturée'), findsOneWidget);
+    expect(find.text('Votre journée'), findsOneWidget);
+    await tester.tap(find.text('Terminé'));
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
     expect(tester.takeException(), isNull);
   });
 
@@ -453,12 +489,16 @@ void main() {
     await tester.tap(find.widgetWithText(PrimaryButton, 'Continuer'));
     await tester.pumpAndSettle();
     expect(
-      find.bySemanticsLabel('Solde théorique : ${formatFcfa(d('-2000'))}'),
+      find.bySemanticsLabel('Vous devriez avoir : ${formatFcfa(d('-2000'))}'),
       findsOneWidget,
     );
-    expect(find.text('Excédent de ${formatFcfa(d('2000'))}'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Il y a en trop ${formatFcfa(d('2000'))}'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byType(TextField).last, 'Solde négatif');
+    await tester.pump();
     await tester.tap(find.widgetWithText(PrimaryButton, 'Clôturer la caisse'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -501,19 +541,22 @@ void main() {
     await pumpCash(tester, Routes.cashClose, byDenomination: true);
 
     // Étape 1 : coupures listées, solde attendu caché.
-    expect(find.text('Étape 1 sur 2'), findsOneWidget);
-    expect(find.text('Solde théorique'), findsNothing);
+    expect(find.text('1 sur 2'), findsOneWidget);
+    expect(find.text('Vous devriez avoir'), findsNothing);
     expect(find.text('Billets'), findsOneWidget);
     expect(find.text('Pièces'), findsOneWidget);
 
     // Un billet de 10 000 (première ligne) au bouton +.
     await tester.tap(find.byTooltip('Augmenter').first);
     await tester.pump();
-    expect(find.text('Total compté · 1 billet'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Total compté : ${formatFcfa(d('10000'))}'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.widgetWithText(PrimaryButton, 'Continuer'));
     await tester.pumpAndSettle();
-    expect(find.text('Étape 2 sur 2'), findsOneWidget);
+    expect(find.text('2 sur 2'), findsOneWidget);
     expect(find.text('Caisse équilibrée'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(PrimaryButton, 'Clôturer la caisse'));
@@ -547,13 +590,19 @@ void main() {
     await tester.pump();
     await tester.tap(find.widgetWithText(PrimaryButton, 'Continuer'));
     await tester.pumpAndSettle();
-    expect(find.text('Excédent de ${formatFcfa(d('10000'))}'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Il y a en trop ${formatFcfa(d('10000'))}'),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('Modifier'));
+    await tester.tap(find.text('Recompter le tiroir'));
     await tester.pumpAndSettle();
-    expect(find.text('Étape 1 sur 2'), findsOneWidget);
+    expect(find.text('1 sur 2'), findsOneWidget);
     // Le comptage saisi est conservé.
-    expect(find.text('Total compté · 2 billets'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Total compté : ${formatFcfa(d('20000'))}'),
+      findsOneWidget,
+    );
   });
 
   group('détail', () {
@@ -603,26 +652,28 @@ void main() {
       );
       await pumpCash(tester, '/cash/sessions/s1', online: false);
 
-      // Ouverture repliée : total et détail en une ligne, dépliable.
-      expect(find.text('${formatFcfa(d('10000'))} · 1 billet'), findsOneWidget);
-      expect(find.text('× 1'), findsNothing);
-      await tester.tap(find.textContaining("Comptage d'ouverture"));
-      await tester.pumpAndSettle();
-      expect(find.text('× 1'), findsOneWidget);
+      // Replié : les totaux seulement.
+      expect(find.text('Comptage de clôture'), findsOneWidget);
+      expect(find.textContaining('×'), findsNothing);
 
-      // Clôture dépliée : grille coupure · quantité · sous-total.
-      expect(find.textContaining('Comptage de clôture'), findsOneWidget);
-      expect(find.text('× 4'), findsOneWidget);
-      expect(find.text('Pièce ${formatAmount(d('500'))}'), findsOneWidget);
-      expect(find.text('× 18'), findsOneWidget);
-      expect(find.text(formatFcfa(d('9000'))), findsWidgets);
-      expect(
-        find.text(
-          'Billets ${formatFcfa(d('40000'))} · '
-          'Pièces ${formatFcfa(d('9000'))}',
-        ),
-        findsOneWidget,
-      );
+      Future<void> expand(String label, List<String> lines) async {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        for (final line in lines) {
+          expect(find.bySemanticsLabel(line), findsOneWidget, reason: line);
+        }
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('×'), findsNothing);
+      }
+
+      final ten = formatAmount(d('10000'));
+      await expand('Billets', ['Billet $ten × 4 : ${formatFcfa(d('40000'))}']);
+      await expand('Pièces', ['Pièce 500 × 18 : ${formatFcfa(d('9000'))}']);
+      // Comptage d'ouverture, derrière le fond de caisse.
+      await expand('Fond de caisse', [
+        'Billet $ten × 1 : ${formatFcfa(d('10000'))}',
+      ]);
       expect(tester.takeException(), isNull);
     });
 
@@ -652,25 +703,22 @@ void main() {
       );
       expect(
         find.text(
-          'Retour refusé. ${formatFcfa(d('2500'))} rendus non comptés dans le '
-          'solde.',
-          findRichText: true,
+          '${formatFcfa(d('2500'))} rendus, non comptés dans le tiroir.',
         ),
         findsOneWidget,
       );
+      expect(find.text('Retour refusé'), findsOneWidget);
       // Chiffres du serveur, solde figé à la clôture.
       expect(
         find.bySemanticsLabel(RegExp('^Ventes en espèces \\(7\\) :')),
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel(
-          'Solde théorique à la clôture : ${formatFcfa(d('50000'))}',
-        ),
+        find.bySemanticsLabel('Vous devriez avoir : ${formatFcfa(d('50000'))}'),
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel('Déficit de ${formatFcfa(d('1000'))}'),
+        find.bySemanticsLabel('Il manque ${formatFcfa(d('1000'))}'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -711,7 +759,7 @@ void main() {
 
       expect(
         find.textContaining(
-          'Le serveur exige un commentaire pour cet écart',
+          'Expliquez l’écart pour terminer la clôture',
           findRichText: true,
         ),
         findsOneWidget,
@@ -722,7 +770,7 @@ void main() {
 
       await tester.tap(find.text('Renvoyer la clôture'));
       await tester.pump();
-      expect(find.text("Expliquez l'écart avant de renvoyer."), findsOneWidget);
+      expect(find.text('Expliquez l’écart avant de renvoyer.'), findsOneWidget);
       verifyNever(() => repo.resubmitCloseWithNote(any(), any()));
 
       await tester.enterText(
@@ -743,13 +791,8 @@ void main() {
       );
       await pumpCash(tester, '/cash/sessions/s1', online: false);
 
-      expect(
-        find.text(
-          'Refusé par le serveur. Cette caisse est déjà clôturée.',
-          findRichText: true,
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Cette caisse est déjà clôturée.'), findsOneWidget);
+      expect(find.text('Refusé par le serveur'), findsOneWidget);
       expect(find.text('Refusée'), findsOneWidget);
       expect(find.text('Renvoyer la clôture'), findsNothing);
     });
@@ -764,13 +807,11 @@ void main() {
     await pumpCash(tester, Routes.cashHistory, online: false);
 
     expect(
-      find.textContaining(
-        'Hors ligne. Sessions de ce téléphone uniquement',
-        findRichText: true,
-      ),
+      find.textContaining('Sessions de ce téléphone uniquement'),
       findsOneWidget,
     );
-    expect(find.text('Écart − ${formatFcfa(d('1000'))}'), findsOneWidget);
+    expect(find.text('Hors ligne'), findsOneWidget);
+    expect(find.text('Écart − ${formatAmount(d('1000'))}'), findsOneWidget);
     verifyNever(() => repo.fetchRemoteHistory(cursor: any(named: 'cursor')));
   });
 
@@ -884,10 +925,6 @@ void main() {
               at: DateTime(2026),
             )),
           ),
-          yesterdayRecapProvider.overrideWith(
-            (ref) => Stream.value((count: 0, gross: Decimal.zero)),
-          ),
-          todaySaleItemsProvider.overrideWith((ref) => Stream.value(const {})),
           recentSalesProvider.overrideWith((ref) => Stream.value(const [])),
         ],
         retry: (_, _) => null,
@@ -909,7 +946,7 @@ void main() {
     ).thenAnswer((_) => Stream.error(StateError('drift')));
     await pumpHome(tester);
 
-    expect(find.text('Caisse ouverte'), findsOneWidget);
+    expect(find.textContaining('Caisse ouverte'), findsOneWidget);
     expect(find.text('Solde indisponible'), findsOneWidget);
     expect(find.byType(SkeletonBox), findsNothing);
     expect(tester.takeException(), isNull);
@@ -919,9 +956,11 @@ void main() {
     stubActive(openSession(), summary());
     await pumpHome(tester);
 
-    expect(find.textContaining('Espèces dans le tiroir'), findsOneWidget);
-    expect(find.text(formatFcfa(d('47500'))), findsOneWidget);
-    await tester.tap(find.text('Entrée / sortie'));
+    expect(
+      find.text('${formatFcfa(d('47500'))} dans le tiroir'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Gérer'));
     await tester.pumpAndSettle();
     expect(find.text('page caisse'), findsOneWidget);
   });
@@ -934,7 +973,7 @@ void main() {
 
     expect(find.text('Caisse non clôturée'), findsOneWidget);
     expect(find.textContaining('depuis hier'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Clôturer la caisse'));
+    await tester.tap(find.widgetWithText(TextButton, 'Clôturer'));
     await tester.pumpAndSettle();
     expect(find.text('page clôture'), findsOneWidget);
   });
@@ -953,20 +992,41 @@ void main() {
         await tester.tap(find.widgetWithText(PrimaryButton, 'Continuer'));
         await tester.pumpAndSettle();
 
-        final cs = theme.colorScheme;
-        // Solde négatif affiché tel quel, en couleur d'erreur du thème.
-        final hero = tester.widget<Text>(find.text(formatFcfa(d('-2000'))));
-        expect(hero.style!.color, cs.error);
-        expect(contrast(cs.error, cs.surface), greaterThanOrEqualTo(4.5));
-
-        // Excédent : paire d'avertissement du thème.
-        final surplus = tester.widget<Text>(
-          find.text('Excédent de ${formatFcfa(d('2000'))}'),
-        );
-        expect(surplus.style!.color, cs.onTertiaryContainer);
-        // Les trois états (mot coloré, sans pastille) lisibles sur la
-        // surface comme sur le fond d'écran.
         final colors = theme.extension<AppColors>()!;
+        Color colorOf(String label) {
+          final texts = tester.widgetList<RichText>(
+            find.descendant(
+              of: find.bySemanticsLabel(label),
+              matching: find.byType(RichText),
+            ),
+          );
+          final spans = <Color>{};
+          texts.last.text.visitChildren((span) {
+            if (span.style?.color case final color?) spans.add(color);
+            return true;
+          });
+          return spans.single;
+        }
+
+        // Montant attendu négatif affiché tel quel, en couleur d'erreur.
+        expect(
+          colorOf('Vous devriez avoir : ${formatFcfa(d('-2000'))}'),
+          colors.error,
+        );
+        // Surplus : à vérifier, pas une erreur.
+        expect(
+          colorOf('Il y a en trop ${formatFcfa(d('2000'))}'),
+          colors.warning,
+        );
+        expect(
+          contrast(colors.warning, colors.warningSubtle),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrast(colors.success, colors.successSubtle),
+          greaterThanOrEqualTo(4.5),
+        );
+        // Les trois états lisibles sur la surface comme sur le fond d'écran.
         for (final fg in [colors.success, colors.warning, colors.error]) {
           for (final bg in [colors.surface, colors.canvas]) {
             expect(contrast(fg, bg), greaterThanOrEqualTo(4.5));
@@ -1001,23 +1061,14 @@ void main() {
     });
   });
 
-  testWidgets('discrepancy badge labels', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        home: Scaffold(
-          body: Column(
-            children: [
-              DiscrepancyBadge(discrepancy: Decimal.zero),
-              DiscrepancyBadge(discrepancy: d('500')),
-              DiscrepancyBadge(discrepancy: d('-500')),
-            ],
-          ),
-        ),
-      ),
-    );
-    expect(find.text('Caisse équilibrée'), findsOneWidget);
-    expect(find.text('Excédent de ${formatFcfa(d('500'))}'), findsOneWidget);
-    expect(find.text('Déficit de ${formatFcfa(d('500'))}'), findsOneWidget);
+  test('l’écart en mots et en chiffres', () {
+    for (final (gap, label, signed) in [
+      ('0', 'Caisse équilibrée', '0'),
+      ('500', 'Il y a en trop', '+ 500'),
+      ('-500', 'Il manque', '− 500'),
+    ]) {
+      expect(discrepancyLabel(d(gap)), label);
+      expect(signedDiscrepancy(d(gap)), signed);
+    }
   });
 }

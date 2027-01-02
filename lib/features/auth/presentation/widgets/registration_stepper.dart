@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_animations.dart';
 import '../../../../app/theme/app_colors.dart';
-
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
-/// Progression de l'inscription en 3 étapes : « Étape N sur 3 » et une
-/// barre fine (2 dp) couleur action.
+/// Progression de l'inscription : trois barres et « Étape N sur 3 : … ».
 class RegistrationStepper extends StatelessWidget {
   /// Crée l'indicateur d'étapes.
   const RegistrationStepper({required this.currentStep, super.key});
 
-  /// Index de l'étape courante (à partir de 1), entre 1 et 3.
+  /// Étape courante, de 1 à 3.
   final int currentStep;
 
   static const List<String> _labels = ['Compte', 'Boutique', 'Sécurité'];
@@ -19,44 +18,38 @@ class RegistrationStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final total = _labels.length;
-    return Semantics(
-      label: 'Étape $currentStep sur $total : ${_labels[currentStep - 1]}',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              'Étape $currentStep sur $total',
-              style: AppTypography.metaRegular.copyWith(
-                color: colors.textSecondary,
-                fontFeatures: AppTypography.tabularFigures,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(1),
-            child: SizedBox(
-              height: 2,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColoredBox(color: colors.border),
-                  AnimatedFractionallySizedBox(
-                    duration: const Duration(milliseconds: 200),
-                    alignment: Alignment.centerLeft,
-                    widthFactor: currentStep / total,
-                    child: ColoredBox(color: colors.action),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            for (var step = 1; step <= _labels.length; step++) ...[
+              if (step > 1) const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: AppMotion.of(context, AppAnimations.viewSwitch),
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: step <= currentStep
+                        ? colors.selectedBorder
+                        : colors.border,
+                    borderRadius: BorderRadius.circular(3),
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
+            ],
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Étape $currentStep sur ${_labels.length} : '
+          '${_labels[currentStep - 1]}',
+          style: AppTypography.weight(
+            AppTypography.meta,
+            700,
+          ).copyWith(color: colors.textPrimary),
+        ),
+      ],
     );
   }
 }

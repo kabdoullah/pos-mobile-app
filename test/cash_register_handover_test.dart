@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:decimal/decimal.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,8 @@ import 'package:mobile/features/members/domain/entities/store_member.dart';
 import 'package:mobile/features/members/domain/repositories/members_repository.dart';
 import 'package:mobile/features/members/providers/members_di_providers.dart';
 import 'package:mocktail/mocktail.dart';
+
+import 'golden_harness.dart';
 
 class _MockCash extends Mock implements CashRegisterRepository {}
 
@@ -209,7 +212,17 @@ void main() {
 
   group('feuille de passation', () {
     /// Écran d'accueil sous [HandoverGate], avec un bouton « Changer ».
-    Future<ProviderContainer> pumpHome(WidgetTester tester) async {
+    Future<ProviderContainer> pumpHome(
+      WidgetTester tester, {
+      ThemeData? theme,
+      Size? size,
+    }) async {
+      if (size != null) {
+        tester.view
+          ..physicalSize = size
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+      }
       final container = ProviderContainer(overrides: overrides());
       addTearDown(container.dispose);
       container.listen(cashHandoverProvider, (_, _) {});
@@ -217,7 +230,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: AppTheme.light(),
+            debugShowCheckedModeBanner: false,
+            theme: theme ?? AppTheme.light(),
             home: HandoverGate(
               child: Consumer(
                 builder: (context, ref, _) => Scaffold(
@@ -244,7 +258,8 @@ void main() {
 
       final title = find.textContaining('la caisse de Koffi est ouverte');
       expect(title, findsOneWidget);
-      expect(find.text('Caisse de Koffi'), findsOneWidget);
+      // Le montant du tiroir n'est pas dit : le comptage reste à l'aveugle.
+      expect(find.textContaining('FCFA'), findsNothing);
       expect(find.text('Clôturer et ouvrir ma caisse'), findsOneWidget);
       expect(find.text('Continuer dans sa caisse'), findsOneWidget);
       expect(
@@ -283,7 +298,7 @@ void main() {
 
       await tester.tap(find.text('Changer'));
       await tester.pumpAndSettle();
-      expect(find.text('Passation de caisse'), findsNothing);
+      expect(find.text('Passer la main'), findsNothing);
       expect(c.read(authProvider).value, isA<AuthProfileSelection>());
     });
 
@@ -295,9 +310,13 @@ void main() {
 
       await tester.tap(find.text('Changer'));
       await tester.pumpAndSettle();
-      expect(find.text('Passation de caisse'), findsOneWidget);
+      expect(find.text('Passer la main'), findsOneWidget);
       // Caisse ouverte par Koffi, le caissier qui part : c'est la sienne.
-      expect(find.text('Votre caisse'), findsOneWidget);
+      expect(
+        find.textContaining('La caisse est ouverte à votre nom, depuis'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('FCFA'), findsNothing);
       expect(find.text('Clôturer et changer d’utilisateur'), findsOneWidget);
 
       await tester.tap(find.text('Annuler'));
@@ -309,6 +328,41 @@ void main() {
       await tester.tap(find.text('Changer sans clôturer'));
       await tester.pumpAndSettle();
       expect(c.read(authProvider).value, isA<AuthProfileSelection>());
+    });
+
+    group('images de référence', () {
+      setUpAll(loadAppFonts);
+      const phone = Size(390, 844);
+      for (final (name, theme, size) in [
+        ('handover', AppTheme.light(), phone),
+        ('handover_dark', AppTheme.dark(), phone),
+        ('handover_tablet', AppTheme.light(), const Size(1180, 820)),
+      ]) {
+        testWidgets('« Passer la main » : $name', (tester) async {
+          final c = await pumpHome(tester, theme: theme, size: size);
+          unlockNow(c, _cashier);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Changer'));
+          await tester.pumpAndSettle();
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('goldens/cash_$name.png'),
+          );
+        }, skip: skipGoldens);
+      }
+      testWidgets('au déverrouillage', (tester) async {
+        // Heure fixe : l'accueil dit « Bonsoir » à partir de 18 h. Une semaine
+        // après l'ouverture, pour que la date soit écrite en entier.
+        await withClock(Clock.fixed(DateTime(2026, 12, 14, 10)), () async {
+          final c = await pumpHome(tester, size: phone);
+          unlockNow(c, _owner);
+          await tester.pumpAndSettle();
+        });
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/cash_handover_unlock.png'),
+        );
+      }, skip: skipGoldens);
     });
   });
 }

@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../auth/domain/entities/permission.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../catalog/domain/entities/product.dart';
+import '../../domain/entities/stock_movement.dart';
 import '../providers/inventory_providers.dart';
 import '../widgets/stock_adjustment_sheet.dart';
 import '../widgets/stock_movement_tile.dart';
@@ -26,148 +29,160 @@ class StockHistoryPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final productId = this.productId;
-    final historyState = ref.watch(stockHistoryProvider(productId));
-    final colors = AppColors.of(context);
-    final divider = BorderSide(color: colors.border);
+    final history = ref.watch(stockHistoryProvider(productId));
     final notifier = ref.read(stockHistoryProvider(productId).notifier);
-    // Vue globale : les mouvements ne portent que l'id du produit, on affiche
-    // son nom depuis le catalogue local.
-    final names = productId == null
-        ? <String, String>{
-            for (final p
-                in ref.watch(stockProductsProvider).value ?? const <Product>[])
-              p.id: p.name,
-          }
-        : const <String, String>{};
+    final canAdjust =
+        productId != null &&
+        ref.watch(permissionsProvider).can(AppPermission.stockAdjust);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: Text(
-          productId == null ? 'Mouvements de stock' : 'Historique du stock',
-        ),
+      appBar: PageAppBar(
+        title: productId == null
+            ? 'Mouvements de stock'
+            : 'Historique du stock',
         actions: [
-          if (productId != null)
+          if (canAdjust)
             TextButton(
               onPressed: () => showStockAdjustmentSheet(context, productId),
               child: const Text('Ajuster'),
             ),
-          const SizedBox(width: AppSpacing.xs),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: notifier.refresh,
-        child: historyState.when(
-          loading: () => ListView(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            children: [
-              FlatList(
-                children: [
-                  for (var i = 0; i < 6; i++) const _MovementSkeleton(),
-                ],
-              ),
-            ],
-          ),
-          error: (_, _) => _FullHeight(
-            child: EmptyState(
-              icon: Icons.cloud_off_outlined,
-              title: 'Disponible en ligne uniquement',
-              message:
-                  "L'historique des mouvements et les ajustements de stock "
-                  'demandent une connexion internet. Le stock affiché reste '
-                  'disponible hors ligne.',
-              actionLabel: 'Réessayer',
-              onAction: notifier.refresh,
+      body: ContentWidth(
+        child: RefreshIndicator(
+          onRefresh: notifier.refresh,
+          child: history.when(
+            loading: () => ListView(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              children: [for (var i = 0; i < 6; i++) const _MovementSkeleton()],
             ),
-          ),
-          data: (movements) {
-            if (movements.isEmpty) {
-              return _FullHeight(
-                child: EmptyState(
-                  icon: Icons.swap_vert,
-                  title: 'Aucun mouvement',
-                  message: productId == null
-                      ? 'Les ventes et ajustements apparaîtront ici.'
-                      : 'Les ventes et ajustements de ce produit '
-                            'apparaîtront ici.',
-                  actionLabel: productId == null ? null : 'Ajuster le stock',
-                  onAction: productId == null
-                      ? null
-                      : () => showStockAdjustmentSheet(context, productId),
-                ),
-              );
-            }
-
-            return NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (notification is ScrollEndNotification) {
-                  final px = notification.metrics.pixels;
-                  final max = notification.metrics.maxScrollExtent;
-                  if (max > 0 && px >= max - 300) {
-                    unawaited(notifier.loadMore());
-                  }
-                }
-                return false;
-              },
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    sliver: SliverList.builder(
-                      itemCount: movements.length,
-                      itemBuilder: (context, index) {
-                        final movement = movements[index];
-                        return DecoratedBox(
-                          position: DecorationPosition.foreground,
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: index == 0 ? divider : BorderSide.none,
-                              bottom: divider,
-                            ),
-                          ),
-                          child: ColoredBox(
-                            color: colors.surface,
-                            child: StockMovementTile(
-                              movement: movement,
-                              productName: productId == null
-                                  ? names[movement.productId] ??
-                                        'Produit supprimé'
-                                  : null,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  // Page suivante : indicateur tant qu'il reste des
-                  // mouvements à charger (le chargement part en fin de
-                  // défilement).
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        0,
-                        AppSpacing.md,
-                        0,
-                        AppSpacing.xxl,
-                      ),
-                      child: notifier.hasMore
-                          ? const Center(child: AppLoadingIndicator.small())
-                          : const SizedBox.shrink(),
-                    ),
+            error: (_, _) => _FullHeight(
+              child: EmptyState(
+                icon: AppIcons.cloudSlash,
+                title: 'Disponible en ligne uniquement',
+                message:
+                    'L’historique des mouvements et les ajustements de stock '
+                    'demandent une connexion internet. Le stock affiché reste '
+                    'disponible hors ligne.',
+                moreActions: [
+                  SecondaryButton(
+                    label: 'Réessayer',
+                    icon: AppIcons.arrowsClockwise,
+                    onPressed: notifier.refresh,
                   ),
                 ],
               ),
-            );
-          },
+            ),
+            data: (movements) => movements.isEmpty
+                ? _FullHeight(
+                    child: EmptyState(
+                      icon: AppIcons.arrowsDownUp,
+                      title: 'Aucun mouvement',
+                      message: productId == null
+                          ? 'Les ventes et ajustements apparaîtront ici.'
+                          : 'Les ventes et ajustements de ce produit '
+                                'apparaîtront ici.',
+                      actionLabel: canAdjust ? 'Ajuster le stock' : null,
+                      onAction: canAdjust
+                          ? () => showStockAdjustmentSheet(context, productId)
+                          : null,
+                    ),
+                  )
+                : _MovementList(
+                    movements: movements,
+                    // Vue globale : les mouvements ne portent que l'id du
+                    // produit, son nom vient du catalogue local.
+                    names: productId == null
+                        ? {
+                            for (final p
+                                in ref.watch(stockProductsProvider).value ??
+                                    const <Product>[])
+                              p.id: p.name,
+                          }
+                        : null,
+                    hasMore: notifier.hasMore,
+                    onLoadMore: notifier.loadMore,
+                  ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Garde l'état vide/erreur scrollable pour que « tirer pour rafraîchir »
-/// fonctionne.
+/// Mouvements groupés par jour, du plus récent au plus ancien ; la suite se
+/// charge en arrivant en bas.
+class _MovementList extends StatelessWidget {
+  const _MovementList({
+    required this.movements,
+    required this.names,
+    required this.hasMore,
+    required this.onLoadMore,
+  });
+
+  final List<StockMovement> movements;
+
+  /// Noms des produits par id ; `null` dans l'historique d'un seul produit.
+  final Map<String, String>? names;
+  final bool hasMore;
+  final Future<void> Function() onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final names = this.names;
+    // Une ligne par entrée : le titre d'un jour, puis ses mouvements.
+    final entries = <Object>[];
+    String? currentDay;
+    for (final movement in movements) {
+      final day = movementDayLabel(movement.createdAt);
+      if (day != currentDay) entries.add(currentDay = day);
+      entries.add(movement);
+    }
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: (notification) {
+        final metrics = notification.metrics;
+        if (metrics.maxScrollExtent > 0 &&
+            metrics.pixels >= metrics.maxScrollExtent - 300) {
+          unawaited(onLoadMore());
+        }
+        return false;
+      },
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+        ),
+        itemCount: entries.length + (hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == entries.length) {
+            return const Padding(
+              padding: EdgeInsets.only(top: AppSpacing.md),
+              child: Center(child: AppLoadingIndicator.small()),
+            );
+          }
+          return switch (entries[index]) {
+            final StockMovement movement => StockMovementTile(
+              key: ValueKey(movement.id),
+              movement: movement,
+              productName: names == null
+                  ? null
+                  : names[movement.productId] ?? 'Produit supprimé',
+            ),
+            final day => Padding(
+              padding: EdgeInsets.only(top: index == 0 ? 0 : 14),
+              child: SectionHeader('$day'),
+            ),
+          };
+        },
+      ),
+    );
+  }
+}
+
+/// Garde un état vide défilant pour que « tirer pour rafraîchir » marche.
 class _FullHeight extends StatelessWidget {
   const _FullHeight({required this.child});
 
@@ -184,7 +199,7 @@ class _FullHeight extends StatelessWidget {
   }
 }
 
-/// Ligne fantôme de [StockMovementTile] : pastille, deux lignes de texte,
+/// Ligne fantôme de [StockMovementTile] : tuile, deux lignes de texte,
 /// quantité à droite.
 class _MovementSkeleton extends StatelessWidget {
   const _MovementSkeleton();
@@ -192,12 +207,11 @@ class _MovementSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm + AppSpacing.xs,
-      ),
+      padding: EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
+          SkeletonBox(width: 40, height: 40),
+          SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

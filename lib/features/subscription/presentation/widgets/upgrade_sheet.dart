@@ -25,9 +25,10 @@ Future<bool> requireFeature(
   PlanFeature feature,
 ) async {
   if (ref.read(entitlementsProvider).can(feature)) return true;
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
+    // Le second appui d'un double appui refermerait la feuille.
+    isDismissible: false,
     builder: (_) => UpgradeSheet(feature: feature),
   );
   return false;
@@ -53,19 +54,22 @@ class UpgradeSheet extends ConsumerWidget {
         .value
         ?.cheapestWith(feature);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
-          AppSpacing.lg,
+          AppSpacing.sm,
           AppSpacing.md,
           AppSpacing.md,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
           children: [
-            Text(feature.label, style: AppTypography.sectionTitle),
-            const SizedBox(height: AppSpacing.sm),
+            AppSheetHeader(
+              title: feature.label,
+              onClose: () => popOnce<void>(context),
+            ),
             Text(
               // Aucune formule en vente ne l'inclut (formule retirée de la
               // vente, catalogue absent) : pas de nom de formule inventé.
@@ -76,28 +80,50 @@ class UpgradeSheet extends ConsumerWidget {
                         'Vos ventes et vos données restent accessibles.',
               style: AppTypography.body.copyWith(color: colors.textSecondary),
             ),
-            if (offer != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                '${offer.name} : ${formatFcfa(offer.price)} par mois',
-                style: AppTypography.bodyStrong,
+            if (offer != null)
+              // Texte agrandi : le prix passe sous le nom, entier.
+              MergeSemantics(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.s12,
+                  children: [
+                    Text(
+                      offer.name,
+                      style: AppTypography.bodyStrong.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      '${formatFcfa(offer.price)} par mois',
+                      style: AppTypography.figureLarge.copyWith(
+                        color: colors.textPrimary,
+                        fontFeatures: AppTypography.tabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            // Changer de formule : réservé à qui gère l'abonnement.
-            if (canSubscribe) ...[
-              PrimaryButton(
-                label: 'Voir les formules',
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  unawaited(context.push(Routes.subscription));
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(canSubscribe ? 'Plus tard' : 'Fermer'),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.xs,
+              children: [
+                // Changer de formule : réservé à qui gère l'abonnement.
+                if (canSubscribe)
+                  PrimaryButton(
+                    label: 'Voir les formules',
+                    height: 58,
+                    onPressed: () {
+                      final router = GoRouter.of(context);
+                      popOnce<void>(context);
+                      unawaited(router.push(Routes.subscription));
+                    },
+                  ),
+                TextButton(
+                  onPressed: () => popOnce<void>(context),
+                  child: Text(canSubscribe ? 'Plus tard' : 'Fermer'),
+                ),
+              ],
             ),
           ],
         ),

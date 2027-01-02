@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -5,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/utils/phone_formatter.dart';
 import '../../../../core/utils/whatsapp_link.dart';
@@ -32,9 +35,8 @@ Future<void> showWhatsAppReceiptSheet(
   required Sale sale,
   List<CartItem>? items,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => WhatsAppReceiptSheet(sale: sale, items: items),
   );
 }
@@ -146,67 +148,85 @@ class _WhatsAppReceiptSheetState extends ConsumerState<WhatsAppReceiptSheet> {
     final error = _error;
     final isOnline = ref.watch(isOnlineProvider).value ?? true;
 
+    // Tout défile : clavier ouvert, en paysage ou en texte agrandi, chaque
+    // commande reste atteignable.
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
+        top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.md,
+          padding: EdgeInsets.only(
+            top: AppSpacing.s20,
+            bottom: math.max(26, MediaQuery.paddingOf(context).bottom),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Envoyer le reçu par WhatsApp',
-                style: AppTypography.sectionTitle,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Laissez vide pour choisir le contact dans WhatsApp.',
-                style: AppTypography.metaRegular.copyWith(
-                  color: colors.textSecondary,
+              Padding(
+                // Moins de marge à droite : la croix s'aligne sur le contenu.
+                padding: const EdgeInsets.only(left: AppSpacing.md, right: 6),
+                child: AppSheetHeader(
+                  title: 'Envoyer le reçu par WhatsApp',
+                  onClose: () => Navigator.of(context).pop(),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              AppTextField(
-                label: 'Numéro du client',
-                hint: '07 00 00 00 00',
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                inputFormatters: const [SpacedPhoneFormatter()],
-                errorText: _phoneError,
-                prefixIcon: Icons.phone_outlined,
-                textInputAction: TextInputAction.send,
-                autofocus: true,
-                onSubmitted: (_) => _send(),
-              ),
-              if (!isOnline) ...[
-                const SizedBox(height: AppSpacing.sm),
-                const StatusIndicator(
-                  label:
-                      'Sans connexion, WhatsApp ne peut pas ouvrir un numéro : '
-                      'laissez vide et choisissez le contact, le message '
-                      'partira au retour du réseau.',
-                  tone: StatusTone.warning,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.s12,
+                  AppSpacing.md,
+                  0,
                 ),
-              ],
-              if (error != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  error,
-                  style: AppTypography.meta.copyWith(color: colors.error),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 14,
+                  children: [
+                    AppTextField(
+                      label: 'Numéro du client',
+                      hint: '07 00 00 00 00',
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: const [SpacedPhoneFormatter()],
+                      errorText: _phoneError,
+                      textInputAction: TextInputAction.send,
+                      autofocus: true,
+                      onSubmitted: (_) => _send(),
+                      helper: Text(
+                        'Laissez vide pour choisir le contact dans WhatsApp.',
+                        style: AppTypography.metaRegular.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    if (!isOnline)
+                      const NoticeBanner(
+                        tone: StatusTone.warning,
+                        icon: AppIcons.cloudSlash,
+                        message:
+                            'Sans connexion, WhatsApp ne peut pas ouvrir un '
+                            'numéro : laissez vide et choisissez le contact, '
+                            'le message partira au retour du réseau.',
+                      ),
+                    if (error != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: NoticeBanner(
+                          tone: StatusTone.error,
+                          message: error,
+                        ),
+                      ),
+                    PrimaryButton(
+                      label: 'Ouvrir WhatsApp',
+                      icon: AppIcons.whatsappLogo,
+                      height: 58,
+                      isLoading: _opening,
+                      loadingLabel: 'Ouverture…',
+                      onPressed: _opening ? null : _send,
+                    ),
+                  ],
                 ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(
-                label: 'Ouvrir WhatsApp',
-                height: AppSpacing.buttonHeight,
-                isLoading: _opening,
-                loadingLabel: 'Ouverture…',
-                onPressed: _opening ? null : _send,
               ),
             ],
           ),

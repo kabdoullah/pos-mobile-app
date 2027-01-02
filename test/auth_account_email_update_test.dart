@@ -23,12 +23,6 @@ class _FakeProfile implements ProfileRepository {
   Future<AccountEmail> getAccountEmail() async => account;
 
   @override
-  Future<bool> firstStepsHidden() async => false;
-
-  @override
-  Future<void> hideFirstSteps() async {}
-
-  @override
   Future<AccountEmail> updateEmail({
     required String email,
     required String password,
@@ -176,7 +170,7 @@ void main() {
       await tester.tap(find.text('Enregistrer et envoyer le lien'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Saisissez votre adresse email.'), findsOneWidget);
+      expect(find.text('Saisissez votre adresse e-mail.'), findsOneWidget);
       expect(find.text('Saisissez votre mot de passe.'), findsOneWidget);
       expect(profile.account.email, isNull);
     });

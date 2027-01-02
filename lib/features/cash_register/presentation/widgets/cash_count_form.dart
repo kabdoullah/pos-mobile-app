@@ -1,21 +1,36 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/responsive/responsive.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../subscription/domain/entities/subscription.dart';
+import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
 import '../../domain/entities/cash_count.dart';
 import '../../domain/entities/denomination.dart';
+import '../providers/cash_register_providers.dart';
 
-/// « 7 billets, 13 pièces » ; chaîne vide si rien n'est compté.
-String countBreakdown(CashCount count) {
-  String plural(int n, String word) => '$n $word${n > 1 ? 's' : ''}';
-  return [
-    if (count.billCount > 0) plural(count.billCount, 'billet'),
-    if (count.coinCount > 0) plural(count.coinCount, 'pièce'),
-  ].join(', ');
+/// Largeur à partir de laquelle billets et pièces tiennent côte à côte.
+const double cashCountColumnsFrom = 660;
+
+/// Mémorise le mode de comptage. « Billets et pièces » fait partie de la
+/// formule Starter (ADR-0017) : sans elle, l'offre est expliquée.
+Future<void> changeCashCountMode(
+  BuildContext context,
+  WidgetRef ref,
+  bool byDenomination,
+) async {
+  if (byDenomination &&
+      !await requireFeature(context, ref, PlanFeature.cashCount)) {
+    return;
+  }
+  if (!context.mounted) return;
+  await ref.read(cashCountByDenominationProvider.notifier).set(byDenomination);
 }
 
 /// Choix du mode de comptage : billets et pièces, ou total seulement. Le
@@ -37,27 +52,31 @@ class CashCountModeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SegmentedControl<bool>(
     segments: const [
-      (value: true, label: 'Billets et pièces'),
       (value: false, label: 'Total seulement'),
+      (value: true, label: 'Billets et pièces'),
     ],
     selected: byDenomination,
     onChanged: onChanged,
   );
 }
 
-/// Billetterie (ADR-0016) : une ligne par coupure de [CashCount], billets
-/// puis pièces, avec quantité (− n +, ou saisie au clavier), sous-total et
-/// total de chaque section. Utilisée à l'ouverture et à la clôture.
+/// Billets ou pièces à compter (ADR-0016) : une ligne par coupure proposée,
+/// avec quantité (− n +, ou saisie au clavier) et sous-total.
 ///
 /// Composant contrôlé : [count] est la seule source de vérité, chaque saisie
 /// remonte un nouveau comptage par [onChanged].
-class CashCountForm extends StatelessWidget {
-  /// Crée le formulaire de comptage.
-  const CashCountForm({
+class CashCountSection extends StatelessWidget {
+  /// Crée la section des billets, ou des pièces si [isBill] est faux.
+  const CashCountSection({
+    required this.isBill,
     required this.count,
     required this.onChanged,
+    this.hasTitle = true,
     super.key,
   });
+
+  /// Billets (vrai) ou pièces (faux).
+  final bool isBill;
 
   /// Comptage affiché.
   final CashCount count;
@@ -65,47 +84,26 @@ class CashCountForm extends StatelessWidget {
   /// Appelé avec le comptage modifié.
   final ValueChanged<CashCount> onChanged;
 
-  @override
-  Widget build(BuildContext context) {
-    // Toujours la liste complète des coupures proposées, même si le comptage
-    // repris n'en contient qu'une partie.
-    final bills = fcfaDenominations.where((d) => d.isBill).toList();
-    final coins = fcfaDenominations.where((d) => !d.isBill).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        OverlineHeader('Billets', trailing: formatFcfa(count.billsTotal)),
-        _Section(denominations: bills, count: count, onChanged: onChanged),
-        OverlineHeader('Pièces', trailing: formatFcfa(count.coinsTotal)),
-        _Section(denominations: coins, count: count, onChanged: onChanged),
-      ],
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.denominations,
-    required this.count,
-    required this.onChanged,
-  });
-
-  final List<Denomination> denominations;
-  final CashCount count;
-  final ValueChanged<CashCount> onChanged;
+  /// Faux quand la page porte déjà le titre.
+  final bool hasTitle;
 
   @override
-  Widget build(BuildContext context) => FlatList(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final d in denominations)
-        _DenominationRow(
-          key: ValueKey(d),
-          denomination: d,
-          quantity: count.quantityOf(d),
-          subtotal: count.subtotalOf(d),
-          unusual: count.isUnusual(d),
-          onChanged: (q) => onChanged(count.withQuantity(d, q)),
-        ),
+      if (hasTitle) SectionHeader(isBill ? 'Billets' : 'Pièces'),
+      // Toujours la liste complète des coupures proposées, même si le
+      // comptage repris n'en contient qu'une partie.
+      for (final d in fcfaDenominations)
+        if (d.isBill == isBill)
+          _DenominationRow(
+            key: ValueKey(d),
+            denomination: d,
+            quantity: count.quantityOf(d),
+            subtotal: count.subtotalOf(d),
+            unusual: count.isUnusual(d),
+            onChanged: (q) => onChanged(count.withQuantity(d, q)),
+          ),
     ],
   );
 }
@@ -185,87 +183,66 @@ class _DenominationRowState extends State<_DenominationRow> {
     final kind = d.isBill ? 'billet' : 'pièce';
     final valueLabel = formatAmount(Decimal.fromInt(d.value));
     final isZero = quantity == 0;
-    final figures = AppTypography.bodyStrong.copyWith(
+    final figures = AppTypography.figureSmall.copyWith(
+      color: colors.textPrimary,
       fontFeatures: AppTypography.tabularFigures,
     );
 
-    // Ligne en cours de saisie : trait d'accent à gauche, sans décaler le
-    // contenu.
-    return Container(
-      // Toujours présente (transparente hors focus) : la retirer changerait
-      // l'arbre et recréerait le champ en pleine saisie.
-      foregroundDecoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(
-            color: _focusNode.hasFocus ? colors.action : Colors.transparent,
-            width: 3,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              SizedBox(
-                width: 72,
-                child: Text(
-                  valueLabel,
-                  style: figures.copyWith(
-                    fontWeight: isZero ? FontWeight.w500 : FontWeight.w600,
-                    color: isZero ? colors.textSecondary : colors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
+              _DenominationBadge(label: valueLabel, isBill: d.isBill),
+              const SizedBox(width: AppSpacing.s12),
               QuantityStepper(
                 quantity: quantity,
-                valueWidth: 56,
+                valueWidth: 46,
                 highlightColor: _focusNode.hasFocus
-                    ? colors.action
+                    ? colors.textPrimary
                     : widget.unusual
                     ? colors.warning
                     : null,
                 onDecrease: isZero
                     ? null
-                    : () => widget.onChanged(quantity - 1),
+                    : () => widget.onChanged(widget.quantity - 1),
                 onIncrease: quantity >= CashCount.maxQuantity
                     ? null
-                    : () => widget.onChanged(quantity + 1),
+                    : () => widget.onChanged(widget.quantity + 1),
                 field: Semantics(
                   label: 'Nombre de ${kind}s de $valueLabel',
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    onChanged: _onTyped,
-                    keyboardType: TextInputType.number,
-                    // « Suivant » passe à la coupure suivante.
-                    textInputAction: TextInputAction.next,
-                    textAlign: TextAlign.center,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(6),
-                    ],
-                    style: figures,
-                    // Sans cadre : le stepper encadre déjà la quantité (les
-                    // bordures du thème s'appliqueraient sinon).
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      contentPadding: EdgeInsets.zero,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      hintText: '0',
-                      hintStyle: figures.copyWith(
-                        color: colors.textSecondary,
-                        fontWeight: FontWeight.w500,
+                  // La case a une largeur fixe : le chiffre grandit peu.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.2,
+                    child: TextField(
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      onChanged: _onTyped,
+                      onTapOutside: (_) => _focusNode.unfocus(),
+                      keyboardType: TextInputType.number,
+                      // « Suivant » passe à la coupure suivante.
+                      textInputAction: TextInputAction.next,
+                      textAlign: TextAlign.center,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      style: figures,
+                      // Sans cadre : le stepper encadre déjà la quantité (les
+                      // bordures du thème s'appliqueraient sinon).
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: false,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                        hintText: '0',
+                        hintStyle: figures,
                       ),
                     ),
                   ),
@@ -273,14 +250,20 @@ class _DenominationRowState extends State<_DenominationRow> {
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(
-                  isZero ? '—' : formatAmount(widget.subtotal),
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: figures.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: isZero ? colors.textDisabled : colors.textPrimary,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    formatAmount(widget.subtotal),
+                    semanticsLabel: formatFcfa(widget.subtotal),
+                    maxLines: 1,
+                    style: AppTypography.weight(AppTypography.label, 800)
+                        .copyWith(
+                          color: isZero
+                              ? colors.textSecondary
+                              : colors.textPrimary,
+                          fontFeatures: AppTypography.tabularFigures,
+                        ),
                   ),
                 ),
               ),
@@ -305,6 +288,50 @@ class _DenominationRowState extends State<_DenominationRow> {
   }
 }
 
+/// La coupure, en forme de billet ou de pièce.
+class _DenominationBadge extends StatelessWidget {
+  const _DenominationBadge({required this.label, required this.isBill});
+
+  final String label;
+  final bool isBill;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return SizedBox(
+      width: 74,
+      child: Center(
+        child: Container(
+          width: isBill ? 74 : 44,
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.actionSubtle,
+            border: Border.all(color: colors.selectedBorder, width: 2),
+            borderRadius: BorderRadius.circular(isBill ? 6 : 22),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style:
+                  AppTypography.weight(
+                    isBill ? AppTypography.body : AppTypography.meta,
+                    800,
+                  ).copyWith(
+                    fontSize: isBill ? 16 : 14,
+                    color: colors.textPrimary,
+                    fontFeatures: AppTypography.tabularFigures,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RowMessage extends StatelessWidget {
   const _RowMessage(this.text, {required this.color});
 
@@ -316,98 +343,80 @@ class _RowMessage extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.xs),
     child: Semantics(
       liveRegion: true,
-      child: Text(
-        text,
-        style: AppTypography.meta.copyWith(
-          color: color,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+      child: Text(text, style: AppTypography.meta.copyWith(color: color)),
     ),
   );
 }
 
-/// Barre basse fixe : libellé et détail (« Fond de caisse · 7 billets »),
-/// montant total, puis l'action principale.
-class CashCountTotalBar extends StatelessWidget {
+/// Bas du comptage : le total compté, puis « Continuer ».
+class CashCountFooter extends StatelessWidget {
   /// Crée la barre.
-  const CashCountTotalBar({
-    required this.label,
-    required this.amount,
-    required this.action,
-    this.showTotal = true,
+  const CashCountFooter({
+    required this.total,
+    required this.onContinue,
     super.key,
   });
 
-  /// Ligne de total affichée ; masquée en « Total seulement », où le
-  /// montant est déjà dans le champ et dans le bouton.
-  final bool showTotal;
+  /// Total compté.
+  final Decimal total;
 
-  /// Libellé du total.
-  final String label;
-
-  /// Montant affiché ; null = rien encore saisi.
-  final Decimal? amount;
-
-  /// Bouton principal.
-  final Widget action;
+  /// Passe à la suite.
+  final VoidCallback onContinue;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final amount = this.amount;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.sm + AppSpacing.xs,
-            AppSpacing.md,
-            AppSpacing.sm + AppSpacing.xs,
+    final amount = Semantics(
+      container: true,
+      liveRegion: true,
+      label: 'Total compté : ${formatFcfa(total)}',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Total compté',
+            style: AppTypography.metaRegular.copyWith(
+              color: colors.textSecondary,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (showTotal) ...[
-                Semantics(
-                  liveRegion: true,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.meta.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        amount == null ? '—' : formatFcfa(amount),
-                        style: AppTypography.sectionTitle.copyWith(
-                          fontFeatures: AppTypography.tabularFigures,
-                        ),
-                      ),
-                    ],
-                  ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              amountSpan(
+                total,
+                AppTypography.figureBanner.copyWith(
+                  fontSize: 27,
+                  color: colors.textPrimary,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              action,
-            ],
+              ),
+              maxLines: 1,
+              softWrap: false,
+            ),
           ),
-        ),
+        ],
       ),
+    );
+    final button = PrimaryButton(
+      label: 'Continuer',
+      height: isShortWindow(context) ? 54 : 58,
+      onPressed: onContinue,
+    );
+    if (context.hasLargeText) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [amount, button],
+      );
+    }
+    return Row(
+      spacing: AppSpacing.s12,
+      children: [
+        Expanded(child: amount),
+        SizedBox(width: 158, child: button),
+      ],
     );
   }
 }

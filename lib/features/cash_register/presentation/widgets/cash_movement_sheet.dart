@@ -19,15 +19,16 @@ Future<bool> showCashMovementSheet(
   BuildContext context,
   CashMovementType type,
 ) async {
-  final saved = await showModalBottomSheet<bool>(
+  final saved = await showAppSheet<bool>(
     context: context,
-    isScrollControlled: true,
+    // Le second appui d'un double appui sur « Sortie » refermerait la feuille.
+    isDismissible: false,
     builder: (_) => CashMovementSheet(type: type),
   );
   return saved ?? false;
 }
 
-/// Feuille « Mouvement d'espèces » : sens (Entrée / Sortie), montant, motif
+/// Feuille « Entrée d'argent » ou « Sortie d'argent » : sens (Entrée / Sortie), montant, motif
 /// et précision (obligatoire pour le motif « Autre »). Une sortie supérieure
 /// au solde du tiroir est expliquée et bloquée dès la saisie.
 class CashMovementSheet extends ConsumerStatefulWidget {
@@ -63,6 +64,7 @@ class _CashMovementSheetState extends ConsumerState<CashMovementSheet> {
   }
 
   Future<void> _submit() async {
+    if (_isLoading) return;
     final amount = _amount;
     final reason = _reason;
     final noteRequired = reason == CashMovementReason.other;
@@ -89,7 +91,7 @@ class _CashMovementSheetState extends ConsumerState<CashMovementSheet> {
             amount: amount!,
             note: _noteController.text,
           );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) popOnce(context, true);
     } catch (e) {
       if (!mounted) return;
       final message = cashRegisterErrorMessage(e);
@@ -134,117 +136,125 @@ class _CashMovementSheetState extends ConsumerState<CashMovementSheet> {
               'dépasser ce montant.'
         : _amountError;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: AppSpacing.md,
-          right: AppSpacing.md,
-          top: AppSpacing.lg,
-          bottom: AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                "Mouvement d'espèces",
-                style: AppTypography.sectionTitle,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              SegmentedControl<CashMovementType>(
-                segments: const [
-                  (value: CashMovementType.cashIn, label: 'Entrée'),
-                  (value: CashMovementType.cashOut, label: 'Sortie'),
-                ],
-                selected: _type,
-                onChanged: (type) => setState(() {
-                  if (type == _type) return;
-                  _type = type;
-                  // Les motifs dépendent du sens.
-                  _reason = null;
-                  _reasonError = null;
-                  _amountError = null;
-                }),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                _isIn
-                    ? 'Argent ajouté dans le tiroir, hors ventes.'
-                    : 'Argent retiré du tiroir, hors remboursements.',
-                style: AppTypography.metaRegular.copyWith(
-                  color: colors.textSecondary,
+    return PopScope(
+      canPop: !_isLoading,
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            top: AppSpacing.sm,
+            bottom: AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppSheetHeader(
+                  title: _isIn ? 'Entrée d’argent' : 'Sortie d’argent',
+                  onClose: _isLoading ? null : () => popOnce<bool>(context),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AmountInput(
-                label: 'Montant',
-                hint: '0',
-                value: amount,
-                errorText: amountError,
-                large: true,
-                onChanged: (value) => setState(() {
-                  _amount = value;
-                  _amountError = null;
-                }),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const Text('Motif', style: AppTypography.bodyStrong),
-              const SizedBox(height: AppSpacing.xs + 2),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final reason in reasons)
-                    QuickChoiceButton(
-                      label: cashMovementReasonLabel(reason),
-                      isSelected: _reason == reason,
-                      onTap: () => setState(() {
-                        _reason = reason;
-                        _reasonError = null;
-                        _noteError = null;
-                      }),
-                    ),
-                ],
-              ),
-              if (reasonError != null) ...[
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 14),
+                SegmentedControl<CashMovementType>(
+                  segments: const [
+                    (value: CashMovementType.cashIn, label: 'Entrée'),
+                    (value: CashMovementType.cashOut, label: 'Sortie'),
+                  ],
+                  selected: _type,
+                  onChanged: (type) => setState(() {
+                    if (type == _type) return;
+                    _type = type;
+                    // Les motifs dépendent du sens.
+                    _reason = null;
+                    _reasonError = null;
+                    _amountError = null;
+                  }),
+                ),
+                const SizedBox(height: 14),
                 Text(
-                  reasonError,
-                  style: AppTypography.meta.copyWith(color: colors.error),
+                  _isIn
+                      ? 'Argent ajouté dans le tiroir, hors ventes.'
+                      : 'Argent retiré du tiroir, hors remboursements.',
+                  style: AppTypography.body.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AmountInput(
+                  label: 'Montant',
+                  hint: '0',
+                  value: amount,
+                  errorText: amountError,
+                  large: true,
+                  onChanged: (value) => setState(() {
+                    _amount = value;
+                    _amountError = null;
+                  }),
+                ),
+                const SizedBox(height: 14),
+                const Text('Motif', style: AppTypography.bodyStrong),
+                const SizedBox(height: AppSpacing.xs + 2),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final reason in reasons)
+                      QuickChoiceButton(
+                        label: cashMovementReasonLabel(reason),
+                        isSelected: _reason == reason,
+                        onTap: () => setState(() {
+                          _reason = reason;
+                          _reasonError = null;
+                          _noteError = null;
+                        }),
+                      ),
+                  ],
+                ),
+                if (reasonError != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    reasonError,
+                    style: AppTypography.meta.copyWith(color: colors.error),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
+                AppTextField(
+                  label: noteRequired
+                      ? 'Préciser (obligatoire)'
+                      : 'Préciser (facultatif)',
+                  controller: _noteController,
+                  errorText: _noteError,
+                  maxLines: 2,
+                  minLines: 1,
+                  maxLength: CashRegisterException.maxNoteLength,
+                  counterFrom: CashRegisterException.maxNoteLength - 100,
+                  onChanged: (_) {
+                    if (_noteError != null) setState(() => _noteError = null);
+                  },
+                ),
+                if (formError != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    formError,
+                    style: AppTypography.meta.copyWith(color: colors.error),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                PrimaryButton(
+                  label: amount == null || amount <= Decimal.zero
+                      ? (_isIn
+                            ? "Enregistrer l'entrée"
+                            : 'Enregistrer la sortie')
+                      : _isIn
+                      ? 'Ajouter ${formatFcfa(amount)}'
+                      : 'Retirer ${formatFcfa(amount)}',
+                  height: 58,
+                  isLoading: _isLoading,
+                  onPressed: _isLoading || exceedsBalance ? null : _submit,
                 ),
               ],
-              const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-              AppTextField(
-                label: noteRequired
-                    ? 'Préciser (obligatoire)'
-                    : 'Préciser (facultatif)',
-                controller: _noteController,
-                errorText: _noteError,
-                maxLines: 2,
-                maxLength: CashRegisterException.maxNoteLength,
-                onChanged: (_) {
-                  if (_noteError != null) setState(() => _noteError = null);
-                },
-              ),
-              if (formError != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  formError,
-                  style: AppTypography.meta.copyWith(color: colors.error),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(
-                label: amount == null || amount <= Decimal.zero
-                    ? (_isIn ? "Enregistrer l'entrée" : 'Enregistrer la sortie')
-                    : _isIn
-                    ? 'Ajouter ${formatFcfa(amount)}'
-                    : 'Retirer ${formatFcfa(amount)}',
-                isLoading: _isLoading,
-                onPressed: _isLoading || exceedsBalance ? null : _submit,
-              ),
-            ],
+            ),
           ),
         ),
       ),

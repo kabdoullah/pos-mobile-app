@@ -1,9 +1,12 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+
 import '../../../../core/utils/fcfa_amount_input.dart';
+import '../../../../core/utils/grouped_amount_formatter.dart';
 import '../../../../core/widgets/index.dart';
 
-/// Champ de saisie d'un montant FCFA (entier, clavier numérique).
+/// Champ de saisie d'un montant FCFA (entier, clavier numérique), affiché avec
+/// ses séparateurs de milliers : « 10 000 ».
 ///
 /// La valeur fait foi côté appelant ([value]) : un raccourci qui la modifie
 /// met le texte à jour.
@@ -16,6 +19,7 @@ class AmountInput extends StatefulWidget {
     this.hint,
     this.errorText,
     this.large = false,
+    this.visibleBelow = 0,
     super.key,
   });
 
@@ -34,8 +38,11 @@ class AmountInput extends StatefulWidget {
   /// Erreur affichée sous le champ.
   final String? errorText;
 
-  /// Champ mis en avant (montant reçu) : 64 dp, chiffres 28/600.
+  /// Champ mis en avant (montant reçu) : 60 de haut, grands chiffres.
   final bool large;
+
+  /// Hauteur à garder visible sous le champ pendant la saisie.
+  final double visibleBelow;
 
   @override
   State<AmountInput> createState() => _AmountInputState();
@@ -47,7 +54,9 @@ class _AmountInputState extends State<AmountInput> {
   /// Vrai si la saisie contient une virgule ou un point (montant refusé).
   bool _hasSeparator = false;
 
-  static String _textOf(Decimal? value) => value?.toString() ?? '';
+  static String _textOf(Decimal? value) => groupAmount(value?.toString() ?? '');
+
+  static Decimal? _parse(String text) => parseFcfaAmount(ungroupAmount(text));
 
   @override
   void didUpdateWidget(AmountInput oldWidget) {
@@ -55,8 +64,12 @@ class _AmountInputState extends State<AmountInput> {
     // Une saisie refusée (virgule) vaut `null` chez l'appelant : ne pas
     // l'effacer, sinon le commerçant ne voit plus ce qu'il a tapé.
     final keepRefused = _hasSeparator && widget.value == null;
-    if (!keepRefused && parseFcfaAmount(_controller.text) != widget.value) {
-      _controller.text = _textOf(widget.value);
+    if (!keepRefused && _parse(_controller.text) != widget.value) {
+      final text = _textOf(widget.value);
+      _controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
       _hasSeparator = false;
     }
   }
@@ -66,7 +79,7 @@ class _AmountInputState extends State<AmountInput> {
     if (hasSeparator != _hasSeparator) {
       setState(() => _hasSeparator = hasSeparator);
     }
-    widget.onChanged(parseFcfaAmount(text));
+    widget.onChanged(_parse(text));
   }
 
   @override
@@ -77,7 +90,7 @@ class _AmountInputState extends State<AmountInput> {
 
   @override
   Widget build(BuildContext context) {
-    return AppTextField(
+    final field = AppTextField(
       label: widget.label,
       hint: widget.hint,
       // Le refus de la virgule prime : c'est la cause de la saisie invalide.
@@ -85,10 +98,15 @@ class _AmountInputState extends State<AmountInput> {
       suffixText: 'FCFA',
       controller: _controller,
       keyboardType: TextInputType.number,
-      inputFormatters: fcfaAmountInputFormatters,
+      inputFormatters: const [GroupedAmountFormatter()],
       textInputAction: TextInputAction.done,
       onChanged: _onTextChanged,
       large: widget.large,
+      visibleBelow: widget.visibleBelow,
     );
+    if (!widget.large) return field;
+    // Les grands chiffres grandissent moins que le texte : sur un petit
+    // écran, « 100 000 » se lit en entier.
+    return MediaQuery.withClampedTextScaling(maxScaleFactor: 1.6, child: field);
   }
 }

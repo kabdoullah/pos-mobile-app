@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/error_mapper.dart';
@@ -11,9 +12,10 @@ import '../providers/devices_providers.dart';
 /// (authentification renforcée, valable 5 minutes). True si le serveur l'a
 /// accepté : le jeton est alors gardé en mémoire ([StepUpSession]).
 Future<bool> showStepUpSheet(BuildContext context) async {
-  final confirmed = await showModalBottomSheet<bool>(
+  final confirmed = await showAppSheet<bool>(
     context: context,
-    isScrollControlled: true,
+    // Le second appui d'un double appui refermerait la feuille.
+    isDismissible: false,
     builder: (_) => const StepUpSheet(),
   );
   return confirmed ?? false;
@@ -49,7 +51,7 @@ class _StepUpSheetState extends ConsumerState<StepUpSheet> {
     try {
       // StepUpSession est keepAlive : il survit à la fermeture de la feuille.
       await ref.read(stepUpSessionProvider.notifier).confirm(password);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) popOnce(context, true);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -61,59 +63,53 @@ class _StepUpSheetState extends ConsumerState<StepUpSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Confirmez avec votre mot de passe',
-                style: AppTypography.sectionTitle,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Le mot de passe de votre compte protège cette action. Il '
-                'reste valable 5 minutes.',
-                style: AppTypography.metaRegular.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppTextField(
-                label: 'Mot de passe',
-                controller: _controller,
-                obscureText: true,
-                errorText: _error,
-                prefixIcon: Icons.lock_outlined,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.password],
-                onChanged: (_) => setState(() => _error = null),
-                onSubmitted: (_) => _confirm(),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              ValueListenableBuilder(
-                valueListenable: _controller,
-                builder: (context, value, _) => PrimaryButton(
-                  label: 'Confirmer',
-                  loadingLabel: 'Vérification…',
-                  isLoading: _checking,
-                  onPressed: value.text.isEmpty ? null : _confirm,
-                ),
-              ),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
       ),
-    );
-  }
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          AppSheetHeader(
+            title: 'Confirmez avec votre mot de passe',
+            onClose: () => popOnce(context, false),
+          ),
+          Text(
+            'Le mot de passe de votre compte protège cette action. Il reste '
+            'valable 5 minutes.',
+            style: AppTypography.body.copyWith(
+              color: AppColors.of(context).textSecondary,
+            ),
+          ),
+          AppTextField(
+            label: 'Mot de passe',
+            controller: _controller,
+            autofocus: true,
+            obscureText: true,
+            errorText: _error,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.password],
+            onChanged: (_) => setState(() => _error = null),
+            onSubmitted: (_) => _confirm(),
+          ),
+          ValueListenableBuilder(
+            valueListenable: _controller,
+            builder: (context, value, _) => PrimaryButton(
+              label: 'Confirmer',
+              loadingLabel: 'Vérification…',
+              height: 58,
+              isLoading: _checking,
+              onPressed: value.text.isEmpty ? null : _confirm,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

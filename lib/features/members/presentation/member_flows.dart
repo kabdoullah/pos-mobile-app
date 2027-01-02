@@ -29,23 +29,52 @@ Future<void> addMember(BuildContext context, WidgetRef ref) async {
       !context.mounted) {
     return;
   }
-  final created = await showModalBottomSheet<(String, ActivationCode)>(
+  final actions = ref.read(memberActionsProvider.notifier);
+  // Création en cours : si la feuille est tirée vers le bas entre-temps, le
+  // code arrive quand même et doit être montré.
+  Future<(String, ActivationCode)?>? creation;
+  Future<(String, ActivationCode)?> create(
+    BuildContext sheetContext,
+    String name,
+    MemberRole role,
+  ) async {
+    final code = await withStepUp(
+      sheetContext,
+      () => actions.create(name, role),
+    );
+    return code == null ? null : (name, code);
+  }
+
+  final submitted = await showAppSheet<(String, ActivationCode?)>(
     context: context,
-    isScrollControlled: true,
+    // Le second appui d'un double appui refermerait la feuille ; un appui à
+    // côté perdrait la saisie.
+    isDismissible: false,
     builder: (_) => MemberFormSheet(
       title: 'Ajouter un employé',
       submitLabel: 'Ajouter',
       onSubmit: (sheetContext, name, role) async {
-        final code = await withStepUp(
-          sheetContext,
-          () => ref.read(memberActionsProvider.notifier).create(name, role),
-        );
-        return code == null ? null : (name, code);
+        try {
+          return await (creation = create(sheetContext, name, role));
+        } finally {
+          // Feuille encore là : elle montre elle-même le résultat ou l'erreur.
+          if (sheetContext.mounted) creation = null;
+        }
       },
     ),
   );
-  if (created != null && context.mounted) {
-    await showActivationCode(context, name: created.$1, code: created.$2);
+  if (!context.mounted) return;
+  final (String, ActivationCode?)? created;
+  if (submitted == null) {
+    created = await _run(context, () async => creation);
+  } else {
+    created = submitted;
+  }
+  if (created case (
+    final name,
+    final ActivationCode code,
+  ) when context.mounted) {
+    await showActivationCode(context, name: name, code: code);
   }
 }
 
@@ -60,9 +89,11 @@ Future<void> editMember(
     return;
   }
   final actions = ref.read(memberActionsProvider.notifier);
-  final saved = await showModalBottomSheet<(String, ActivationCode?)>(
+  final saved = await showAppSheet<(String, ActivationCode?)>(
     context: context,
-    isScrollControlled: true,
+    // Le second appui d'un double appui refermerait la feuille ; un appui à
+    // côté perdrait la saisie.
+    isDismissible: false,
     builder: (_) => MemberFormSheet(
       title: 'Modifier ${member.displayName}',
       submitLabel: 'Enregistrer',
@@ -87,26 +118,33 @@ Future<void> editMember(
 }
 
 /// Nouveau code d'activation pour [member] (PIN oublié, bloqué, ou code
-/// d'activation perdu), montré une fois.
+/// d'activation perdu), montré une fois. [onBusy] encadre l'écriture.
 Future<void> resetMemberPin(
   BuildContext context,
   WidgetRef ref,
-  StoreMember member,
-) async {
+  StoreMember member, {
+  ValueChanged<bool>? onBusy,
+}) async {
   if (!await ensureOnline(context, ref, action: 'La modification') ||
       !context.mounted) {
     return;
   }
-  await _run(context, () async {
-    final code = await withStepUp(
+  onBusy?.call(true);
+  final ActivationCode? code;
+  try {
+    code = await _run(
       context,
-      () => ref.read(memberActionsProvider.notifier).resetPin(member.id),
+      () => withStepUp(
+        context,
+        () => ref.read(memberActionsProvider.notifier).resetPin(member.id),
+      ),
     );
-    if (code != null && context.mounted) {
-      await showActivationCode(context, name: member.displayName, code: code);
-    }
-    return null;
-  });
+  } finally {
+    onBusy?.call(false);
+  }
+  if (code != null && context.mounted) {
+    await showActivationCode(context, name: member.displayName, code: code);
+  }
 }
 
 /// Désactive [member] après la confirmation détaillée. True si c'est fait.
@@ -148,12 +186,14 @@ Future<bool> deactivateMember(
   return false;
 }
 
-/// Réactive [member] (formule Business requise). True si c'est fait.
+/// Réactive [member] (formule Business requise). True si c'est fait. [onBusy]
+/// encadre l'écriture.
 Future<bool> reactivateMember(
   BuildContext context,
   WidgetRef ref,
-  StoreMember member,
-) async {
+  StoreMember member, {
+  ValueChanged<bool>? onBusy,
+}) async {
   if (!await requireFeature(context, ref, PlanFeature.employees) ||
       !context.mounted) {
     return false;
@@ -162,15 +202,21 @@ Future<bool> reactivateMember(
       !context.mounted) {
     return false;
   }
-  final done = await _run(
-    context,
-    () => withStepUp(context, () async {
-      await ref
-          .read(memberActionsProvider.notifier)
-          .update(member.id, isActive: true);
-      return true;
-    }),
-  );
+  onBusy?.call(true);
+  final bool? done;
+  try {
+    done = await _run(
+      context,
+      () => withStepUp(context, () async {
+        await ref
+            .read(memberActionsProvider.notifier)
+            .update(member.id, isActive: true);
+        return true;
+      }),
+    );
+  } finally {
+    onBusy?.call(false);
+  }
   if (done == true && context.mounted) {
     _confirm(context, '${member.displayName} est réactivé');
     return true;

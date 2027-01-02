@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/utils/whole_number_input.dart';
+import '../../../../core/utils/measure_label.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/discount.dart';
 import 'choice_row.dart';
@@ -29,6 +31,9 @@ final class QuantityRemoved extends QuantitySheetResult {
   const QuantityRemoved();
 }
 
+/// Côté de l'image du produit dans la feuille.
+const double quantitySheetThumbnailSize = 52;
+
 /// Quantités proposées en un appui (celles au-delà du stock sont masquées).
 const _quantityPresets = [1, 5, 10, 25];
 
@@ -38,6 +43,7 @@ const _quantityPresets = [1, 5, 10, 25];
 /// [maxQuantity] `null` = pas de limite de stock. [discount] est la réduction
 /// actuelle de la ligne, prise en compte dans le total affiché.
 /// [removeLabel] ajoute un bouton qui retire la ligne ([QuantityRemoved]).
+/// [thumbnail] : image du produit, de [quantitySheetThumbnailSize].
 Future<QuantitySheetResult?> showQuantitySheet(
   BuildContext context, {
   required String productName,
@@ -48,10 +54,10 @@ Future<QuantitySheetResult?> showQuantitySheet(
   int? stock,
   Discount? discount,
   String? removeLabel,
+  Widget? thumbnail,
 }) {
-  return showModalBottomSheet<QuantitySheetResult>(
+  return showAppSheet<QuantitySheetResult>(
     context: context,
-    isScrollControlled: true,
     builder: (_) => _QuantitySheet(
       productName: productName,
       unitPrice: unitPrice,
@@ -61,6 +67,7 @@ Future<QuantitySheetResult?> showQuantitySheet(
       stock: stock,
       discount: discount,
       removeLabel: removeLabel,
+      thumbnail: thumbnail,
     ),
   );
 }
@@ -75,7 +82,10 @@ class _QuantitySheet extends StatefulWidget {
     required this.stock,
     required this.discount,
     required this.removeLabel,
+    required this.thumbnail,
   });
+
+  final Widget? thumbnail;
 
   final String? removeLabel;
   final String productName;
@@ -165,7 +175,7 @@ class _QuantitySheetState extends State<_QuantitySheet> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.sm,
             AppSpacing.md,
             AppSpacing.md,
           ),
@@ -173,65 +183,84 @@ class _QuantitySheetState extends State<_QuantitySheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.productName, style: AppTypography.sectionTitle),
-              const SizedBox(height: 2),
-              Text(
-                [
-                  '${formatFcfa(widget.unitPrice)} l’unité',
-                  if (stock != null) '$stock en stock',
-                ].join(' · '),
-                style: AppTypography.metaRegular.copyWith(
-                  color: colors.textSecondary,
-                  fontFeatures: AppTypography.tabularFigures,
+              AppSheetHeader(
+                title: 'Quantité',
+                onClose: () => Navigator.of(context).pop(),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+                child: Row(
+                  children: [
+                    if (widget.thumbnail case final thumbnail?) ...[
+                      thumbnail,
+                      const SizedBox(width: AppSpacing.s12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            keepMeasureTogether(widget.productName),
+                            style: AppTypography.bodyStrong,
+                          ),
+                          Text(
+                            [
+                              '${formatFcfa(widget.unitPrice)} l’unité',
+                              if (stock != null) '$stock en stock',
+                            ].join(', '),
+                            style: AppTypography.metaRegular.copyWith(
+                              color: colors.textSecondary,
+                              fontFeatures: AppTypography.tabularFigures,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              const Text('Quantité', style: AppTypography.bodyStrong),
-              const SizedBox(height: AppSpacing.xs + 2),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: QuantityStepper(
-                  quantity: quantity ?? 0,
-                  large: true,
-                  onDecrease: quantity != null && quantity > 1
-                      ? () => _step(
-                          max != null && quantity > max ? max : quantity - 1,
-                        )
-                      : null,
-                  onIncrease: max == null || (quantity ?? 0) < max
-                      ? () => _step((quantity ?? 0) + 1)
-                      : null,
-                  field: Semantics(
-                    label: 'Quantité',
-                    child: TextField(
-                      onTapOutside: (_) =>
-                          FocusManager.instance.primaryFocus?.unfocus(),
-                      controller: _controller,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.figureLarge,
-                      // Virgule gardée visible pour être refusée, jamais
-                      // recollée aux chiffres (« 2,5 » ≠ 25).
-                      inputFormatters: wholeNumberInputFormatters(maxLength: 5),
-                      // Un appui sélectionne tout : la saisie remplace la valeur.
-                      onTap: () => _controller.selection = TextSelection(
-                        baseOffset: 0,
-                        extentOffset: _controller.text.length,
-                      ),
-                      onChanged: _onTyped,
-                      onSubmitted: (_) => _confirm(),
-                      // Le cadre du stepper suffit : ni fond ni contour.
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        hintText: '0',
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
+              QuantityStepper(
+                quantity: quantity ?? 0,
+                large: true,
+                largeHeight: 72,
+                onDecrease: quantity != null && quantity > 1
+                    ? () => _step(
+                        max != null && quantity > max ? max : quantity - 1,
+                      )
+                    : null,
+                onIncrease: max == null || (quantity ?? 0) < max
+                    ? () => _step((quantity ?? 0) + 1)
+                    : null,
+                field: Semantics(
+                  label: 'Quantité',
+                  child: TextField(
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    controller: _controller,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.figureQuantity,
+                    // Virgule gardée visible pour être refusée, jamais
+                    // recollée aux chiffres (« 2,5 » ≠ 25).
+                    inputFormatters: wholeNumberInputFormatters(maxLength: 5),
+                    // Un appui sélectionne tout : la saisie remplace la valeur.
+                    onTap: () => _controller.selection = TextSelection(
+                      baseOffset: 0,
+                      extentOffset: _controller.text.length,
+                    ),
+                    onChanged: _onTyped,
+                    onSubmitted: (_) => _confirm(),
+                    // Le cadre du stepper suffit : ni fond ni contour.
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      hintText: '0',
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(
+                        vertical: AppSpacing.sm,
                       ),
                     ),
                   ),
@@ -265,14 +294,17 @@ class _QuantitySheetState extends State<_QuantitySheet> {
               const SizedBox(height: AppSpacing.sm),
               PrimaryButton(
                 label: widget.confirmLabel,
+                height: 58,
                 onPressed: error == null ? _confirm : null,
               ),
               if (widget.removeLabel case final removeLabel?) ...[
                 const SizedBox(height: AppSpacing.sm),
-                SecondaryButton(
-                  label: removeLabel,
+                TextButton.icon(
                   onPressed: () =>
                       Navigator.of(context).pop(const QuantityRemoved()),
+                  icon: const Icon(AppIcons.trash),
+                  label: Text(removeLabel),
+                  style: TextButton.styleFrom(foregroundColor: colors.error),
                 ),
               ],
             ],
@@ -293,31 +325,33 @@ class _LineTotal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                discountAmount > Decimal.zero
-                    ? 'Total de la ligne (remise '
-                          '−${formatAmount(discountAmount)})'
-                    : 'Total de la ligne',
-                style: AppTypography.body.copyWith(
-                  color: colors.textSecondary,
-                  fontFeatures: AppTypography.tabularFigures,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        spacing: AppSpacing.s12,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(
+              discountAmount > Decimal.zero
+                  ? 'Total de la ligne (remise '
+                        '−${formatAmount(discountAmount)})'
+                  : 'Total de la ligne',
+              style: AppTypography.bodyStrong.copyWith(
+                color: colors.textPrimary,
+                fontFeatures: AppTypography.tabularFigures,
               ),
             ),
-            Text(formatFcfa(total), style: AppTypography.figureSmall),
-          ],
-        ),
+          ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(formatFcfa(total), style: AppTypography.figureLarge),
+            ),
+          ),
+        ],
       ),
     );
   }

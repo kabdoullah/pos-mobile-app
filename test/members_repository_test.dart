@@ -20,6 +20,7 @@ MemberSummaryDto _dto(
   bool isActive = true,
   bool pinSet = false,
   String? disabledReason,
+  int credentialVersion = 1,
 }) => MemberSummaryDto(
   id: id,
   displayName: name,
@@ -27,7 +28,7 @@ MemberSummaryDto _dto(
   isActive: isActive,
   disabledReason: disabledReason,
   pinSet: pinSet,
-  credentialVersion: 1,
+  credentialVersion: credentialVersion,
 );
 
 void main() {
@@ -117,6 +118,64 @@ void main() {
       expect((await repo.findLocal('c1'))?.pinSet, isFalse);
     },
   );
+
+  group('employé activé (R-29)', () {
+    setUp(() async {
+      when(
+        () => remote.updateMember(any(), any(), any()),
+      ).thenAnswer((_) async => _dto('c1', 'Koffi'));
+      await repo.updateMember('c1', stepUpToken: 't', displayName: 'Koffi');
+      expect((await repo.findLocal('c1'))?.pinSet, isFalse);
+    });
+
+    test('PIN accepté sur ce téléphone : le choix du vendeur le sait '
+        'aussitôt', () async {
+      await repo.recordPinSet('c1', credentialVersion: 2);
+
+      final member = (await repo.watchActiveMembers().first).single;
+      expect(member.pinSet, isTrue);
+      expect(member.credentialVersion, 2);
+      expect(member.displayName, 'Koffi');
+    });
+
+    test('activé sur un autre téléphone : corrigé quand le propriétaire '
+        'ouvre « Équipe »', () async {
+      when(remote.listMembers).thenAnswer(
+        (_) async => [_dto('c1', 'Koffi', pinSet: true, credentialVersion: 2)],
+      );
+
+      await repo.listMembers();
+
+      final member = await repo.findLocal('c1');
+      expect(member?.pinSet, isTrue);
+      expect(member?.credentialVersion, 2);
+    });
+
+    test('« Équipe » ne touche à rien d’autre : rôle, nom et nouveau PIN '
+        'passent par la synchronisation, qui oublie l’ancien PIN', () async {
+      await repo.recordPinSet('c1', credentialVersion: 2);
+      when(remote.listMembers).thenAnswer(
+        (_) async => [
+          _dto(
+            'c1',
+            'Koffi K.',
+            role: 'manager',
+            pinSet: true,
+            credentialVersion: 3,
+          ),
+          _dto('c2', 'Awa', pinSet: true),
+        ],
+      );
+
+      await repo.listMembers();
+
+      final member = await repo.findLocal('c1');
+      expect(member?.credentialVersion, 2);
+      expect(member?.role, MemberRole.cashier);
+      expect(member?.displayName, 'Koffi');
+      expect(await repo.findLocal('c2'), isNull);
+    });
+  });
 
   group('nom « Vendeur » du reçu', () {
     Future<String?> sellerFor(String? memberId) async {

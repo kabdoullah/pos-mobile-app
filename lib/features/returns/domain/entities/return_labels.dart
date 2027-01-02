@@ -35,6 +35,12 @@ extension RefundMethodLabel on RefundMethod {
   };
 }
 
+/// Moyen de remboursement dans une phrase.
+extension RefundMethodPhrase on RefundMethod {
+  /// « en espèces », « par Orange Money ».
+  String get phrase => this == RefundMethod.cash ? 'en espèces' : 'par $label';
+}
+
 /// Explication d'un refus du serveur, à afficher au commerçant.
 String returnRejectionMessage(String? code) => switch (code) {
   'quantity_exceeded' =>

@@ -257,7 +257,7 @@ void main() {
     test('personnes : auteur, membre visé, système', () {
       expect(
         activityPeople(_item(ActivityKind.sale), author: 'Koffi', target: null),
-        'Par Koffi',
+        'par Koffi',
       );
       expect(
         activityPeople(
@@ -273,7 +273,7 @@ void main() {
           author: null,
           target: null,
         ),
-        'Système',
+        'système',
       );
     });
   });
@@ -355,22 +355,21 @@ void main() {
       await pumpPage(tester);
 
       expect(find.text('Vente n° 4'), findsOneWidget);
-      expect(find.text('Par Koffi'), findsOneWidget);
+      expect(find.textContaining('par Koffi'), findsOneWidget);
       expect(
-        find.text('À vérifier : changement d’utilisateur hors ligne'),
+        find.textContaining('À vérifier : changement d’utilisateur hors ligne'),
         findsOneWidget,
       );
       // Une page de plus à charger : le compte peut encore grandir.
-      expect(find.text('À vérifier · 1+'), findsOneWidget);
-      expect(find.text('5\u00A0000 FCFA'), findsOneWidget);
-      expect(find.text('1 opération'), findsOneWidget);
+      expect(find.text('À vérifier 1+'), findsOneWidget);
+      expect(find.text('5\u00A0000'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Voir plus'));
       await tester.tap(find.text('Voir plus'));
       await tester.pumpAndSettle();
       expect(find.text('Changement d’utilisateur'), findsOneWidget);
       // Awa prend la main après Koffi.
-      expect(find.text('Koffi → Awa'), findsOneWidget);
+      expect(find.textContaining('Koffi → Awa'), findsOneWidget);
       expect(find.text('Voir plus'), findsNothing);
     });
 
@@ -390,7 +389,7 @@ void main() {
         ActivityKind.cashClose,
       });
       expect(last.memberId, isNull);
-      expect(last.to.difference(last.from), const Duration(days: 7));
+      expect(last.to.difference(last.from), const Duration(days: 1));
     });
 
     testWidgets('filtre de membre : désactivé proposé et choisi', (
@@ -446,7 +445,7 @@ void main() {
       await pumpPage(tester);
       expect(find.text('Vente n° 8'), findsOneWidget);
 
-      await tester.tap(find.text('À vérifier · 1'));
+      await tester.tap(find.text('À vérifier 1'));
       await tester.pumpAndSettle();
       expect(find.text('Vente n° 9'), findsOneWidget);
       expect(find.text('Vente n° 8'), findsNothing);
@@ -475,15 +474,14 @@ void main() {
       await pumpPage(tester);
       final local = DateTime.utc(2026, 12, 7, 11, 58).toLocal();
       expect(
-        find.text(
-          'Faite hors ligne à ${local.hour}:'
+        find.textContaining(
+          'Faite hors ligne à ${local.hour.toString().padLeft(2, '0')}:'
           '${local.minute.toString().padLeft(2, '0')}',
         ),
         findsOneWidget,
       );
-      expect(find.text('SÉCURITÉ'), findsOneWidget);
-      expect(find.text('−2 000 FCFA'), findsOneWidget);
-      expect(find.text('3 opérations'), findsOneWidget);
+      expect(find.textContaining('Sécurité'), findsOneWidget);
+      expect(find.text('−\u00A02\u00A0000'), findsOneWidget);
     });
 
     testWidgets('hors ligne : journal disponible en ligne', (tester) async {
@@ -495,7 +493,7 @@ void main() {
     });
   });
 
-  group('frise', () {
+  group('journal', () {
     test('hors ligne au-delà de 2 minutes seulement', () {
       final at = DateTime.utc(2026, 12, 7, 12, 30);
       ActivityItem sale(Duration gap) =>
@@ -534,9 +532,7 @@ void main() {
         [for (final d in days) d.label],
         ['Aujourd’hui', 'Hier', 'Lundi 7 déc.'],
       );
-      expect(days.first.date, 'sam. 12 déc.');
       expect(days.first.items, hasLength(2));
-      expect(days.last.date, isNull);
     });
 
     test('compte « À vérifier »', () {

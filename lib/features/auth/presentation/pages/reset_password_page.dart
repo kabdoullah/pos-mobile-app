@@ -133,11 +133,30 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     }
   }
 
+  void _backToLogin() => context.go(Routes.emailLogin);
+
   @override
   Widget build(BuildContext context) {
-    return AuthScaffold(
-      header: const AuthBrandBand(),
-      child: _invalidLink ? _buildInvalidLink(context) : _buildForm(context),
+    final hasFieldError = (_passwordError ?? _confirmError) != null;
+    return AutofillGroup(
+      child: AuthScaffold(
+        backLabel: 'Retour à la connexion',
+        onBack: _isLoading ? null : _backToLogin,
+        footer: _invalidLink
+            ? PrimaryButton(
+                label: 'Retour à la connexion',
+                height: AppSpacing.buttonHeight,
+                onPressed: _backToLogin,
+              )
+            : PrimaryButton(
+                label: 'Enregistrer',
+                loadingLabel: 'Enregistrement…',
+                height: AppSpacing.buttonHeight,
+                onPressed: hasFieldError ? null : _submit,
+                isLoading: _isLoading,
+              ),
+        child: _invalidLink ? _buildInvalidLink(context) : _buildForm(context),
+      ),
     );
   }
 
@@ -146,7 +165,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: AppSpacing.sm),
         const AuthHeader(
           title: 'Lien invalide ou expiré',
           subtitle:
@@ -160,17 +178,12 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
               'Ou redemandez-en un : sur l\'écran de connexion, appuyez sur '
               '« Mot de passe oublié ? ». Sans accès à votre email, contactez '
               'le support.',
-          tone: AuthBannerTone.warning,
+          tone: StatusTone.neutral,
         ),
         const SizedBox(height: AppSpacing.lg),
         SupportContactButtons(
           contact: support?.contact,
           whatsApp: support?.whatsApp,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        PrimaryButton(
-          label: 'Retour à la connexion',
-          onPressed: () => context.go(Routes.emailLogin),
         ),
       ],
     );
@@ -178,73 +191,45 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
 
   Widget _buildForm(BuildContext context) {
     final error = _error;
-    return AutofillGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpacing.sm),
-          const AuthHeader(
-            title: 'Nouveau mot de passe',
-            subtitle: 'Choisissez le mot de passe de votre compte.',
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              child: AuthBanner(
-                title: 'Modification impossible',
-                message: error,
-              ),
-            ),
-          AppTextField(
-            label: 'Nouveau mot de passe',
-            controller: _passwordController,
-            obscureText: true,
-            errorText: _passwordError,
-            prefixIcon: Icons.lock_outlined,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.newPassword],
-            onChanged: (_) => _onEdited(),
-            helper: ValidationHint(
-              label: _passwordValid
-                  ? 'Longueur minimale atteinte'
-                  : 'Au moins $_minPasswordLength caractères',
-              isMet: _passwordValid,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AppTextField(
-            label: 'Confirmer le mot de passe',
-            controller: _confirmPasswordController,
-            obscureText: true,
-            errorText: _confirmError,
-            prefixIcon: Icons.lock_outlined,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.newPassword],
-            onChanged: (_) => _onEdited(),
-            onSubmitted: (_) => _submit(),
-            helper: _passwordsMatch
-                ? const ValidationHint(label: 'Identiques', isMet: true)
-                : null,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            label: 'Enregistrer',
-            loadingLabel: 'Enregistrement…',
-            onPressed: _submit,
-            isLoading: _isLoading,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Center(
-            child: TextButton(
-              onPressed: _isLoading
-                  ? null
-                  : () => context.go(Routes.emailLogin),
-              child: const Text('Retour à la connexion'),
-            ),
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AuthHeader(
+          title: 'Nouveau mot de passe',
+          subtitle: 'Choisissez le mot de passe de votre compte.',
+        ),
+        const SizedBox(height: 18),
+        if (error != null) ...[
+          AuthBanner(title: 'Modification impossible', message: error),
+          const SizedBox(height: 18),
         ],
-      ),
+        AppTextField(
+          label: 'Nouveau mot de passe',
+          controller: _passwordController,
+          obscureText: true,
+          errorText: _passwordError,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
+          onChanged: (_) => _onEdited(),
+          helper: FieldHint(
+            _passwordValid
+                ? 'Longueur minimale atteinte'
+                : 'Au moins $_minPasswordLength caractères',
+          ),
+        ),
+        const SizedBox(height: 18),
+        AppTextField(
+          label: 'Confirmer le mot de passe',
+          controller: _confirmPasswordController,
+          obscureText: true,
+          errorText: _confirmError,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.newPassword],
+          onChanged: (_) => _onEdited(),
+          onSubmitted: (_) => _submit(),
+          helper: _passwordsMatch ? const FieldHint('Identiques') : null,
+        ),
+      ],
     );
   }
 }

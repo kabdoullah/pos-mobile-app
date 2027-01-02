@@ -30,7 +30,6 @@ class StockSummary {
         case StockLevel.low:
           low++;
         case StockLevel.outOfStock:
-          low++;
           out++;
         case StockLevel.normal || null:
           break;
@@ -50,10 +49,10 @@ class StockSummary {
   /// Valeur du stock au prix de vente, en FCFA.
   final Decimal stockValue;
 
-  /// Produits à réapprovisionner : en rupture ou sous leur seuil — même règle
-  /// que l'alerte de l'accueil.
+  /// Produits sous leur seuil d'alerte, sans les ruptures. L'alerte de l'accueil,
+  /// elle, réunit les deux.
   final int lowStockCount;
 
-  /// Produits en rupture (stock à zéro), inclus dans [lowStockCount].
+  /// Produits en rupture (stock à zéro), comptés à part de [lowStockCount].
   final int outOfStockCount;
 }

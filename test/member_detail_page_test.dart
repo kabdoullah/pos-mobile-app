@@ -31,8 +31,7 @@ void main() {
 
     expect(find.text('84\u00A0500'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
-    expect(find.text('DERNIÈRE'), findsOneWidget);
-    expect(find.text('Vente n° 214'), findsOneWidget);
+    expect(find.text('Dernière'), findsOneWidget);
     expect(
       find.text('Ventes du jour enregistrées sur ce téléphone.'),
       findsOneWidget,
@@ -52,7 +51,7 @@ void main() {
     await harness.pump(tester, const MemberDetailPage(memberId: 'c1'));
 
     expect(find.text('84\u00A0500'), findsOneWidget);
-    expect(find.text('DERNIÈRE'), findsNothing);
+    expect(find.text('Dernière'), findsNothing);
   });
 
   testWidgets('membre désactivé : réactivation, pas de zone sensible', (
@@ -82,7 +81,7 @@ void main() {
     );
     await harness.pump(tester, const MemberDetailPage(memberId: 'c3'));
 
-    expect(find.text('En attente d’activation'), findsNWidgets(2));
+    expect(find.text('En attente d’activation'), findsOneWidget);
     expect(find.text('Nouveau code d’activation'), findsOneWidget);
   });
 

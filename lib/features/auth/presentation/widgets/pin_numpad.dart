@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/widgets/key_surface.dart';
 
 /// Ton d'un état de la saisie du code : couleur des points et du message.
 enum PinTone {
@@ -23,24 +25,19 @@ enum PinTone {
   success,
 }
 
-/// Largeur en dessous de laquelle le clavier et les avatars se resserrent
-/// (« Petit téléphone » de la maquette).
-const double compactPinWidth = 380;
+/// Hauteur d'écran en dessous de laquelle le clavier se resserre : l'accueil,
+/// les points et le clavier doivent tenir sans défiler.
+const double shortPinHeight = 720;
 
-/// Hauteur d'écran en dessous de laquelle le clavier se resserre : la
-/// rangée de profils, l'accueil et le clavier doivent tenir sans défiler.
-const double shortPinHeight = 760;
+/// True sur un écran court : touches et avatar resserrés.
+bool isShortPinScreen(BuildContext context) =>
+    MediaQuery.sizeOf(context).height < shortPinHeight;
 
-/// True sur un écran étroit ou court : touches et avatars resserrés.
-bool isCompactPinScreen(BuildContext context) {
-  final size = MediaQuery.sizeOf(context);
-  return size.width < compactPinWidth || size.height < shortPinHeight;
-}
-
-/// Indicateur de progression du code (PIN, code d'activation).
+/// Indicateur de progression du code PIN.
 ///
 /// Chaque point se remplit au fil de la saisie, avec un léger rebond sur le
-/// dernier chiffre. [pulsing] : les points pulsent ensemble pendant l'appel
+/// dernier chiffre. Refus ([PinTone.error] sans chiffre saisi) : tous pleins,
+/// en rouge. [pulsing] : les points pulsent ensemble pendant l'appel
 /// au serveur. Le nombre de chiffres saisis est annoncé aux lecteurs d'écran.
 class PinDots extends StatefulWidget {
   /// Crée un indicateur de points.
@@ -107,18 +104,17 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
     final colors = AppColors.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final filledColor = switch (widget.tone) {
-      PinTone.normal => colors.action,
+      PinTone.normal => colors.selectedBorder,
       PinTone.error => colors.error,
       PinTone.warning => colors.warning,
       PinTone.success => colors.success,
     };
     final filledCount = widget.filledCount;
-    // 8 points (code d'activation) : un peu plus serrés (12 px au lieu de 16).
-    final gap = widget.length > 6 ? 6.0 : 8.0;
+    // Code refusé : tous les points restent pleins, en rouge, jusqu'au
+    // prochain chiffre. La saisie est déjà vidée, l'annonce le dit.
+    final isRejected = widget.tone == PinTone.error && filledCount == 0;
     return Semantics(
-      label:
-          '$filledCount chiffre${filledCount > 1 ? 's' : ''} saisi'
-          '${filledCount > 1 ? 's' : ''} sur ${widget.length}',
+      label: pinProgressLabel(filledCount, widget.length),
       excludeSemantics: true,
       child: FadeTransition(
         // Pulsation : opacité 1 → 0,4 → 1.
@@ -130,13 +126,13 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(widget.length, (i) {
-            final filled = i < filledCount;
+            final filled = isRejected || i < filledCount;
             final dot = AnimatedContainer(
               duration: reduceMotion
                   ? Duration.zero
                   : const Duration(milliseconds: 120),
-              width: 14,
-              height: 14,
+              width: 18,
+              height: 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: filled ? filledColor : Colors.transparent,
@@ -149,7 +145,7 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
               ),
             );
             return Padding(
-              padding: EdgeInsets.symmetric(horizontal: gap),
+              padding: const EdgeInsets.symmetric(horizontal: 7),
               // Rebond du dernier chiffre saisi : 1 → 1,15 → 1.
               child: filled && i == filledCount - 1 && !reduceMotion
                   ? TweenAnimationBuilder<double>(
@@ -225,7 +221,7 @@ class _PinShakeState extends State<PinShake>
   }
 }
 
-/// Pavé numérique personnalisé — grille 3×4, pas de clavier système.
+/// Pavé numérique de l'app — grille 3×4 de touches, pas de clavier système.
 ///
 /// Disposition :
 /// ```
@@ -256,8 +252,8 @@ class PinNumpad extends StatelessWidget {
   /// et le blocage). Le pavé reste affiché pour éviter un saut de mise en page.
   final bool enabled;
 
-  /// Hauteur des touches ; par défaut 60, 56 sur un téléphone étroit, 52
-  /// sur un écran court (toujours au-dessus des 44 px du minimum tactile).
+  /// Hauteur des touches ; par défaut 64, 52 sur un écran court (toujours
+  /// au-dessus des 44 du minimum tactile).
   final double? keyHeight;
 
   static const List<List<String?>> _layout = [
@@ -281,172 +277,83 @@ class PinNumpad extends StatelessWidget {
     return KeyEventResult.ignored;
   }
 
+  static const double _gap = 10;
+
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final height =
-        keyHeight ??
-        (size.height < shortPinHeight
-            ? 52.0
-            : size.width < compactPinWidth
-            ? 56.0
-            : 60.0);
+    final height = keyHeight ?? (isShortPinScreen(context) ? 52.0 : 64.0);
     return Focus(
       autofocus: true,
       onKeyEvent: _onKeyEvent,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 150),
-        opacity: enabled ? 1 : 0.4,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: _layout.map((row) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Row(
-                children: row.map((key) {
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs,
-                      ),
-                      child: _buildKey(context, key, height),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (rowIndex, row) in _layout.indexed) ...[
+            if (rowIndex > 0) const SizedBox(height: _gap),
+            Row(
+              children: [
+                for (final (index, key) in row.indexed) ...[
+                  if (index > 0) const SizedBox(width: _gap),
+                  Expanded(
+                    child: SizedBox(
+                      height: height,
+                      child: switch (key) {
+                        null => null,
+                        'backspace' => _BackspaceKey(
+                          onTap: enabled ? onBackspace : null,
+                        ),
+                        final digit => _DigitKey(
+                          digit: digit,
+                          height: height,
+                          onTap: enabled ? () => onDigit(digit) : null,
+                        ),
+                      },
                     ),
-                  );
-                }).toList(),
-              ),
-            );
-          }).toList(),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildKey(BuildContext context, String? key, double height) {
-    if (key == null) return const SizedBox.shrink();
-    final colors = AppColors.of(context);
-
-    if (key == 'backspace') {
-      return _NumpadKey(
-        semanticLabel: 'Effacer',
-        plain: true,
-        height: height,
-        onTap: enabled ? onBackspace : null,
-        // Grande police : l'icône et le libellé se réduisent au lieu de
-        // déborder de la touche.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.backspace_outlined,
-                color: colors.textSecondary,
-                size: 22,
-              ),
-              Text(
-                'Effacer',
-                style: AppTypography.metaRegular.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return _NumpadKey(
-      semanticLabel: key,
-      height: height,
-      onTap: enabled ? () => onDigit(key) : null,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          key,
-          style: AppTypography.figureLarge.copyWith(
-            fontWeight: FontWeight.w500,
-            color: colors.textPrimary,
-          ),
-        ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
-/// Touche du pavé : se resserre (échelle 0,96, 90 ms) sous le doigt, sans
-/// ripple, avec une vibration légère.
-class _NumpadKey extends StatefulWidget {
-  const _NumpadKey({
-    required this.child,
-    required this.semanticLabel,
+/// Une touche de chiffre, avec le relief et la vibration légère de l'app.
+class _DigitKey extends StatelessWidget {
+  const _DigitKey({
+    required this.digit,
     required this.height,
-    this.onTap,
-    this.plain = false,
+    required this.onTap,
   });
 
-  final Widget child;
-  final String semanticLabel;
+  final String digit;
   final double height;
   final VoidCallback? onTap;
-
-  /// Touche de fonction : sans fond ni filet.
-  final bool plain;
-
-  @override
-  State<_NumpadKey> createState() => _NumpadKeyState();
-}
-
-class _NumpadKeyState extends State<_NumpadKey> {
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (_pressed != value) setState(() => _pressed = value);
-  }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final onTap = widget.onTap;
-    final radius = BorderRadius.circular(AppSpacing.radiusSurface);
-    final handleTap = onTap == null
-        ? null
-        : () {
-            unawaited(HapticFeedback.selectionClick());
-            onTap();
-          };
+    final handleTap = _withHaptics(onTap);
     return Semantics(
       button: true,
       enabled: onTap != null,
-      label: widget.semanticLabel,
-      // L'action vit sur ce nœud : `excludeSemantics` masque celle du
-      // détecteur, et TalkBack ne pourrait sinon pas activer la touche.
+      label: digit,
+      // L'action vit sur ce nœud : `excludeSemantics` masque celle de la
+      // touche, et TalkBack ne pourrait sinon pas l'activer.
       onTap: handleTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: handleTap == null ? null : (_) => _setPressed(true),
-        onTapUp: handleTap == null ? null : (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
+      child: KeySurface(
         onTap: handleTap,
-        child: AnimatedScale(
-          scale: _pressed ? 0.96 : 1,
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 90),
-          curve: Curves.easeOut,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
-            height: widget.height,
-            decoration: BoxDecoration(
-              color: widget.plain
-                  ? Colors.transparent
-                  : _pressed
-                  ? colors.surfaceSunken
-                  : colors.surface,
-              borderRadius: radius,
-              border: widget.plain ? null : Border.all(color: colors.border),
+        minHeight: height,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            digit,
+            style: AppTypography.figureInput.copyWith(
+              color: onTap == null ? colors.textSecondary : colors.textPrimary,
             ),
-            child: Center(child: widget.child),
           ),
         ),
       ),
@@ -454,69 +361,147 @@ class _NumpadKeyState extends State<_NumpadKey> {
   }
 }
 
-/// Ligne de message sous les points du code (erreur, tentatives restantes,
-/// blocage). Hauteur réservée pour éviter un saut de mise en page ; annoncée
-/// par les lecteurs d'écran.
-class PinMessage extends StatelessWidget {
-  /// Crée une ligne de message.
-  const PinMessage({
-    this.title,
-    this.detail,
-    this.tone = PinTone.error,
+/// « Effacer » : une icône sans relief, pour ne pas la confondre avec un
+/// chiffre.
+class _BackspaceKey extends StatelessWidget {
+  const _BackspaceKey({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final handleTap = _withHaptics(onTap);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: 'Effacer',
+      onTap: handleTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: handleTap,
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
+        ),
+        child: Center(
+          child: Icon(
+            AppIcons.backspace,
+            size: 26,
+            color: onTap == null ? colors.textSecondary : colors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+VoidCallback? _withHaptics(VoidCallback? onTap) => onTap == null
+    ? null
+    : () {
+        unawaited(HapticFeedback.selectionClick());
+        onTap();
+      };
+
+/// Cases d'un code donné par quelqu'un d'autre (code d'activation à
+/// 8 chiffres) : les chiffres restent visibles, pour les relire. Un code
+/// secret, lui, s'affiche en [PinDots].
+class CodeCells extends StatelessWidget {
+  /// Crée les cases.
+  const CodeCells({
+    required this.value,
+    required this.length,
+    this.hasError = false,
     super.key,
   });
 
-  /// Titre en gras (« PIN incorrect »), ou null.
-  final String? title;
+  /// Chiffres saisis.
+  final String value;
 
-  /// Détail (« Il vous reste 3 tentatives. »), ou null.
-  final String? detail;
+  /// Nombre de cases, coupées en deux groupes égaux.
+  final int length;
 
-  /// Couleur du message ; [PinTone.normal] : couleur neutre.
+  /// Code refusé : cases cerclées de rouge.
+  final bool hasError;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final count = value.length;
+    return Semantics(
+      label: pinProgressLabel(count, length),
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          children: [
+            for (var i = 0; i < length; i++) ...[
+              if (i > 0) SizedBox(width: i == length ~/ 2 ? 14 : 6),
+              Container(
+                width: 36,
+                height: 50,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusFilter),
+                  border: Border.all(
+                    color: hasError
+                        ? colors.error
+                        : i == count
+                        ? colors.textPrimary
+                        : colors.borderStrong,
+                    width: hasError || i == count ? 2 : 1.5,
+                  ),
+                ),
+                child: Text(
+                  i < count ? value[i] : '',
+                  // La case ne grandit pas : le texte non plus.
+                  textScaler: TextScaler.noScaling,
+                  style: AppTypography.figureLarge.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « 3 chiffres saisis sur 6 », pour les lecteurs d'écran.
+String pinProgressLabel(int count, int length) {
+  final plural = count > 1 ? 's' : '';
+  return '$count chiffre$plural saisi$plural sur $length';
+}
+
+/// Message sous les points du code (PIN incorrect, vérification) : une phrase
+/// dans la couleur de l'état, annoncée par les lecteurs d'écran.
+class PinMessage extends StatelessWidget {
+  /// Crée le message.
+  const PinMessage(this.text, {this.tone = PinTone.error, super.key});
+
+  /// Texte.
+  final String text;
+
+  /// Couleur ; [PinTone.normal] : couleur neutre.
   final PinTone tone;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final color = switch (tone) {
-      PinTone.normal => colors.textSecondary,
-      PinTone.error => colors.error,
-      PinTone.warning => colors.warning,
-      PinTone.success => colors.success,
-    };
-    final title = this.title;
-    final detail = this.detail;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        child: title == null && detail == null
-            ? const SizedBox(key: ValueKey('empty'))
-            : Semantics(
-                key: ValueKey('$title|$detail'),
-                liveRegion: true,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (title != null)
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.meta.copyWith(color: color),
-                      ),
-                    if (detail != null)
-                      Text(
-                        detail,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.metaRegular.copyWith(
-                          // Sous un titre coloré, le détail reste neutre :
-                          // le titre porte l'état.
-                          color: title == null ? color : colors.textSecondary,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: AppTypography.label.copyWith(
+          color: switch (tone) {
+            PinTone.normal => colors.textSecondary,
+            PinTone.error => colors.error,
+            PinTone.warning => colors.warning,
+            PinTone.success => colors.success,
+          },
+        ),
       ),
     );
   }

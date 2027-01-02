@@ -7,10 +7,10 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/index.dart';
 
 /// Hauteur de la zone caméra du scanner de vente.
-const double saleScannerPanelHeight = 260;
+const double saleScannerPanelHeight = 300;
 
-/// Zone caméra du scanner de vente : image pleine largeur, cadre de visée au
-/// trait de la couleur de marque et consigne en bas.
+/// Zone caméra du scanner de vente : l'image, un cadre de visée et la consigne
+/// en bas.
 ///
 /// Le [MobileScanner] n'est monté que si [isActive] : le démonter libère la
 /// caméra (feuille ouverte, page recouverte).
@@ -19,11 +19,8 @@ class SaleScannerPanel extends StatelessWidget {
   const SaleScannerPanel({
     required this.controller,
     required this.isActive,
-    required this.isPermissionGranted,
     required this.isCheckingPermission,
     required this.onDetect,
-    required this.onOpenAppSettings,
-    required this.onManualEntry,
     super.key,
   });
 
@@ -33,113 +30,41 @@ class SaleScannerPanel extends StatelessWidget {
   /// La caméra doit tourner (sinon fond sombre en pause).
   final bool isActive;
 
-  /// Permission caméra accordée.
-  final bool isPermissionGranted;
-
   /// Demande de permission en cours.
   final bool isCheckingPermission;
 
   /// Appelé à chaque détection de code-barres.
   final void Function(BarcodeCapture) onDetect;
 
-  /// Ouvre les réglages système (permission refusée).
-  final VoidCallback onOpenAppSettings;
-
-  /// Revient à la saisie du code au clavier (permission refusée).
-  final VoidCallback onManualEntry;
-
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: saleScannerPanelHeight,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusBanner),
       child: ColoredBox(
         color: AppColors.cameraBackground,
-        child: switch ((isCheckingPermission, isPermissionGranted)) {
-          (true, _) => const Center(child: AppLoadingIndicator()),
-          (false, false) => _PermissionDenied(
-            onOpen: onOpenAppSettings,
-            onManualEntry: onManualEntry,
-          ),
-          _ => Stack(
-            fit: StackFit.expand,
-            children: [
-              if (isActive)
-                MobileScanner(controller: controller, onDetect: onDetect),
-              const CustomPaint(painter: _ViewfinderPainter()),
-              Positioned(
-                left: AppSpacing.md,
-                right: AppSpacing.md,
-                bottom: AppSpacing.md - 2,
-                child: Text(
-                  'Placez le code-barres dans le cadre',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body.copyWith(color: AppColors.onCamera),
-                ),
+        child: isCheckingPermission
+            ? const Center(child: AppLoadingIndicator())
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (isActive)
+                    MobileScanner(controller: controller, onDetect: onDetect),
+                  const CustomPaint(painter: _ViewfinderPainter()),
+                  Positioned(
+                    left: AppSpacing.md,
+                    right: AppSpacing.md,
+                    bottom: AppSpacing.md,
+                    child: Text(
+                      'Placez le code-barres dans le cadre',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.weight(
+                        AppTypography.bodyStrong,
+                        600,
+                      ).copyWith(color: AppColors.onCamera),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        },
-      ),
-    );
-  }
-}
-
-class _PermissionDenied extends StatelessWidget {
-  const _PermissionDenied({required this.onOpen, required this.onManualEntry});
-
-  final VoidCallback onOpen;
-  final VoidCallback onManualEntry;
-
-  @override
-  Widget build(BuildContext context) {
-    final brand = AppColors.dark.action;
-    // Zone de hauteur fixe : défilante pour les écrans étroits et les grands
-    // textes (les deux actions passent alors sur deux lignes).
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.no_photography_outlined,
-              color: AppColors.onCamera,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'La caméra est bloquée',
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyStrong.copyWith(
-                color: AppColors.onCamera,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Autorisez l’accès à la caméra pour scanner les codes-barres.',
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.body.copyWith(color: AppColors.onCamera),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.sm,
-              children: [
-                TextButton(
-                  onPressed: onOpen,
-                  style: TextButton.styleFrom(foregroundColor: brand),
-                  child: const Text('Autoriser'),
-                ),
-                TextButton(
-                  onPressed: onManualEntry,
-                  style: TextButton.styleFrom(foregroundColor: brand),
-                  child: const Text('Saisir le code à la main'),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -154,12 +79,12 @@ class _ViewfinderPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromCenter(
       center: size.center(Offset.zero).translate(0, -AppSpacing.sm),
-      width: (size.width - AppSpacing.xxl).clamp(0, 220),
-      height: (size.height - AppSpacing.xxl).clamp(0, 110),
+      width: (size.width - AppSpacing.xxl).clamp(0, 270),
+      height: (size.height - 2 * AppSpacing.xxl - AppSpacing.xl).clamp(0, 150),
     );
     final hole = RRect.fromRectAndRadius(
       rect,
-      const Radius.circular(AppSpacing.radiusControl),
+      const Radius.circular(AppSpacing.radiusBanner),
     );
 
     canvas
@@ -173,8 +98,8 @@ class _ViewfinderPainter extends CustomPainter {
       ..drawRRect(
         hole,
         Paint()
-          ..color = AppColors.light.brand
-          ..strokeWidth = 2
+          ..color = AppColors.dark.selectedBorder
+          ..strokeWidth = 3
           ..style = PaintingStyle.stroke,
       );
   }

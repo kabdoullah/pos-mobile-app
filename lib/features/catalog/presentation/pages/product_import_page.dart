@@ -10,6 +10,8 @@ import '../../../../core/network/error_mapper.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/product_import_result.dart';
 import '../providers/product_import_providers.dart';
@@ -122,147 +124,156 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final result = _result;
-    final file = _selectedFile;
+    return Scaffold(
+      appBar: const PageAppBar(title: 'Importer des produits'),
+      body: ContentWidth(
+        child: result == null ? _steps(context) : _ImportReport(result: result),
+      ),
+      bottomNavigationBar: BottomActionBar(
+        child: ContentWidth.bottom(
+          child: result == null
+              ? PrimaryButton(
+                  label: 'Importer les produits',
+                  height: AppSpacing.buttonHeight,
+                  isProminent: true,
+                  isLoading: _isImporting,
+                  onPressed: _selectedFile == null || _isImporting
+                      ? null
+                      : _import,
+                )
+              : _ReportActions(
+                  canRetry: result.failedCount > 0,
+                  onRetry: _pickFile,
+                  onDone: () => Navigator.of(context).maybePop(),
+                ),
+        ),
+      ),
+    );
+  }
 
-    final Widget body;
-    final List<Widget> footer;
-    if (result != null) {
-      body = _ImportReport(result: result);
-      footer = [
-        PrimaryButton(
-          label: 'Terminé',
-          onPressed: () => Navigator.of(context).maybePop(),
+  Widget _steps(BuildContext context) {
+    final colors = AppColors.of(context);
+    final file = _selectedFile;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.lg,
+      ),
+      children: [
+        Text(
+          'Beaucoup de produits ? Ajoutez-les d’un coup depuis un tableau.',
+          style: AppTypography.body.copyWith(color: colors.textSecondary),
         ),
-        if (result.failedCount > 0) ...[
-          const SizedBox(height: AppSpacing.sm),
-          SecondaryButton(
-            label: 'Corriger et réimporter',
-            onPressed: _isImporting ? null : _pickFile,
-          ),
-        ],
-      ];
-    } else {
-      body = ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.lg,
+        _Step(
+          number: 1,
+          title: 'Récupérez le modèle',
+          message: 'Un fichier Excel prêt à remplir.',
+          children: [
+            SecondaryButton(
+              label: 'Partager le modèle Excel',
+              icon: AppIcons.export,
+              isLoading: _downloadingFormat == 'xlsx',
+              onPressed: _downloadingFormat != null
+                  ? null
+                  : () => _downloadTemplate('xlsx'),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _downloadingFormat != null
+                    ? null
+                    : () => _downloadTemplate('csv'),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                child: const Text('ou au format CSV'),
+              ),
+            ),
+          ],
         ),
+        const _Step(
+          number: 2,
+          title: 'Remplissez une ligne par produit',
+          message: 'Colonnes : nom, code-barres, prix unitaire, stock.',
+        ),
+        _Step(
+          number: 3,
+          title: 'Choisissez le fichier',
+          message: file?.uri.pathSegments.last ?? 'Un fichier Excel ou CSV.',
+          children: [
+            SecondaryButton(
+              label: file == null ? 'Choisir un fichier' : 'Changer de fichier',
+              icon: AppIcons.fileText,
+              onPressed: _isImporting ? null : _pickFile,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Étape numérotée : pastille, titre, explication et actions.
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.number,
+    required this.title,
+    required this.message,
+    this.children = const [],
+  });
+
+  final int number;
+  final String title;
+  final String message;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.border)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Step(
-            number: 1,
-            title: 'Récupérez le modèle',
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.actionSubtle,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$number',
+              textScaler: TextScaler.noScaling,
+              style: AppTypography.price.copyWith(color: colors.textPrimary),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SecondaryButton(
-                  label: 'Partager le modèle Excel',
-                  isLoading: _downloadingFormat == 'xlsx',
-                  onPressed: _downloadingFormat != null
-                      ? null
-                      : () => _downloadTemplate('xlsx'),
+                Text(
+                  title,
+                  style: AppTypography.weight(
+                    AppTypography.heading,
+                    800,
+                  ).copyWith(color: colors.textPrimary, height: 1.4),
                 ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: _downloadingFormat != null
-                        ? null
-                        : () => _downloadTemplate('csv'),
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    child: const Text('ou au format CSV'),
+                Text(
+                  message,
+                  style: AppTypography.metaRegular.copyWith(
+                    color: colors.textSecondary,
                   ),
                 ),
+                if (children.isNotEmpty) const SizedBox(height: 10),
+                ...children,
               ],
-            ),
-          ),
-          _Step(
-            number: 2,
-            title: 'Remplissez une ligne par produit',
-            child: Text(
-              'Colonnes : nom, code-barres, prix unitaire, stock',
-              style: AppTypography.metaRegular.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ),
-          _Step(
-            number: 3,
-            title: 'Choisissez le fichier',
-            child: file == null
-                ? SecondaryButton(
-                    label: 'Choisir un fichier',
-                    onPressed: _isImporting ? null : _pickFile,
-                  )
-                : DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: Border.all(color: colors.borderStrong),
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.radiusControl,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: AppSpacing.sm + 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              file.uri.pathSegments.last,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _isImporting ? null : _pickFile,
-                            child: const Text('Changer'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-          ),
-        ],
-      );
-      footer = [
-        PrimaryButton(
-          label: 'Importer les produits',
-          isLoading: _isImporting,
-          onPressed: (file == null || _isImporting) ? null : _import,
-        ),
-      ];
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('Importer des produits'),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: body),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              border: Border(top: BorderSide(color: colors.border)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm + AppSpacing.xs,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: footer,
-                ),
-              ),
             ),
           ),
         ],
@@ -271,56 +282,41 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
   }
 }
 
-/// Étape numérotée : pastille, titre, contenu.
-class _Step extends StatelessWidget {
-  const _Step({required this.number, required this.title, required this.child});
+/// « Corriger et réimporter » et « Terminé », côte à côte si la place le
+/// permet.
+class _ReportActions extends StatelessWidget {
+  const _ReportActions({
+    required this.canRetry,
+    required this.onRetry,
+    required this.onDone,
+  });
 
-  final int number;
-  final String title;
-  final Widget child;
+  final bool canRetry;
+  final VoidCallback onRetry;
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surfaceSunken,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox.square(
-              dimension: 28,
-              child: Center(
-                child: Text(
-                  '$number',
-                  style: AppTypography.meta.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm + 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(title, style: AppTypography.bodyStrong),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                child,
-              ],
-            ),
-          ),
-        ],
-      ),
+    final done = PrimaryButton(label: 'Terminé', height: 58, onPressed: onDone);
+    if (!canRetry) return done;
+    final retry = SecondaryButton(
+      label: 'Corriger et réimporter',
+      height: 58,
+      onPressed: onRetry,
+    );
+    if (context.hasLargeText || context.isSmallScreen) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.sm,
+        children: [done, retry],
+      );
+    }
+    return Row(
+      spacing: 10,
+      children: [
+        Expanded(child: retry),
+        SizedBox(width: 130, child: done),
+      ],
     );
   }
 }
@@ -340,64 +336,55 @@ class _ImportReport extends StatelessWidget {
     final created = result.createdCount;
     final failed = result.failedCount;
     return ListView(
-      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
+        AppSpacing.lg,
+      ),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StatusIndicator(
-                label: created <= 1
-                    ? '$created produit importé'
-                    : '$created produits importés',
-                tone: StatusTone.success,
-                emphasized: true,
-              ),
-              if (failed > 0) ...[
-                const SizedBox(height: AppSpacing.xs),
-                StatusIndicator(
-                  label: failed == 1
-                      ? '1 ligne à corriger'
-                      : '$failed lignes à corriger',
-                  tone: StatusTone.error,
-                  emphasized: true,
-                ),
-              ],
-            ],
+        if (created > 0)
+          NoticeBanner(
+            tone: StatusTone.success,
+            title: created == 1
+                ? '1 produit importé'
+                : '$created produits importés',
+            message: created == 1
+                ? 'Il est déjà dans Vendre et dans Stock.'
+                : 'Ils sont déjà dans Vendre et dans Stock.',
           ),
-        ),
+        if (failed > 0) ...[
+          const SizedBox(height: 14),
+          NoticeBanner(
+            tone: StatusTone.warning,
+            title: failed == 1
+                ? '1 ligne à corriger'
+                : '$failed lignes à corriger',
+            // Le serveur ne reconnaît un produit déjà importé qu'à son
+            // code-barres : réimporter tout le fichier créerait des doublons.
+            message:
+                '${created == 0 ? '' : 'Le reste est bien enregistré. '}'
+                'Ne gardez que ${failed == 1 ? 'cette ligne' : 'ces lignes'} '
+                'dans votre fichier, corrigez-${failed == 1 ? 'la' : 'les'}, '
+                'puis réimportez-le.',
+          ),
+        ],
         if (failures.isNotEmpty) ...[
-          const OverlineHeader('Lignes en erreur'),
-          FlatList(
-            children: [
-              for (final item in failures)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Ligne ${item.index + 1}',
-                          style: AppTypography.bodyStrong,
-                        ),
-                        Text(
-                          item.error ?? 'Erreur inconnue',
-                          style: AppTypography.metaRegular.copyWith(
-                            color: colors.error,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+          const SizedBox(height: 14),
+          const SectionHeader('Lignes en erreur'),
+          for (final item in failures)
+            MergeSemantics(
+              child: IconRow(
+                leading: IconTile(
+                  AppIcons.warning,
+                  size: 44,
+                  color: colors.warning,
+                  background: colors.warningSubtle,
                 ),
-            ],
-          ),
+                title: 'Ligne ${item.index + 1}',
+                subtitle: item.error ?? 'Erreur inconnue',
+              ),
+            ),
         ],
       ],
     );

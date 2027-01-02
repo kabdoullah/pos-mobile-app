@@ -5,9 +5,11 @@ import '../../../../core/widgets/index.dart';
 import '../../domain/entities/product.dart';
 import '../providers/catalog_providers.dart';
 import '../providers/product_image_providers.dart';
+import 'product_pictogram.dart';
 
 /// Vignette de la photo d'un produit (cache disque, téléchargée au besoin) ;
-/// pictogramme si le produit n'a pas de photo ou si elle est indisponible.
+/// [ProductPictogram] si le produit n'a pas de photo ou si elle est
+/// indisponible.
 class ProductThumbnail extends ConsumerWidget {
   /// Crée la vignette de [product], de [size] points de côté.
   const ProductThumbnail({required this.product, this.size = 44, super.key});
@@ -24,7 +26,11 @@ class ProductThumbnail extends ConsumerWidget {
     final image = version == null
         ? null
         : ref.watch(productImageProvider(product.id, version));
-    return AppThumbnail(image: image, size: size);
+    return AppThumbnail(
+      image: image,
+      size: size,
+      placeholder: ProductPictogram(product.name, size: size),
+    );
   }
 }
 

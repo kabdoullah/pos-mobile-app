@@ -1,16 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/category.dart';
 import '../providers/category_providers.dart';
-import '../widgets/category_name_dialog.dart';
+import '../widgets/category_sheet.dart';
 
-/// Gestion des catégories (menu de l'onglet Stock) : liste à plat avec le
-/// nombre de produits ; « Modifier » renomme ou supprime, impact annoncé.
+/// Gestion des catégories : le nombre de produits de chacune ; le crayon
+/// renomme ou supprime, impact annoncé.
 class CategoriesPage extends ConsumerWidget {
   /// Crée la page des catégories.
   const CategoriesPage({super.key});
@@ -30,19 +33,6 @@ class CategoriesPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final name = await showCategoryNameDialog(
-      context,
-      title: 'Nouvelle catégorie',
-      confirmLabel: 'Créer',
-    );
-    if (name == null || !context.mounted) return;
-    await _run(
-      context,
-      () => ref.read(categoryEditorProvider.notifier).create(name),
-    );
-  }
-
   /// « Modifier » : renommer ou supprimer (suppression confirmée).
   Future<void> _edit(
     BuildContext context,
@@ -50,7 +40,7 @@ class CategoriesPage extends ConsumerWidget {
     Category category,
     int productCount,
   ) async {
-    final result = await showCategoryEditDialog(
+    final result = await showCategoryEditSheet(
       context,
       name: category.name,
       productCount: productCount,
@@ -97,71 +87,83 @@ class CategoriesPage extends ConsumerWidget {
     final counts =
         ref.watch(categoryProductCountsProvider).value ?? const <String, int>{};
 
+    final categories = categoriesAsync.value ?? const <Category>[];
+    void add() => unawaited(createCategory(context, ref));
+
     return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('Catégories'),
-        actions: [
-          TextButton.icon(
-            onPressed: () => _add(context, ref),
-            icon: const Icon(Icons.add, size: 20),
-            label: const Text('Catégorie'),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
+      appBar: const PageAppBar(title: 'Catégories'),
       body: categoriesAsync.when(
         loading: () => const Padding(
           padding: EdgeInsets.all(AppSpacing.md),
           child: SkeletonBox(height: 56),
         ),
         error: (_, _) => EmptyState(
-          icon: Icons.error_outline,
+          icon: AppIcons.warning,
           title: 'Impossible de charger les catégories',
           message: 'Réessayez dans un instant.',
           actionLabel: 'Réessayer',
           onAction: () => ref.invalidate(categoriesProvider),
         ),
-        data: (categories) {
-          if (categories.isEmpty) {
-            return EmptyState(
-              icon: Icons.label_outline,
-              title: 'Aucune catégorie',
-              message: 'Regroupez vos produits : Boissons, Alimentation…',
-              actionLabel: 'Ajouter une catégorie',
-              onAction: () => _add(context, ref),
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.only(
-              top: AppSpacing.sm,
-              bottom: AppSpacing.lg,
-            ),
-            children: [
-              FlatList(
-                children: [
-                  for (final category in categories)
-                    _CategoryRow(
-                      name: category.name,
-                      count: counts[category.id] ?? 0,
-                      onEdit: () => _edit(
-                        context,
-                        ref,
-                        category,
-                        counts[category.id] ?? 0,
+        data: (categories) => categories.isEmpty
+            ? EmptyState(
+                icon: AppIcons.tag,
+                title: 'Aucune catégorie',
+                message:
+                    'Regroupez vos produits : Boissons, Alimentation… Vous les '
+                    'trouverez plus vite au moment de vendre.',
+                actionLabel: 'Ajouter une catégorie',
+                actionIcon: AppIcons.plus,
+                onAction: add,
+              )
+            : ContentWidth(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                  ),
+                  children: [
+                    Text(
+                      'Elles servent à trier vos écrans Vendre et Stock.',
+                      style: AppTypography.body.copyWith(
+                        color: AppColors.of(context).textSecondary,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 14),
+                    for (final category in categories)
+                      _CategoryRow(
+                        name: category.name,
+                        count: counts[category.id] ?? 0,
+                        onEdit: () => _edit(
+                          context,
+                          ref,
+                          category,
+                          counts[category.id] ?? 0,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ],
-          );
-        },
       ),
+      bottomNavigationBar: categories.isEmpty
+          ? null
+          : BottomActionBar(
+              child: ContentWidth.bottom(
+                child: PrimaryButton(
+                  label: 'Ajouter une catégorie',
+                  icon: AppIcons.plus,
+                  height: 58,
+                  onPressed: add,
+                ),
+              ),
+            ),
     );
   }
 }
 
-/// Catégorie : nom, nombre de produits, « Modifier ».
+/// Catégorie : nom, nombre de produits, crayon. Toute la ligne ouvre
+/// « Modifier la catégorie ».
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
     required this.name,
@@ -174,48 +176,24 @@ class _CategoryRow extends StatelessWidget {
   final VoidCallback onEdit;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return InkWell(
-      onTap: onEdit,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.sm,
-            AppSpacing.xs,
-            AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: AppTypography.bodyStrong),
-                    Text(
-                      count <= 1 ? '$count produit' : '$count produits',
-                      style: AppTypography.metaRegular.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Semantics(
-                label: 'Modifier $name',
-                button: true,
-                excludeSemantics: true,
-                child: TextButton(
-                  onPressed: onEdit,
-                  child: const Text('Modifier'),
-                ),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => Semantics(
+    label: 'Modifier $name, $count ${count <= 1 ? 'produit' : 'produits'}',
+    button: true,
+    excludeSemantics: true,
+    onTap: onEdit,
+    child: IconRow(
+      leading: const IconTile(AppIcons.tag, size: 44),
+      title: name,
+      subtitle: '$count ${count <= 1 ? 'produit' : 'produits'}',
+      trailing: SizedBox.square(
+        dimension: AppSpacing.minTapTarget,
+        child: Icon(
+          AppIcons.pencilSimple,
+          size: 22,
+          color: AppColors.of(context).textPrimary,
         ),
       ),
-    );
-  }
+      onTap: onEdit,
+    ),
+  );
 }

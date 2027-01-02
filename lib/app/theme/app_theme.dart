@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Fabrique du thème (v3 « Cacao, Teal & Indigo »).
+/// Fabrique du thème « Les touches ».
 ///
 /// Material 3 reste le socle technique ; c'est le thème qui efface
 /// l'esthétique Material : pas d'ondulation (le retour de pression est un
@@ -33,10 +34,10 @@ class AppTheme {
       onPrimary: c.onAction,
       primaryContainer: c.actionSubtle,
       onPrimaryContainer: c.onActionSubtle,
-      secondary: c.success,
+      secondary: c.actionText,
       onSecondary: c.surface,
-      secondaryContainer: c.successSubtle,
-      onSecondaryContainer: c.success,
+      secondaryContainer: c.actionSubtle,
+      onSecondaryContainer: c.onActionSubtle,
       tertiary: c.warning,
       onTertiary: c.surface,
       tertiaryContainer: c.warningSubtle,
@@ -58,11 +59,20 @@ class AppTheme {
       outlineVariant: c.border,
       inverseSurface: c.textPrimary,
       onInverseSurface: c.canvas,
-      inversePrimary: c.brand,
-      scrim: c.textPrimary.withValues(alpha: 0.5),
+      // Lien posé sur `inverseSurface` : celui de l'autre mode.
+      inversePrimary: brightness == Brightness.light
+          ? AppColors.dark.actionText
+          : AppColors.light.actionText,
+      scrim: _scrim(c, brightness),
       shadow: c.elevationShadow,
     );
   }
+
+  /// Voile sous une feuille ou un dialogue.
+  static Color _scrim(AppColors c, Brightness brightness) =>
+      brightness == Brightness.light
+      ? c.textPrimary.withValues(alpha: 0.62)
+      : Colors.black.withValues(alpha: 0.7);
 
   static ThemeData _build(AppColors c, Brightness brightness) {
     final cs = _colorScheme(c, brightness);
@@ -98,7 +108,7 @@ class AppTheme {
         thickness: 1,
         space: AppSpacing.md,
       ),
-      snackBarTheme: _buildSnackBarTheme(c),
+      snackBarTheme: _buildSnackBarTheme(c, cs),
       dialogTheme: _buildDialogTheme(c, brightness),
       bottomSheetTheme: _buildBottomSheetTheme(c, brightness),
       popupMenuTheme: _buildPopupMenuTheme(c),
@@ -114,16 +124,27 @@ class AppTheme {
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: c.action,
+        color: c.selectedBorder,
         linearTrackColor: c.surfaceSunken,
         circularTrackColor: c.surfaceSunken,
+      ),
+      datePickerTheme: DatePickerThemeData(
+        // Par défaut, le jour courant prend `primary` : trop foncé en sombre.
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return c.onAction;
+          return states.contains(WidgetState.disabled)
+              ? c.textSecondary
+              : c.actionText;
+        }),
+        todayBorder: BorderSide(color: c.selectedBorder),
       ),
       switchTheme: _buildSwitchTheme(c),
       checkboxTheme: _buildCheckboxTheme(c),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? c.action : c.borderStrong,
+          (states) => states.contains(WidgetState.selected)
+              ? c.selectedBorder
+              : c.borderStrong,
         ),
       ),
     );
@@ -151,6 +172,24 @@ class AppTheme {
 
   /// Barre d'application posée sur le fond d'écran, sans ombre ni teinte au
   /// défilement.
+  /// Barres système d'Android : l'app se voit derrière, icônes lisibles sur le
+  /// thème [brightness].
+  ///
+  /// Les styles tout prêts de Flutter ([SystemUiOverlayStyle.dark], `light`)
+  /// peignent en noir la zone des gestes : ne pas les utiliser.
+  static SystemUiOverlayStyle systemBars(Brightness brightness) {
+    final icons = brightness == Brightness.dark
+        ? Brightness.light
+        : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      statusBarBrightness: brightness,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: icons,
+    );
+  }
+
   static AppBarTheme _buildAppBarTheme(AppColors c) {
     return AppBarTheme(
       backgroundColor: c.canvas,
@@ -193,10 +232,10 @@ class AppTheme {
     );
   }
 
-  /// Champ : surface, filet `borderStrong` (3:1), focus 2 dp `action`,
-  /// erreur 2 dp `error`, rayon 8, 48 dp de haut.
+  /// Champ : surface, contour `borderStrong` (3:1), 2 pt en saisie
+  /// (`textPrimary`) et en erreur (`error`).
   static InputDecorationTheme _buildInputDecorationTheme(AppColors c) {
-    OutlineInputBorder border(Color color, [double width = 1]) =>
+    OutlineInputBorder border(Color color, [double width = 1.5]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
           borderSide: BorderSide(color: color, width: width),
@@ -207,7 +246,7 @@ class AppTheme {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: border(c.borderStrong),
       enabledBorder: border(c.borderStrong),
-      focusedBorder: border(c.action, 2),
+      focusedBorder: border(c.textPrimary, 2),
       errorBorder: border(c.error, 2),
       focusedErrorBorder: border(c.error, 2),
       disabledBorder: border(c.border),
@@ -232,8 +271,9 @@ class AppTheme {
         return c.action;
       }),
       foregroundColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.disabled) ? c.textDisabled : c.onAction,
+        (states) => states.contains(WidgetState.disabled)
+            ? c.textSecondary
+            : c.onAction,
       ),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       elevation: const WidgetStatePropertyAll(0),
@@ -265,7 +305,7 @@ class AppTheme {
         }),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? c.textDisabled
+              ? c.textSecondary
               : c.textPrimary,
         ),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -292,14 +332,14 @@ class AppTheme {
     );
   }
 
-  /// Action tertiaire (Voir tout, Vider) : texte `actionText` 16/600, 48 dp
-  /// (cacao 700 : le cacao 600 ne passe pas l'AA sur le fond).
+  /// Action tertiaire (Voir tout, Vider) : texte `actionText`, 44 de haut
+  /// ([AppColors.action] ne passe pas l'AA sur le fond en sombre).
   static TextButtonThemeData _buildTextButtonTheme(AppColors c) {
     return TextButtonThemeData(
       style: ButtonStyle(
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? c.textDisabled
+              ? c.textSecondary
               : c.actionText,
         ),
         backgroundColor: WidgetStateProperty.resolveWith(
@@ -309,7 +349,7 @@ class AppTheme {
         ),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         minimumSize: const WidgetStatePropertyAll(
-          Size(48, AppSpacing.buttonHeightSm),
+          Size(48, AppSpacing.minTapTarget),
         ),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 10),
@@ -353,7 +393,7 @@ class AppTheme {
               : c.surfaceSunken,
         ),
         foregroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) return c.textDisabled;
+          if (states.contains(WidgetState.disabled)) return c.textSecondary;
           return states.contains(WidgetState.selected)
               ? c.textPrimary
               : c.textSecondary;
@@ -368,8 +408,8 @@ class AppTheme {
         ),
         textStyle: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppTypography.bodyStrong.copyWith(fontWeight: FontWeight.w600)
-              : AppTypography.bodyStrong,
+              ? AppTypography.bodyStrong
+              : AppTypography.weight(AppTypography.bodyStrong, 600),
         ),
       ),
     );
@@ -379,17 +419,15 @@ class AppTheme {
   static TabBarThemeData _buildTabBarTheme(AppColors c) {
     return TabBarThemeData(
       indicator: UnderlineTabIndicator(
-        borderSide: BorderSide(color: c.action, width: 2),
+        borderSide: BorderSide(color: c.selectedBorder, width: 2),
       ),
       indicatorSize: TabBarIndicatorSize.label,
       dividerColor: c.border,
       dividerHeight: 1,
       labelColor: c.textPrimary,
       unselectedLabelColor: c.textSecondary,
-      labelStyle: AppTypography.bodyStrong.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      unselectedLabelStyle: AppTypography.bodyStrong,
+      labelStyle: AppTypography.bodyStrong,
+      unselectedLabelStyle: AppTypography.weight(AppTypography.bodyStrong, 600),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
     );
@@ -415,36 +453,32 @@ class AppTheme {
       ),
       side: WidgetStateBorderSide.resolveWith(
         (states) => BorderSide(
-          color: states.contains(WidgetState.selected) ? c.action : c.border,
+          color: states.contains(WidgetState.selected)
+              ? c.selectedBorder
+              : c.keyBorder,
         ),
       ),
     );
   }
 
-  /// Filet des surfaces flottantes : seulement en sombre, où l'ombre ne se
-  /// voit pas ; en clair, l'ombre seule suffit.
-  static BorderSide _floatingSide(AppColors c, Brightness brightness) =>
-      brightness == Brightness.dark
-      ? BorderSide(color: c.border)
-      : BorderSide.none;
-
-  /// Dialogue : surface, rayon 12, ombre niveau 1 (filet en sombre).
+  /// Dialogue : surface, rayon 24, filet, sans ombre (le voile suffit).
   static DialogThemeData _buildDialogTheme(AppColors c, Brightness brightness) {
     return DialogThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 8,
-      shadowColor: c.elevationShadow.withValues(alpha: 0.12),
+      barrierColor: _scrim(c, brightness),
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSurface),
-        side: _floatingSide(c, brightness),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSheet),
+        side: BorderSide(color: c.border),
       ),
-      titleTextStyle: AppTypography.sectionTitle.copyWith(color: c.textPrimary),
+      titleTextStyle: AppTypography.dialogTitle.copyWith(color: c.textPrimary),
       contentTextStyle: AppTypography.body.copyWith(color: c.textPrimary),
     );
   }
 
-  /// Feuille : surface, rayon 12 en haut, sans poignée, ombre niveau 1.
+  /// Feuille : surface, rayon 24 en haut, filet, sans ombre. Ouverte par
+  /// `showAppSheet`, qui ajoute la poignée et la forme flottante d'iPhone.
   static BottomSheetThemeData _buildBottomSheetTheme(
     AppColors c,
     Brightness brightness,
@@ -452,16 +486,16 @@ class AppTheme {
     return BottomSheetThemeData(
       backgroundColor: c.surface,
       modalBackgroundColor: c.surface,
+      modalBarrierColor: _scrim(c, brightness),
       surfaceTintColor: Colors.transparent,
-      elevation: 8,
-      modalElevation: 8,
-      shadowColor: c.elevationShadow.withValues(alpha: 0.12),
+      elevation: 0,
+      modalElevation: 0,
       showDragHandle: false,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppSpacing.radiusSurface),
+          top: Radius.circular(AppSpacing.radiusSheet),
         ),
-        side: _floatingSide(c, brightness),
+        side: BorderSide(color: c.border),
       ),
     );
   }
@@ -480,12 +514,12 @@ class AppTheme {
     );
   }
 
-  /// Toast : fond `textPrimary`, texte `canvas`, rayon 8.
-  static SnackBarThemeData _buildSnackBarTheme(AppColors c) {
+  /// Message bref : fond `textPrimary`, texte `canvas`, action en clair.
+  static SnackBarThemeData _buildSnackBarTheme(AppColors c, ColorScheme cs) {
     return SnackBarThemeData(
       backgroundColor: c.textPrimary,
       contentTextStyle: AppTypography.bodyStrong.copyWith(color: c.canvas),
-      actionTextColor: c.canvas,
+      actionTextColor: cs.inversePrimary,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -501,8 +535,9 @@ class AppTheme {
             states.contains(WidgetState.selected) ? c.onAction : c.borderStrong,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.selected) ? c.action : c.surfaceSunken,
+        (states) => states.contains(WidgetState.selected)
+            ? c.action
+            : Colors.transparent,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) =>

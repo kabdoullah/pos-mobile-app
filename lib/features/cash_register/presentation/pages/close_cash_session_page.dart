@@ -8,27 +8,39 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../auth/presentation/providers/permissions_provider.dart';
+import '../../../home/presentation/providers/home_providers.dart';
 import '../../../sales/presentation/widgets/amount_input.dart';
+import '../../../sales/presentation/widgets/confirmation_header.dart';
+import '../../../sales/presentation/widgets/late_tap_guard.dart';
+import '../../../sales/presentation/widgets/sale_step_layout.dart';
+import '../../../subscription/domain/entities/subscription.dart';
+import '../../../subscription/presentation/providers/subscription_providers.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
 import '../../domain/entities/cash_count.dart';
 import '../../domain/entities/cash_session.dart';
 import '../../domain/entities/cash_summary.dart';
 import '../../domain/repositories/cash_register_repository.dart';
 import '../cash_register_messages.dart';
 import '../providers/cash_register_providers.dart';
+import '../widgets/cash_calculation.dart';
 import '../widgets/cash_count_form.dart';
-import '../widgets/cash_notice_banner.dart';
-import '../widgets/discrepancy_badge.dart';
+import '../widgets/cash_page.dart';
+import '../widgets/cash_session_row.dart';
+import '../widgets/discrepancy.dart';
 import 'open_cash_session_page.dart';
-import '../../../subscription/domain/entities/subscription.dart';
-import '../../../subscription/presentation/providers/subscription_providers.dart';
-import '../../../subscription/presentation/widgets/upgrade_sheet.dart';
 
 /// Suite d'une clôture.
 enum CloseFollowUp {
-  /// Détail de la session clôturée (clôture ordinaire).
+  /// Bilan de la journée (clôture ordinaire).
   details,
 
   /// Passation par le sortant (TD-5) : il rend la main, le choix du profil
@@ -47,10 +59,9 @@ enum CloseFollowUp {
       values.firstWhere((v) => v.name == value, orElse: () => details);
 }
 
-/// Clôture de la caisse en deux étapes : comptage (billets et pièces, ou
-/// total seulement) sans le solde attendu, puis récapitulatif avec l'écart
-/// (équilibrée, excédent, déficit), commentaire obligatoire en cas d'écart et
-/// confirmation.
+/// Clôture de la caisse en deux étapes : comptage du tiroir sans le montant
+/// attendu, puis l'écart, avec une explication obligatoire s'il y en a un, et
+/// une confirmation. Une clôture ordinaire finit sur le bilan de la journée.
 class CloseCashSessionPage extends ConsumerStatefulWidget {
   /// Crée l'écran de clôture.
   const CloseCashSessionPage({this.then = CloseFollowUp.details, super.key});
@@ -64,98 +75,93 @@ class CloseCashSessionPage extends ConsumerStatefulWidget {
 }
 
 class _CloseCashSessionPageState extends ConsumerState<CloseCashSessionPage> {
-  /// Étape affichée par le formulaire : récapitulatif (2) ou comptage (1).
-  bool _onSummary = false;
+  /// Session en cours d'écriture : elle quitte la caisse active avant la fin
+  /// de la clôture, et le formulaire doit rester affiché jusque-là.
+  CashSession? _closing;
+
+  /// Session clôturée, pour le bilan.
+  CashSession? _closed;
+
+  static const _title = 'Clôturer la caisse';
 
   @override
   Widget build(BuildContext context) {
+    final closed = _closed;
+    if (closed != null) return _ClosedView(session: closed);
     final active = ref.watch(activeCashSessionProvider);
-    return Scaffold(
-      appBar: AppBar(
-        // Au récapitulatif, le retour revient au comptage (PopScope du
-        // formulaire).
-        leading: BackButton(onPressed: () => Navigator.of(context).maybePop()),
-        title: const Text('Clôturer la caisse'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.md),
-            child: Center(
-              child: Text(
-                'Étape ${_onSummary ? 2 : 1} sur 2',
-                style: AppTypography.meta.copyWith(
-                  color: AppColors.of(context).textSecondary,
-                ),
-              ),
-            ),
+    final session = _closing ?? active.value;
+    if (session == null) {
+      return CashPage.body(
+        title: _title,
+        body: active.when(
+          loading: () => const CashPageSkeleton(),
+          error: (_, _) => EmptyState(
+            icon: AppIcons.warning,
+            title: 'Caisse indisponible',
+            message: 'Impossible de lire la caisse sur ce téléphone.',
+            actionLabel: 'Réessayer',
+            onAction: () => ref.invalidate(activeCashSessionProvider),
           ),
-        ],
-      ),
-      body: active.when(
-        loading: () => const _CloseSkeleton(),
-        error: (_, _) => EmptyState(
-          icon: Icons.error_outline,
-          title: 'Caisse indisponible',
-          message: 'Impossible de lire la caisse sur ce téléphone.',
-          actionLabel: 'Réessayer',
-          onAction: () => ref.invalidate(activeCashSessionProvider),
+          data: (_) => EmptyState(
+            icon: AppIcons.money,
+            title: 'Aucune caisse ouverte',
+            message: 'Il n’y a pas de caisse à clôturer sur ce téléphone.',
+            actionLabel: 'Retour',
+            onAction: () => context.pop(),
+          ),
         ),
-        data: (session) {
-          if (session == null) {
-            return EmptyState(
-              icon: Icons.point_of_sale_outlined,
-              title: 'Aucune caisse ouverte',
-              message: "Il n'y a pas de caisse à clôturer sur ce téléphone.",
-              actionLabel: 'Retour',
-              onAction: () => context.pop(),
-            );
-          }
-          final summary = ref.watch(cashSummaryProvider(session.id));
-          return summary.when(
-            loading: () => const _CloseSkeleton(),
-            error: (e, _) => EmptyState(
-              icon: Icons.error_outline,
-              title: 'Récapitulatif indisponible',
-              message: cashRegisterErrorMessage(e),
-              actionLabel: 'Réessayer',
-              onAction: () => ref.invalidate(cashSummaryProvider(session.id)),
-            ),
-            data: (summary) => _CloseForm(
-              session: session,
-              summary: summary,
-              then: widget.then,
-              onStepChanged: (onSummary) =>
-                  setState(() => _onSummary = onSummary),
-            ),
-          );
-        },
-      ),
+      );
+    }
+    final summary = ref.watch(cashSummaryProvider(session.id));
+    final data = summary.value;
+    if (data == null) {
+      return CashPage.body(
+        title: _title,
+        body: summary.hasError
+            ? EmptyState(
+                icon: AppIcons.warning,
+                title: 'Montant attendu indisponible',
+                message: cashRegisterErrorMessage(summary.error!),
+                actionLabel: 'Réessayer',
+                onAction: () => ref.invalidate(cashSummaryProvider(session.id)),
+              )
+            : const CashPageSkeleton(),
+      );
+    }
+    return _CloseForm(
+      summary: data,
+      then: widget.then,
+      onClosing: (isClosing) =>
+          setState(() => _closing = isClosing ? session : null),
+      onClosed: (closed) => setState(() => _closed = closed),
     );
   }
 }
 
 class _CloseForm extends ConsumerStatefulWidget {
   const _CloseForm({
-    required this.session,
     required this.summary,
     required this.then,
-    required this.onStepChanged,
+    required this.onClosing,
+    required this.onClosed,
   });
 
-  final CashSession session;
   final CashSummary summary;
   final CloseFollowUp then;
 
-  /// Signale le passage au récapitulatif (vrai) ou au comptage (faux), pour
-  /// l'indicateur d'étape de la barre de titre.
-  final ValueChanged<bool> onStepChanged;
+  /// Écriture commencée (vrai), ou échouée (faux).
+  final ValueChanged<bool> onClosing;
+
+  /// Clôture ordinaire enregistrée.
+  final ValueChanged<CashSession> onClosed;
 
   @override
   ConsumerState<_CloseForm> createState() => _CloseFormState();
 }
 
-/// Deux étapes : 1. compter le tiroir « à l'aveugle » (le solde théorique
-/// n'est pas affiché, pour ne pas ajuster le comptage) ; 2. récapitulatif,
-/// écart et commentaire. Le solde théorique n'est jamais modifié.
+/// Deux étapes : 1. compter le tiroir « à l'aveugle » (le montant attendu
+/// n'est pas affiché, pour ne pas ajuster le comptage) ; 2. l'écart et son
+/// explication. Le montant attendu n'est jamais modifié.
 class _CloseFormState extends ConsumerState<_CloseForm> {
   final _noteController = TextEditingController();
   CashCount _count = CashCount.empty();
@@ -163,27 +169,26 @@ class _CloseFormState extends ConsumerState<_CloseForm> {
   /// Montant saisi en mode « Total seulement ».
   Decimal? _typedAmount;
 
-  /// Mode de comptage figé en passant au récapitulatif.
+  /// Mode de comptage figé en passant à l'écart.
   bool _countedByDenomination = true;
-  bool _showSummary = false;
+  bool _showResult = false;
   String? _countedError;
   String? _noteError;
   String? _formError;
+
+  /// De l'appui sur « Clôturer » à la fin : une seule clôture à la fois.
+  bool _isSubmitting = false;
   bool _isLoading = false;
 
-  /// Montant compté retenu au récapitulatif, null tant que rien n'est saisi.
-  Decimal? get _counted => _countedByDenomination ? _count.total : _typedAmount;
+  Decimal get _counted =>
+      _countedByDenomination ? _count.total : _typedAmount ?? Decimal.zero;
 
-  /// Écart en cours, null tant que rien n'est compté.
-  Decimal? get _discrepancy {
-    final counted = _counted;
-    return counted == null ? null : counted - widget.summary.expectedAmount;
-  }
+  Decimal get _discrepancy => _counted - widget.summary.expectedAmount;
 
-  bool get _noteRequired {
-    final gap = _discrepancy;
-    return gap != null && gap != Decimal.zero;
-  }
+  bool get _noteRequired => _discrepancy != Decimal.zero;
+
+  bool get _isMissingNote =>
+      _noteRequired && _noteController.text.trim().isEmpty;
 
   @override
   void dispose() {
@@ -196,90 +201,108 @@ class _CloseFormState extends ConsumerState<_CloseForm> {
       setState(() => _countedError = 'Saisissez le montant compté.');
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _countedByDenomination = byDenomination;
       _countedError = null;
+      _noteError = null;
       _formError = null;
-      if (!_noteRequired) _noteError = null;
-      _showSummary = true;
+      _showResult = true;
     });
-    widget.onStepChanged(true);
+  }
+
+  void _recount() => setState(() => _showResult = false);
+
+  /// Quitter par le menu latéral efface le comptage : le dire avant.
+  Future<bool> _confirmLeave() async {
+    if (_isSubmitting) return false;
+    final hasStarted =
+        _showResult || _typedAmount != null || _count.total > Decimal.zero;
+    if (!hasStarted) return true;
+    return showConfirmDialog(
+      context,
+      title: 'Abandonner ce comptage ?',
+      message:
+          'La caisse reste ouverte. Il faudra recompter le tiroir pour la '
+          'clôturer.',
+      confirmLabel: 'Abandonner',
+      cancelLabel: 'Continuer le comptage',
+    );
   }
 
   Future<void> _submit() async {
-    final counted = _counted;
-    final discrepancy = _discrepancy;
-    setState(() {
-      _noteError = _noteRequired && _noteController.text.trim().isEmpty
-          ? "Expliquez l'écart avant de clôturer."
-          : null;
-      _formError = null;
-    });
-    if (counted == null || discrepancy == null || _noteError != null) return;
+    if (_isSubmitting || _isMissingNote) return;
+    _isSubmitting = true;
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) =>
+            _ConfirmCloseDialog(counted: _counted, discrepancy: _discrepancy),
+      );
+      if ((confirmed ?? false) && mounted) await _close();
+    } finally {
+      _isSubmitting = false;
+    }
+  }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => _ConfirmCloseDialog(
-        expected: widget.summary.expectedAmount,
-        counted: counted,
-        discrepancy: discrepancy,
-      ),
-    );
-    if (!(confirmed ?? false) || !mounted) return;
-
-    // Capturés avant l'écriture : la session clôturée disparaît de la caisse
-    // active et ce formulaire peut être démonté avant la fin de l'await.
+  Future<void> _close() async {
+    // Capturés avant l'écriture : selon la suite, cette page peut être
+    // démontée avant la fin.
     final router = GoRouter.of(context);
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     final messenger = ScaffoldMessenger.of(context);
     final auth = ref.read(authProvider.notifier);
-    setState(() => _isLoading = true);
+    widget.onClosing(true);
+    setState(() {
+      _isLoading = true;
+      _noteError = null;
+      _formError = null;
+    });
     try {
       final closed = await ref
           .read(cashRegisterControllerProvider.notifier)
           .close(
-            countedAmount: counted,
+            countedAmount: _counted,
             count: _countedByDenomination ? _count : null,
             note: _noteController.text,
           );
-      messenger.showSnackBar(const SnackBar(content: Text('Caisse clôturée')));
-      switch (widget.then) {
-        case CloseFollowUp.details:
-          unawaited(
-            router.pushReplacement(
-              Routes.cashSessionDetail.replaceFirst(':id', closed.id),
-            ),
-          );
-        case CloseFollowUp.switchOperator:
-          router.pop();
-          await auth.switchOperator();
-        case CloseFollowUp.reopen:
-          router.pop();
-          unawaited(
-            rootNavigator.push<bool>(
-              MaterialPageRoute(
-                fullscreenDialog: true,
-                builder: (_) => const OpenCashSessionPage(
-                  title: 'Ouvrir votre caisse',
-                  message:
-                      'La caisse précédente est clôturée. Comptez votre fond '
-                      'de caisse pour commencer.',
-                ),
-              ),
-            ),
-          );
+      if (widget.then == CloseFollowUp.details) {
+        if (mounted) widget.onClosed(closed);
+        return;
       }
+      messenger.showSnackBar(const SnackBar(content: Text('Caisse clôturée')));
+      router.pop();
+      if (widget.then == CloseFollowUp.switchOperator) {
+        await auth.switchOperator();
+        return;
+      }
+      unawaited(
+        rootNavigator.push<bool>(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => const OpenCashSessionPage(
+              title: 'Ouvrir votre caisse',
+              message:
+                  'La caisse précédente est clôturée. Comptez votre fond '
+                  'de caisse pour commencer.',
+            ),
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
+      widget.onClosing(false);
       final message = cashRegisterErrorMessage(e);
       final code = e is CashRegisterException ? e.code : null;
       setState(() {
         switch (code) {
-          case CashRegisterException.noteRequired ||
-              CashRegisterException.noteTooLong:
-            _noteError = code == CashRegisterException.noteRequired
-                ? "Le solde a changé : expliquez l'écart avant de clôturer."
-                : message;
+          case CashRegisterException.noteRequired:
+            _noteError =
+                'Le montant attendu a changé : expliquez l’écart avant de '
+                'clôturer.';
+          case CashRegisterException.noteTooLong:
+            _noteError = message;
           default:
             _formError = message;
         }
@@ -290,389 +313,313 @@ class _CloseFormState extends ConsumerState<_CloseForm> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    // Retour système au récapitulatif : revenir au comptage, pas quitter.
-    return PopScope(
-      canPop: !_showSummary,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _backToCount();
-      },
-      child: _showSummary ? _buildSummary(context) : _buildCount(context),
-    );
-  }
+  Widget build(BuildContext context) => PopScope(
+    // Retour à l'étape 2 : revenir au comptage, pas quitter.
+    canPop: !_showResult && !_isLoading,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && !_isLoading) _recount();
+    },
+    child: _showResult ? _resultStep() : _countStep(),
+  );
 
-  void _backToCount() {
-    setState(() => _showSummary = false);
-    widget.onStepChanged(false);
-  }
-
-  /// Étape 1 : comptage, sans le solde attendu.
-  Widget _buildCount(BuildContext context) {
-    final colors = AppColors.of(context);
+  /// Étape 1 : comptage, sans le montant attendu.
+  Widget _countStep() {
     // Billetterie : formule Starter (ADR-0017) ; sinon « Total seulement ».
     final canCount = ref.watch(entitlementsProvider).can(PlanFeature.cashCount);
     final byDenomination =
         canCount && (ref.watch(cashCountByDenominationProvider).value ?? true);
-    final amount = byDenomination ? _count.total : _typedAmount;
-    final breakdown = countBreakdown(_count);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                ),
-                child: Text(
-                  byDenomination
-                      ? 'Comptez le tiroir coupure par coupure. Le solde '
-                            "attendu s'affiche ensuite."
-                      : 'Comptez les espèces du tiroir et saisissez le '
-                            "total. Le solde attendu s'affiche ensuite.",
-                  style: AppTypography.body.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
+    final isShort = isShortWindow(context);
+    void setCount(CashCount count) => setState(() => _count = count);
+    return TourLauncher(
+      key: const ValueKey('count'),
+      tour: Tour.closeRegister,
+      child: CashPage(
+        title: 'Clôturer la caisse',
+        actions: const [CashStepCount(1)],
+        confirmLeave: _confirmLeave,
+        columnsFrom: cashCountColumnsFrom,
+        sideTitle: 'Pièces',
+        footer: byDenomination
+            ? CashCountFooter(
+                total: _count.total,
+                onContinue: () => _continue(true),
+              )
+            : PrimaryButton(
+                label: 'Continuer',
+                height: AppSpacing.buttonHeight,
+                onPressed: () => _continue(false),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: CashCountModeSelector(
-                  byDenomination: byDenomination,
-                  onChanged: (value) async {
-                    if (value &&
-                        !await requireFeature(
-                          context,
-                          ref,
-                          PlanFeature.cashCount,
-                        )) {
-                      return;
-                    }
-
-                    await ref
-                        .read(cashCountByDenominationProvider.notifier)
-                        .set(value);
-                  },
-                ),
-              ),
-              if (byDenomination)
-                CashCountForm(
+        side: byDenomination
+            ? [
+                CashCountSection(
+                  isBill: false,
+                  hasTitle: !isShort,
                   count: _count,
-                  onChanged: (count) => setState(() => _count = count),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    0,
-                  ),
-                  child: AmountInput(
-                    label: 'Espèces comptées dans le tiroir',
-                    hint: '0',
-                    value: _typedAmount,
-                    errorText: _countedError,
-                    large: true,
-                    onChanged: (value) => setState(() {
-                      _typedAmount = value;
-                      _countedError = null;
-                    }),
-                  ),
+                  onChanged: setCount,
                 ),
-            ],
+              ]
+            : null,
+        children: [
+          if (!isShort || !byDenomination)
+            Text(
+              byDenomination
+                  ? 'Comptez le tiroir coupure par coupure. Le montant attendu '
+                        's’affiche ensuite.'
+                  : 'Comptez tout l’argent du tiroir. Le montant attendu '
+                        's’affiche ensuite.',
+              style: AppTypography.body.copyWith(
+                color: AppColors.of(context).textSecondary,
+              ),
+            ),
+          CashCountModeSelector(
+            byDenomination: byDenomination,
+            onChanged: (value) => changeCashCountMode(context, ref, value),
           ),
-        ),
-        CashCountTotalBar(
-          showTotal: byDenomination,
-          label: byDenomination && breakdown.isNotEmpty
-              ? 'Total compté · $breakdown'
-              : 'Total compté',
-          amount: amount,
-          action: PrimaryButton(
-            label: 'Continuer',
-            onPressed: () => _continue(byDenomination),
-          ),
-        ),
-      ],
+          if (byDenomination)
+            TourTarget(
+              stop: TourStop.countBills,
+              child: CashCountSection(
+                isBill: true,
+                // En paysage, la place manque : les coupures se reconnaissent.
+                hasTitle: !isShort,
+                count: _count,
+                onChanged: setCount,
+              ),
+            )
+          else
+            AmountInput(
+              label: 'Total compté',
+              hint: '0',
+              value: _typedAmount,
+              errorText: _countedError,
+              large: true,
+              onChanged: (value) => setState(() {
+                _typedAmount = value;
+                _countedError = null;
+              }),
+            ),
+          if (!canCount)
+            const NoticeBanner(
+              title: 'Billets et pièces',
+              message:
+                  'Compter coupure par coupure fait partie de la formule '
+                  'Starter.',
+            ),
+        ],
+      ),
     );
   }
 
-  /// Étape 2 : récapitulatif, écart révélé, commentaire, clôture.
-  Widget _buildSummary(BuildContext context) {
-    final colors = AppColors.of(context);
+  /// Étape 2 : l'écart, son explication, puis la clôture.
+  Widget _resultStep() {
     final summary = widget.summary;
-    final discrepancy = _discrepancy;
-    final counted = _counted;
-    final formError = _formError;
-    final movementsNet = summary.cashIn - summary.cashOut - summary.cashRefunds;
-    final mobile = summary.mobileMoneySales;
-    final breakdown = _countedByDenomination ? countBreakdown(_count) : '';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return CashPage(
+      key: const ValueKey('result'),
+      title: 'Clôturer la caisse',
+      actions: const [CashStepCount(2)],
+      confirmLeave: _confirmLeave,
+      gap: AppSpacing.s20,
+      footer: LateTapGuard(
+        child: PrimaryButton(
+          label: 'Clôturer la caisse',
+          height: AppSpacing.buttonHeight,
+          isLoading: _isLoading,
+          onPressed: _isLoading || _isMissingNote ? null : _submit,
+        ),
+      ),
+      side: [
+        CashCalculation(CashFigures.fromSummary(summary)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: _isLoading ? null : _recount,
+            icon: const Icon(AppIcons.arrowUUpLeft, size: 20),
+            label: const Text('Recompter le tiroir'),
+          ),
+        ),
+      ],
       children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-            children: [
-              if (summary.rejectedCashRefunds > Decimal.zero)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: CashNoticeBanner(
-                    level: CashNoticeLevel.warning,
-                    title: 'Retour refusé',
-                    message:
-                        '${formatFcfa(summary.rejectedCashRefunds)} rendus '
-                        'non comptés dans le solde.',
-                  ),
-                ),
-              // Rappel du comptage, modifiable.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Comptage · ${formatFcfa(counted ?? Decimal.zero)}',
-                            style: AppTypography.bodyStrong.copyWith(
-                              fontFeatures: AppTypography.tabularFigures,
-                            ),
-                          ),
-                          if (breakdown.isNotEmpty)
-                            Text(
-                              breakdown,
-                              style: AppTypography.meta.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _backToCount,
-                      child: const Text('Modifier'),
-                    ),
-                  ],
-                ),
-              ),
-              const OverlineHeader('Récapitulatif'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DefinitionRow(
-                      label: 'Fond de caisse',
-                      value: formatFcfa(summary.openingAmount),
-                    ),
-                    DefinitionRow(
-                      label: 'Ventes en espèces',
-                      value: '+ ${formatFcfa(summary.cashSales)}',
-                    ),
-                    DefinitionRow(
-                      label: 'Entrées, sorties, remboursements',
-                      value: movementsNet < Decimal.zero
-                          ? '− ${formatFcfa(movementsNet.abs())}'
-                          : '+ ${formatFcfa(movementsNet)}',
-                    ),
-                    DefinitionRow(
-                      label: 'Solde théorique',
-                      value: formatFcfa(summary.expectedAmount),
-                      emphasized: true,
-                      // Solde négatif affiché tel quel, en couleur d'erreur.
-                      color: summary.expectedAmount < Decimal.zero
-                          ? colors.error
-                          : null,
-                    ),
-                    if (counted != null && discrepancy != null) ...[
-                      DefinitionRow(
-                        label: 'Compté',
-                        value: formatFcfa(counted),
-                        emphasized: true,
-                      ),
-                      DefinitionRow(
-                        label: discrepancyRowLabel(discrepancy),
-                        value: signedDiscrepancy(discrepancy),
-                        color: discrepancyTone(discrepancy).colorIn(context),
-                        semanticsLabel: discrepancyLabel(discrepancy),
-                        showDivider: false,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (discrepancy != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: DiscrepancyBadge(discrepancy: discrepancy),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: AppTextField(
-                  label: _noteRequired
-                      ? "Expliquez l'écart (obligatoire)"
-                      : 'Commentaire (facultatif)',
-                  hint: 'Ex. : monnaie rendue en trop',
-                  controller: _noteController,
-                  errorText: _noteError,
-                  maxLines: 3,
-                  maxLength: CashRegisterException.maxNoteLength,
-                  onChanged: (_) {
-                    if (_noteError != null) setState(() => _noteError = null);
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  0,
-                ),
-                child: Text(
-                  [
-                    if (mobile > Decimal.zero)
-                      'Mobile money hors tiroir : ${formatFcfa(mobile)}.',
-                    'Les montants finaux sont confirmés par le serveur.',
-                  ].join(' '),
-                  style: AppTypography.metaRegular.copyWith(
-                    color: colors.textSecondary,
-                    fontFeatures: AppTypography.tabularFigures,
-                  ),
-                ),
-              ),
-              if (formError != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                    AppSpacing.md,
-                    0,
-                  ),
-                  child: Text(
-                    formError,
-                    style: AppTypography.meta.copyWith(color: colors.error),
-                  ),
-                ),
-            ],
-          ),
+        if (summary.rejectedCashRefunds > Decimal.zero)
+          RejectedRefundsNotice(summary.rejectedCashRefunds),
+        CountResult(expected: summary.expectedAmount, counted: _counted),
+        AppTextField(
+          label: _noteRequired
+              ? 'Expliquez l’écart (obligatoire)'
+              : 'Commentaire (facultatif)',
+          hint: _noteRequired
+              ? 'Ex. : monnaie rendue en trop'
+              : 'Ajouter un mot',
+          controller: _noteController,
+          errorText: _noteError,
+          maxLines: 3,
+          minLines: 1,
+          readOnly: _isLoading,
+          maxLength: CashRegisterException.maxNoteLength,
+          counterFrom: CashRegisterException.maxNoteLength - 100,
+          // Le bouton « Clôturer » dépend de l'explication.
+          onChanged: (_) => setState(() => _noteError = null),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            border: Border(top: BorderSide(color: colors.border)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm + AppSpacing.xs,
-              ),
-              child: PrimaryButton(
-                label: 'Clôturer la caisse',
-                isLoading: _isLoading,
-                onPressed: _isLoading ? null : _submit,
-              ),
-            ),
-          ),
-        ),
+        if (_formError case final error?)
+          NoticeBanner(tone: StatusTone.error, message: error),
       ],
     );
   }
 }
 
-/// Confirmation avant l'action définitive : solde théorique, compté, écart.
+/// Confirmation avant l'action définitive.
 class _ConfirmCloseDialog extends StatelessWidget {
-  const _ConfirmCloseDialog({
-    required this.expected,
-    required this.counted,
-    required this.discrepancy,
-  });
+  const _ConfirmCloseDialog({required this.counted, required this.discrepancy});
 
-  final Decimal expected;
   final Decimal counted;
   final Decimal discrepancy;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return AppDialog(
-      title: 'Clôturer avec ${formatFcfa(counted)} ?',
-      body: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DefinitionRow(
-              label: 'Solde théorique',
-              value: formatFcfa(expected),
-            ),
-            DefinitionRow(label: 'Compté', value: formatFcfa(counted)),
-            DefinitionRow(
-              label: discrepancyRowLabel(discrepancy),
-              value: signedDiscrepancy(discrepancy),
-              color: discrepancyTone(discrepancy).colorIn(context),
-              showDivider: false,
-            ),
-          ],
-        ),
-        Text(
-          'La caisse sera fermée jusqu’à la prochaine ouverture.',
-          style: AppTypography.body.copyWith(color: colors.textSecondary),
-        ),
-      ],
-      actions: [
-        PrimaryButton(
+  Widget build(BuildContext context) => AppDialog(
+    title: keepCurrencyWithAmount('Clôturer avec ${formatFcfa(counted)} ?'),
+    message: [
+      if (discrepancy != Decimal.zero)
+        '${discrepancyLabel(discrepancy)} ${formatFcfa(discrepancy.abs())}.',
+      'La caisse sera fermée jusqu’à la prochaine ouverture.',
+    ].join(' '),
+    actions: [
+      LateTapGuard(
+        child: PrimaryButton(
           label: 'Clôturer la caisse',
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: () => popOnce(context, true),
         ),
-        AppDialogTextAction(
+      ),
+      LateTapGuard(
+        child: SecondaryButton(
           label: 'Revenir',
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => popOnce(context, false),
         ),
-      ],
+      ),
+    ],
+  );
+}
+
+/// « Caisse clôturée » : le résultat du comptage et la journée.
+class _ClosedView extends StatelessWidget {
+  const _ClosedView({required this.session});
+
+  final CashSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final expected = session.clientExpectedAmount;
+    final counted = session.countedAmount;
+    void finish() => context.go(Routes.home);
+    final isEvening = (session.closedAt?.toLocal().hour ?? 0) >= 17;
+    final width = MediaQuery.sizeOf(context).width;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) finish();
+      },
+      child: CashPage(
+        key: const ValueKey('closed'),
+        title: 'Caisse clôturée',
+        hasHeader: false,
+        gap: AppSpacing.s20,
+        footer: LateTapGuard(
+          child: PrimaryButton(
+            label: 'Terminé',
+            height: AppSpacing.buttonHeight,
+            onPressed: finish,
+          ),
+        ),
+        side: const [_Day()],
+        after: [
+          Text(
+            isEvening
+                ? 'Demain matin, comptez le tiroir et ouvrez la caisse pour '
+                      'vendre.'
+                : 'Pour vendre à nouveau, comptez le tiroir et ouvrez la '
+                      'caisse.',
+            style: AppTypography.body.copyWith(
+              color: AppColors.of(context).textSecondary,
+            ),
+          ),
+        ],
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s20),
+            child: ConfirmationHeader(
+              layout: width < ResponsiveBreakpoints.medium
+                  ? SaleStepLayout.page
+                  : SaleStepLayout.compact,
+              title: 'Caisse clôturée',
+              announcement: 'Caisse clôturée',
+              status: const SizedBox.shrink(),
+            ),
+          ),
+          if (expected != null && counted != null)
+            CountResult(expected: expected, counted: counted),
+        ],
+      ),
     );
   }
 }
 
-class _CloseSkeleton extends StatelessWidget {
-  const _CloseSkeleton();
+/// « Votre journée » : les mêmes chiffres que l'accueil. Un vendeur n'y voit
+/// que ses ventes, jamais le bénéfice.
+class _Day extends ConsumerWidget {
+  const _Day();
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      children: const [
-        SkeletonBox(height: 280),
-        SizedBox(height: AppSpacing.lg),
-        SkeletonBox(height: AppSpacing.inputHeight),
-        SizedBox(height: AppSpacing.md),
-        SkeletonBox(height: AppSpacing.inputHeight),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final day = ref.watch(dailySummaryProvider);
+    final stats = day.value;
+    final margin =
+        ref.watch(permissionsProvider).can(AppPermission.salesViewAll)
+        ? ref.watch(todayMarginSummaryProvider).value
+        : null;
+    String line(String label, Decimal amount) =>
+        '$label : ${formatFcfa(amount)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Votre journée'),
+        if (stats == null)
+          day.hasError
+              ? const NoticeBanner(
+                  tone: StatusTone.error,
+                  message: 'Impossible de lire les ventes du jour.',
+                )
+              : const SkeletonBox(height: 180)
+        else ...[
+          DefinitionRow(
+            label: 'Chiffre d’affaires',
+            value: formatFcfa(stats.totalAmount),
+            emphasized: true,
+          ),
+          DefinitionRow(label: 'Ventes', value: '${stats.saleCount}'),
+          DefinitionRow(
+            label: 'Espèces',
+            value: formatAmount(stats.cashTotal),
+            semanticsLabel: line('Espèces', stats.cashTotal),
+          ),
+          DefinitionRow(
+            label: 'Mobile money',
+            value: formatAmount(stats.mobileMoneyTotal),
+            semanticsLabel: line('Mobile money', stats.mobileMoneyTotal),
+          ),
+          if (margin != null) ...[
+            DefinitionRow(
+              label: 'Bénéfice estimé',
+              value: formatAmount(margin.margin),
+              semanticsLabel: line('Bénéfice estimé', margin.margin),
+            ),
+            if (margin.hasUnknownCost)
+              Text(
+                'Bénéfice partiel : des produits n’ont pas de prix d’achat.',
+                style: AppTypography.metaRegular.copyWith(
+                  color: AppColors.of(context).textSecondary,
+                ),
+              ),
+          ],
+        ],
       ],
     );
   }

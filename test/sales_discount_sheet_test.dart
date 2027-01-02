@@ -17,9 +17,14 @@ Future<DiscountSheetResult? Function()> openSheet(
   required String gross,
   Discount? initial,
   ThemeData? theme,
+  String title = 'Remise sur le total',
+  Size size = const Size(360, 800),
+  double textScale = 1,
 }) async {
-  tester.view.physicalSize = const Size(360, 800);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   addTearDown(tester.view.reset);
 
   DiscountSheetResult? result;
@@ -31,7 +36,7 @@ Future<DiscountSheetResult? Function()> openSheet(
           builder: (context) => TextButton(
             onPressed: () async => result = await showDiscountSheet(
               context,
-              title: 'Remise sur la vente',
+              title: title,
               gross: d(gross),
               initial: initial,
             ),
@@ -157,4 +162,112 @@ void main() {
     expect(result(), isNotNull);
     expect(result()!.discount, isNull);
   });
+
+  testWidgets('« Fermer » ne change rien ; pas de retrait sans remise', (
+    tester,
+  ) async {
+    final result = await openSheet(tester, gross: '10000');
+    expect(find.text('Retirer la remise'), findsNothing);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appliquer'), findsNothing);
+    expect(result(), isNull);
+  });
+
+  testWidgets('raccourcis avant le champ, puis la remise et le nouveau total', (
+    tester,
+  ) async {
+    await openSheet(tester, gross: '9000');
+    await tester.tap(find.text('10 %'));
+    await tester.pump();
+
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    final order = [
+      top(find.text('Pourcentage')),
+      top(find.text('10 %')),
+      top(find.byType(TextField)),
+      top(find.text('−${formatFcfa(d('900'))}')),
+      top(find.text('Nouveau total')),
+      top(find.text('Appliquer')),
+    ];
+    expect(order, [...order]..sort());
+    expect(find.text(formatFcfa(d('8100'))), findsOneWidget);
+    for (final label in ['5 %', '10 %', '15 %', '20 %']) {
+      final key = tester.getSize(find.widgetWithText(QuickChoiceButton, label));
+      expect(key.height, greaterThanOrEqualTo(44));
+    }
+  });
+
+  testWidgets('remise et nouveau total lus avec leur libellé', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openSheet(tester, gross: '9000');
+    await tester.tap(find.text('10 %'));
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.text('Nouveau total')).label,
+      allOf(contains('Nouveau total'), contains(formatFcfa(d('8100')))),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('remise de 100 % : nouveau total à 0', (tester) async {
+    final result = await openSheet(tester, gross: '1999');
+    await tester.enterText(find.byType(TextField), '100');
+    await tester.pump();
+    expect(find.text('−${formatFcfa(d('1999'))}'), findsOneWidget);
+    expect(find.text(formatFcfa(d('0'))), findsOneWidget);
+    await tester.tap(find.text('Appliquer'));
+    await tester.pumpAndSettle();
+    expect(result()?.discount?.amountOn(d('1999')), d('1999'));
+  });
+
+  testWidgets('plus de 100 % refusé', (tester) async {
+    await openSheet(tester, gross: '1999');
+    await tester.enterText(find.byType(TextField), '101');
+    await tester.pump();
+    expect(find.text('Le pourcentage ne peut dépasser 100 %'), findsOneWidget);
+    expect(applyButton(tester).onPressed, isNull);
+  });
+
+  for (final (name, size, textScale, keyboard) in [
+    ('téléphone, clavier ouvert', const Size(390, 844), 1.0, 336.0),
+    ('petit écran, texte à 200 %', const Size(320, 568), 2.0, 0.0),
+    ('petit écran, 200 %, clavier', const Size(320, 568), 2.0, 260.0),
+    ('paysage', const Size(844, 390), 1.0, 0.0),
+    ('paysage, clavier ouvert', const Size(844, 390), 1.0, 210.0),
+    ('paysage, 200 %, clavier', const Size(844, 390), 2.0, 210.0),
+  ]) {
+    testWidgets('utilisable : $name', (tester) async {
+      final result = await openSheet(
+        tester,
+        gross: '1250000',
+        title: 'Remise · Riz parfumé long grain qualité supérieure 25 kg',
+        initial: Discount(type: DiscountType.amount, value: d('500')),
+        size: size,
+        textScale: textScale,
+      );
+      await tester.showKeyboard(find.byType(TextField));
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+
+      final visible = size.height - keyboard;
+      await tester.ensureVisible(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byType(TextField)).bottom,
+        lessThanOrEqualTo(visible),
+      );
+      await tester.enterText(find.byType(TextField), '1250000');
+      await tester.pump();
+
+      final apply = find.widgetWithText(PrimaryButton, 'Appliquer');
+      await tester.ensureVisible(apply);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(apply).bottom, lessThanOrEqualTo(visible));
+      expect(tester.takeException(), isNull);
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
+      expect(result()?.discount?.value, d('1250000'));
+    });
+  }
 }

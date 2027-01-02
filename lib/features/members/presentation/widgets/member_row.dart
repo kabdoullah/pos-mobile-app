@@ -4,24 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/widgets/index.dart';
-import '../../../auth/presentation/widgets/profile_strip.dart';
+import '../../../auth/presentation/widgets/profile_avatar.dart';
 import '../../domain/entities/store_member.dart';
 import '../member_labels.dart';
 import '../providers/members_providers.dart';
 
-/// Ligne d'un membre dans « Équipe » : initiales, nom, « rôle · statut »,
-/// ventes du jour sur ce téléphone ([showAmount]) et chevron.
-///
-/// Le propriétaire n'a ni montant ni chevron : il se modifie depuis son
-/// compte (`OWNER_NOT_EDITABLE`). Un membre désactivé est estompé.
+/// Ligne d'un membre dans « Équipe » : initiale, nom, rôle (et statut s'il ne
+/// peut pas vendre), ventes du jour sur ce téléphone.
 class MemberRow extends ConsumerWidget {
   /// Crée la ligne.
   const MemberRow({
     required this.member,
     required this.showAmount,
-    this.onTap,
-    this.selected = false,
+    required this.margin,
+    required this.onTap,
+    this.isSelected = false,
     super.key,
   });
 
@@ -31,108 +30,83 @@ class MemberRow extends ConsumerWidget {
   /// Affiche le montant du jour (permission `sales.view_all`).
   final bool showAmount;
 
-  /// Ouvre la fiche ; ignoré pour le propriétaire.
-  final VoidCallback? onTap;
+  /// Marge à gauche et à droite de la liste.
+  final double margin;
 
-  /// Ligne choisie (tablette, fiche affichée à côté).
-  final bool selected;
+  /// Ouvre la fiche.
+  final VoidCallback onTap;
+
+  /// Fiche affichée à côté (tablette).
+  final bool isSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
-    final (status, tone) = memberStatus(member);
-    final tappable = !member.isOwner && onTap != null;
-    final stats = showAmount && !member.isOwner
+    final stats = showAmount
         ? ref.watch(memberTodayStatsProvider(member.id)).value
         : null;
-
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 12,
-      ),
-      child: Row(
-        children: [
-          ProfileAvatar(name: member.displayName, size: 40, ring: false),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodyStrong.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    if (memberRoleLabel(member) case final role?)
-                      Flexible(
-                        child: Text(
-                          '$role · ',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.metaRegular.copyWith(
-                            color: colors.textSecondary,
-                          ),
+    final total = stats != null && stats.saleCount > 0
+        ? stats.totalAmount
+        : null;
+    // Texte agrandi : le montant passe sous le rôle, le nom garde sa place.
+    final isStacked = context.hasLargeText;
+    return SelectedRowFrame(
+      margin: margin,
+      isSelected: isSelected,
+      child: IconRow(
+        leading: ExcludeSemantics(
+          child: ProfileAvatar(name: member.displayName, size: 44),
+        ),
+        title: member.displayName,
+        subtitleSpan: _details(
+          context,
+          amount: isStacked && total != null ? formatFcfa(total) : null,
+        ),
+        minHeight: 68,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.s12,
+          children: [
+            if (!isStacked && total != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    formatAmount(total),
+                    semanticsLabel: formatFcfa(total),
+                    style: AppTypography.weight(AppTypography.label, 800)
+                        .copyWith(
+                          color: colors.textPrimary,
+                          fontFeatures: AppTypography.tabularFigures,
                         ),
-                      ),
-                    Flexible(
-                      child: StatusIndicator(label: status, tone: tone),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (stats != null && stats.saleCount > 0) ...[
-            const SizedBox(width: AppSpacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatAmount(stats.totalAmount),
-                  style: AppTypography.bodyStrong.copyWith(
-                    color: colors.textPrimary,
-                    fontFeatures: AppTypography.tabularFigures,
                   ),
                 ),
-                Text(
-                  'FCFA auj.',
-                  style: AppTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            const RowCaret(),
           ],
-          if (tappable) ...[
-            const SizedBox(width: AppSpacing.xs),
-            Icon(Icons.chevron_right, color: colors.textSecondary),
-          ],
-        ],
+        ),
+        onTap: onTap,
       ),
     );
+  }
 
-    final row = Opacity(
-      opacity: member.isActive ? 1 : 0.7,
-      child: ColoredBox(
-        color: selected ? colors.surfaceSunken : Colors.transparent,
-        child: content,
-      ),
-    );
-    if (!tappable) return MergeSemantics(child: row);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        hint: 'Ouvrir la fiche',
-        child: InkWell(onTap: onTap, child: row),
-      ),
+  /// « Gérant, en attente d'activation » : le statut en couleur.
+  InlineSpan? _details(BuildContext context, {required String? amount}) {
+    final role = memberRoleLabel(member);
+    final status = memberStatus(member);
+    if (role == null && status == null && amount == null) return null;
+    return TextSpan(
+      children: [
+        if (role != null) TextSpan(text: status == null ? role : '$role, '),
+        if (status case (final label, final tone))
+          TextSpan(
+            text: role == null ? capitalized(label) : label,
+            style: AppTypography.strong.copyWith(color: tone.colorIn(context)),
+          ),
+        if (amount != null)
+          TextSpan(text: role == null && status == null ? amount : '\n$amount'),
+      ],
     );
   }
 }

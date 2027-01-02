@@ -5,15 +5,16 @@ import 'package:intl/intl.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/widgets/index.dart';
 import '../../../auth/domain/entities/member.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/providers/operator_since_provider.dart';
 import '../../../auth/presentation/providers/profile_providers.dart';
-import '../../../auth/presentation/widgets/profile_strip.dart';
 import '../../../cash_register/presentation/widgets/handover_sheet.dart';
 import '../../../members/domain/entities/store_member.dart';
 
-/// Chip de l'opérateur dans la barre de l'accueil : initiales et prénom.
+/// Touche de l'opérateur en tête de l'accueil : son prénom.
 /// Ouvre le menu utilisateur (changer d'utilisateur, verrouiller).
 ///
 /// Sans membre connu (ancien PIN à 4 chiffres), seule l'icône « Changer
@@ -31,7 +32,7 @@ class OperatorChip extends ConsumerWidget {
       if (!several) return const SizedBox.shrink();
       return IconButton(
         tooltip: 'Changer d’utilisateur',
-        icon: const Icon(Icons.switch_account_outlined),
+        icon: const Icon(AppIcons.users),
         onPressed: () => startOperatorSwitch(context, ref),
       );
     }
@@ -41,33 +42,33 @@ class OperatorChip extends ConsumerWidget {
       button: true,
       label: 'Connecté : ${member.displayName}, $role. Ouvrir le menu',
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-        onTap: () => _showMenu(context, ref, member),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
-          constraints: const BoxConstraints(minHeight: 40, maxWidth: 160),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            border: Border.all(color: colors.border),
-            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ProfileAvatar(name: member.displayName, size: 30, ring: false),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Text(
-                  member.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.meta.copyWith(color: colors.textPrimary),
+      child: Material(
+        color: colors.surfaceSunken,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _showMenu(context, ref, member),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+            constraints: const BoxConstraints(minHeight: 44, maxWidth: 160),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Icon(AppIcons.user, size: 20, color: colors.textPrimary),
+                Flexible(
+                  child: Text(
+                    member.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.weight(
+                      AppTypography.meta,
+                      700,
+                    ).copyWith(color: colors.textPrimary),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 2),
-              Icon(Icons.expand_more, size: 18, color: colors.textSecondary),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -79,17 +80,8 @@ class OperatorChip extends ConsumerWidget {
     WidgetRef ref,
     Member member,
   ) async {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final choice = await showModalBottomSheet<_MenuChoice>(
+    final choice = await showAppSheet<_MenuChoice>(
       context: context,
-      // Au-dessus de la barre d'onglets du shell.
-      useRootNavigator: true,
-      sheetAnimationStyle: reduceMotion
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: Duration(milliseconds: 220),
-              reverseDuration: Duration(milliseconds: 180),
-            ),
       builder: (_) => _OperatorMenu(member: member),
     );
     if (!context.mounted) return;
@@ -121,67 +113,47 @@ class _OperatorMenu extends ConsumerWidget {
       // Le propriétaire s'appelle souvent « Propriétaire » : pas de répétition.
       if (role.toLowerCase() != member.displayName.trim().toLowerCase()) role,
       if (since != null)
-        'depuis ${DateFormat('H:mm', 'fr_FR').format(since.toLocal())}',
-    ].join(' · ');
+        'depuis ${DateFormat.Hm('fr_FR').format(since.toLocal())}',
+    ].join(', ');
     void choose(_MenuChoice choice) => Navigator.of(context).pop(choice);
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              child: MergeSemantics(
-                child: Row(
-                  children: [
-                    ProfileAvatar(
-                      name: member.displayName,
-                      size: 48,
-                      ring: false,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            member.displayName,
-                            style: AppTypography.sectionTitle.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                          if (meta.isNotEmpty)
-                            Text(
-                              meta,
-                              style: AppTypography.metaRegular.copyWith(
-                                color: colors.textSecondary,
-                                fontFeatures: AppTypography.tabularFigures,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+            AppSheetHeader(
+              title: member.displayName,
+              onClose: () => Navigator.of(context).pop(),
+            ),
+            if (meta.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+                child: Text(
+                  toBeginningOfSentenceCase(meta),
+                  style: AppTypography.body.copyWith(
+                    color: colors.textSecondary,
+                    fontFeatures: AppTypography.tabularFigures,
+                  ),
                 ),
               ),
-            ),
-            Divider(height: 1, color: colors.border),
-            if (ref.watch(hasSeveralProfilesProvider))
+            if (ref.watch(hasSeveralProfilesProvider)) ...[
               _MenuRow(
-                icon: Icons.swap_horiz,
+                icon: AppIcons.users,
                 title: 'Changer d’utilisateur',
                 subtitle: 'Passer la main sans fermer l’application',
                 onTap: () => choose(_MenuChoice.switchUser),
               ),
+              const Divider(height: 1),
+            ],
             _MenuRow(
-              icon: Icons.lock_outline,
+              icon: AppIcons.lockSimple,
               title: 'Verrouiller',
               subtitle: 'Le code PIN sera demandé pour reprendre',
               onTap: () => choose(_MenuChoice.lock),
@@ -215,14 +187,11 @@ class _MenuRow extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: 12,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: Row(
               children: [
-                ExcludeSemantics(child: Icon(icon, color: colors.actionText)),
-                const SizedBox(width: AppSpacing.md),
+                IconTile(icon),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,6 +209,14 @@ class _MenuRow extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                ExcludeSemantics(
+                  child: Icon(
+                    AppIcons.caretRight,
+                    size: 20,
+                    color: colors.textSecondary,
                   ),
                 ),
               ],

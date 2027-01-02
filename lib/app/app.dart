@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/sync/sync_orchestrator.dart';
@@ -48,7 +49,10 @@ class PosMobileApp extends ConsumerWidget {
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) =>
               ref.read(sessionLockProvider.notifier).recordActivity(),
-          child: UpdateRequiredGate(child: child ?? const SizedBox.shrink()),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppTheme.systemBars(Theme.of(context).brightness),
+            child: UpdateRequiredGate(child: child ?? const SizedBox.shrink()),
+          ),
         );
       },
     );

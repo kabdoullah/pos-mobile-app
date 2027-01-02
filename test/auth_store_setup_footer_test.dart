@@ -39,10 +39,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final button = find.text('Enregistrer ma boutique');
-    await tester.ensureVisible(button);
-    await tester.pumpAndSettle();
-    await tester.tap(button);
+    await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(_RecordingStore.saved, isNotNull);
@@ -67,10 +64,7 @@ void main() {
     final phoneField = find.widgetWithText(TextField, '07 00 00 00 00');
     await tester.ensureVisible(phoneField);
     await tester.enterText(phoneField, '0701020304');
-    final button = find.text('Enregistrer ma boutique');
-    await tester.ensureVisible(button);
-    await tester.pumpAndSettle();
-    await tester.tap(button);
+    await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(_RecordingStore.saved!.phone, '+2250701020304');

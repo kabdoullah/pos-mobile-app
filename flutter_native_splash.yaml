@@ -1,10 +1,12 @@
-# Écran de démarrage : le dessin de l'icône « Caisse et reçu » centré sur le
-# fond cacao (couleur de fond de l'icône), identique en thème clair et sombre.
+# Écran de démarrage : l'icône et le nom de l'app, centrés sur fond blanc.
+# Le même en clair et en sombre : l'app est claire par défaut.
+# Les images sont hors de assets/images/ : elles ne servent qu'à générer les
+# écrans natifs, l'app ne les embarque pas une seconde fois.
 flutter_native_splash:
-  color: "#9A5527"
+  color: "#FFFFFF"
 
-  # Dessin crème sur fond transparent — la couleur ci-dessus remplit l'écran
-  image: assets/images/logo_splash.png
+  # Icône de 112 px (rayon 27), puis « Ma Caisse » 20 px plus bas
+  image: assets/launcher_icons/splash_app.png
 
   # Plein écran (cache la barre de statut pendant le splash)
   fullscreen: true
@@ -14,7 +16,7 @@ flutter_native_splash:
   web: false
 
   android_12:
-    # Android 12+ : le dessin tient dans le cercle visible (2/3 de l'image)
-    color: "#9A5527"
-    image: assets/images/logo_splash.png
-    icon_background_color: "#9A5527"
+    # Android 12 et suivants : le système n'affiche qu'une icône, sans texte.
+    # Elle tient dans le cercle visible (2/3 de l'image).
+    color: "#FFFFFF"
+    image: assets/launcher_icons/splash_android12.png

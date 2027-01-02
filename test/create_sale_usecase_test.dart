@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/sales/domain/entities/cart_item.dart';
+import 'package:mobile/features/sales/domain/entities/discount.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
 import 'package:mobile/features/sales/domain/usecases/create_sale_usecase.dart';
@@ -495,6 +496,108 @@ void main() {
 
         expect(result.totalAmount, expectedTotal);
       });
+    });
+
+    group('Remises de ligne et de total combinées', () {
+      Discount percent(String value) =>
+          Discount(type: DiscountType.percentage, value: Decimal.parse(value));
+
+      // 1 995 − 10 % (199,5 → 200) = 1 795 ; − 10 % (179,5 → 180) = 1 615.
+      final items = [
+        makeCartItem(
+          unitPrice: Decimal.parse('1995'),
+        ).copyWith(discount: percent('10')),
+      ];
+
+      void whenCreateSale() => when(
+        () => mockRepository.createSale(
+          items: any(named: 'items'),
+          totalAmount: any(named: 'totalAmount'),
+          vatAmount: any(named: 'vatAmount'),
+          paymentMethod: any(named: 'paymentMethod'),
+          discount: any(named: 'discount'),
+          cashAmount: any(named: 'cashAmount'),
+          mobileMoneyAmount: any(named: 'mobileMoneyAmount'),
+        ),
+      ).thenAnswer((_) async => makeSale());
+
+      Future<Sale> sell({
+        required String total,
+        required String discount,
+        String? cash,
+        String? mobileMoney,
+      }) => useCase(
+        items: items,
+        discount: percent(discount),
+        totalAmount: Decimal.parse(total),
+        vatAmount: Decimal.zero,
+        paymentMethod: cash == null ? PaymentMethod.cash : PaymentMethod.mixed,
+        cashAmount: cash == null ? null : Decimal.parse(cash),
+        mobileMoneyAmount: mobileMoney == null
+            ? null
+            : Decimal.parse(mobileMoney),
+      );
+
+      void verifyWritten(String total, String discount) => verify(
+        () => mockRepository.createSale(
+          items: items,
+          totalAmount: Decimal.parse(total),
+          vatAmount: Decimal.zero,
+          paymentMethod: any(named: 'paymentMethod'),
+          discount: percent(discount),
+          cashAmount: any(named: 'cashAmount'),
+          mobileMoneyAmount: any(named: 'mobileMoneyAmount'),
+        ),
+      ).called(1);
+
+      test('total arrondi à chaque niveau accepté', () async {
+        whenCreateSale();
+        await sell(total: '1615', discount: '10');
+        verifyWritten('1615', '10');
+      });
+
+      for (final wrong in ['1614', '1616', '1615.5', '1795', '1995']) {
+        test('total de $wrong au lieu de 1615 refusé', () async {
+          await expectLater(
+            sell(total: wrong, discount: '10'),
+            throwsA(isA<CreateSaleException>()),
+          );
+          verifyZeroInteractions(mockRepository);
+        });
+      }
+
+      test('remise de 100 % sur le total : vente à 0 acceptée', () async {
+        whenCreateSale();
+        await sell(total: '0', discount: '100');
+        verifyWritten('0', '100');
+      });
+
+      test(
+        'mixte : les parts couvrent le total remisé, au franc près',
+        () async {
+          whenCreateSale();
+          await sell(
+            total: '1615',
+            discount: '10',
+            cash: '1000',
+            mobileMoney: '615',
+          );
+          verifyWritten('1615', '10');
+
+          for (final mobileMoney in ['614', '616']) {
+            await expectLater(
+              sell(
+                total: '1615',
+                discount: '10',
+                cash: '1000',
+                mobileMoney: mobileMoney,
+              ),
+              throwsA(isA<CreateSaleException>()),
+            );
+          }
+          verifyNoMoreInteractions(mockRepository);
+        },
+      );
     });
 
     group('Repository error propagation', () {

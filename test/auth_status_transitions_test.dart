@@ -304,6 +304,12 @@ class _Device {
   /// Membres dont le PIN s'est bloqué hors ligne (`pin_locked`, phase 9).
   final pinLocked = <String>[];
 
+  /// Membres dont le serveur vient d'accepter le PIN, avec sa version.
+  final pinAccepted = <(String, int)>[];
+
+  /// Le miroir local refuse l'écriture.
+  bool mirrorFails = false;
+
   final storeRepo = _MockStoreRepo();
   final profileRepo = _MockProfileRepo();
 
@@ -331,6 +337,10 @@ class _Device {
             monotonicClock: monotonic,
             isOfflineTooLong: () async => offlineTooLong,
             onPinLocked: (memberId) async => pinLocked.add(memberId),
+            onPinAccepted: (member) async {
+              if (mirrorFails) throw StateError('base verrouillée');
+              pinAccepted.add((member.id, member.credentialVersion));
+            },
             deviceDescriptor: () async => const DeviceDescriptor(
               installationId: 'install-1',
               name: 'Samsung SM-A125F',
@@ -432,32 +442,6 @@ void main() {
         .read(authProvider.notifier)
         .login('+2250700000002', 'secret123');
     expect(_status(first), isA<AuthPinSetupRequired>());
-  });
-
-  test(
-    'inscription : accueil « boutique prête » à montrer, une fois',
-    () async {
-      final app = await _Device().launch();
-      final auth = app.read(authProvider.notifier);
-      await auth.register(phone, 'secret123', email: 'awa@example.com');
-      await auth.proceedToPinSetup();
-      await auth.setupPin('482915');
-
-      final repo = app.read(authRepositoryProvider);
-      expect(await repo.isWelcomePending(), isTrue);
-      await repo.completeWelcome();
-      expect(await repo.isWelcomePending(), isFalse);
-    },
-  );
-
-  test('connexion d\'un autre compte : pas d\'accueil hérité', () async {
-    final device = _Device();
-    final app = await device.launch();
-    await app
-        .read(authProvider.notifier)
-        .register(phone, 'secret123', email: 'awa@example.com');
-    await app.read(authProvider.notifier).login('+2250700000002', 'secret123');
-    expect(await app.read(authRepositoryProvider).isWelcomePending(), isFalse);
   });
 
   test('boutique enregistrée puis app fermée → création du PIN', () async {
@@ -1529,8 +1513,34 @@ void main() {
       },
     );
 
+    test('activation acceptée → la liste des vendeurs est prévenue, sinon '
+        'le code déjà utilisé serait redemandé (R-29)', () async {
+      final (app, device) = await lockedOwner();
+      device.pinAccepted.clear();
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await auth.activate('12345678', '482916');
+
+      expect(device.pinAccepted, [('c1', cashierDto.credentialVersion)]);
+    });
+
+    test('miroir en échec : l’activation reste acceptée', () async {
+      final (app, device) = await lockedOwner();
+      device.mirrorFails = true;
+      final auth = app.read(authProvider.notifier)
+        ..chooseProfile()
+        ..selectProfile(cashier(pinSet: false));
+
+      await auth.activate('12345678', '482916');
+
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
     test('code refusé → ActivationInvalid, reste sur l’activation', () async {
-      final (app, _) = await lockedOwner();
+      final (app, device) = await lockedOwner();
+      device.pinAccepted.clear();
       final auth = app.read(authProvider.notifier)
         ..chooseProfile()
         ..selectProfile(cashier(pinSet: false));
@@ -1539,6 +1549,7 @@ void main() {
         auth.activate('00000000', '482916'),
         throwsA(isA<ActivationInvalid>()),
       );
+      expect(device.pinAccepted, isEmpty);
       expect(_status(app), isA<AuthActivationRequired>());
     });
 
@@ -1752,6 +1763,65 @@ void main() {
       await auth.verifyPin('000000');
       expect(device.pinLocked, ['c1']);
       expect(_error(app), isA<WrongPin>());
+    });
+  });
+
+  group('Modifier le PIN (session ouverte)', () {
+    /// Propriétaire connecté avec le code 482915.
+    Future<(_Device, ProviderContainer, Auth)> signedIn() async {
+      final device = _Device();
+      final app = await device.launch();
+      final auth = app.read(authProvider.notifier);
+      await auth.login(phone, 'secret123');
+      await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+      await auth.setupPin('482915');
+      expect(_status(app), isA<AuthAuthenticated>());
+      return (device, app, auth);
+    }
+
+    test('nouveau code accepté : session gardée, l’ancien ne vaut plus, '
+        'même hors ligne', () async {
+      final (device, app, auth) = await signedIn();
+      await auth.changePin('731604');
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(device.serverPin, '731604');
+
+      device.offline = true;
+      auth.lock();
+      await auth.verifyPin('482915');
+      expect(_error(app), isA<WrongPin>());
+      await auth.verifyPin('731604');
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
+    test('panne de réseau : message en français, session et ancien code '
+        'intacts', () async {
+      final (device, app, auth) = await signedIn();
+      device.offline = true;
+      await expectLater(auth.changePin('731604'), throwsA(isA<String>()));
+
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(device.serverPin, '482915');
+      auth.lock();
+      await auth.verifyPin('482915');
+      expect(_status(app), isA<AuthAuthenticated>());
+    });
+
+    test('mot de passe à redemander : StepUpRequiredException, session '
+        'gardée', () async {
+      final (device, app, auth) = await signedIn();
+      app.read(stepUpSessionProvider.notifier).forget();
+      await expectLater(
+        auth.changePin('731604'),
+        throwsA(isA<StepUpRequiredException>()),
+      );
+      expect(_status(app), isA<AuthAuthenticated>());
+      expect(device.serverPin, '482915');
+
+      await app.read(stepUpSessionProvider.notifier).confirm('secret123');
+      await auth.changePin('731604');
+      expect(device.serverPin, '731604');
     });
   });
 }

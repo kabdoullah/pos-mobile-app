@@ -11,6 +11,7 @@ import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/core/router/main_shell.dart';
+import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/sales/domain/entities/sale.dart';
 import 'package:mobile/features/sales/domain/repositories/sales_repository.dart';
@@ -18,6 +19,7 @@ import 'package:mobile/features/sales/presentation/pages/sales_history_page.dart
 import 'package:mobile/features/sales/providers/sales_di_providers.dart';
 
 import 'permission_fixtures.dart';
+import 'under_bar_harness.dart';
 
 class _NoAuth extends Auth {
   @override
@@ -110,7 +112,10 @@ void main() {
     await _pump(tester);
     await tester.enterText(find.byType(TextField), '1500');
     await tester.pumpAndSettle();
-    expect(find.text('1 vente'), findsOneWidget);
+    expect(
+      find.text('1 vente, ${formatAmount(Decimal.fromInt(1500))}'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.bySemanticsLabel('Vendre'));
     await tester.pumpAndSettle();
@@ -118,7 +123,10 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Historique'));
     await tester.pumpAndSettle();
 
-    expect(find.text('3 ventes'), findsOneWidget);
+    expect(
+      find.text('3 ventes, ${formatAmount(Decimal.fromInt(3100))}'),
+      findsOneWidget,
+    );
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       isEmpty,
@@ -138,7 +146,10 @@ void main() {
     await tester.tap(find.text('fermer le détail'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 vente'), findsOneWidget);
+    expect(
+      find.text('1 vente, ${formatAmount(Decimal.fromInt(1500))}'),
+      findsOneWidget,
+    );
     expect(find.text('1500'), findsOneWidget);
   });
 
@@ -174,5 +185,13 @@ void main() {
     await tester.tap(find.text('Hier'));
     await tester.pumpAndSettle();
     verify(() => repo.watchSalesByDateRange(day(0), day(0))).called(1);
+  });
+
+  testWidgets('sous la barre d’iPhone : la dernière vente reste visible', (
+    tester,
+  ) async {
+    await _pump(tester);
+    tester.view.physicalSize = const Size(360, 480);
+    await expectEndsAboveTabBar(tester, find.byType(CustomScrollView));
   });
 }

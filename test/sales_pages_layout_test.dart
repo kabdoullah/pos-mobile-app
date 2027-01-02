@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'permission_fixtures.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
+import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/returns/domain/repositories/returns_repository.dart';
 import 'package:mobile/features/returns/providers/returns_di_providers.dart';
@@ -119,7 +120,10 @@ void main() {
         history: sales,
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('3 ventes'), findsOneWidget);
+      expect(
+        find.text('3 ventes, ${formatAmount(Decimal.fromInt(12508500))}'),
+        findsOneWidget,
+      );
       expect(find.text('En attente de synchro'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '10452');
@@ -144,7 +148,13 @@ void main() {
         lines: items,
       );
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('100 × 125'), findsOneWidget);
+      expect(find.textContaining('25 kilogrammes, 100'), findsOneWidget);
+      expect(
+        find.text(formatAmount(Decimal.fromInt(12500000))),
+        findsOneWidget,
+      );
+      expect(find.text('Paiement'), findsOneWidget);
+      expect(find.text('Orange Money'), findsOneWidget);
       expect(find.text('Synchronisée'), findsOneWidget);
     });
 
@@ -156,9 +166,9 @@ void main() {
         online: false,
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('Reçu en attente de synchronisation'), findsOneWidget);
+      expect(find.text('En attente de synchro'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Reçu PDF disponible lorsque la connexion sera rétablie.'),
+        find.text('Le reçu PDF sera disponible au retour de la connexion.'),
         200,
       );
       expect(tester.takeException(), isNull);

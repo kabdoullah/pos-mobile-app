@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../auth/presentation/widgets/account_email_sheet.dart';
 import '../../../auth/providers/account_email_provider.dart';
@@ -50,106 +51,80 @@ class _AccountEmailBannerState extends ConsumerState<AccountEmailBanner> {
 
     final colors = AppColors.of(context);
     final email = account.email;
-    final bodyStyle = AppTypography.body.copyWith(height: 1.4);
+    final style = AppTypography.weight(
+      AppTypography.body,
+      600,
+    ).copyWith(color: colors.textPrimary);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const OverlineHeader('Compte'),
-        Semantics(
-          container: true,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              border: Border(
-                top: BorderSide(color: colors.border),
-                bottom: BorderSide(color: colors.border),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.xs,
-                AppSpacing.xs,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Semantics(
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceSunken,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, AppSpacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: email == null
-                            ? Text(
-                                'Ajoutez un e-mail pour récupérer votre '
-                                'compte en cas d’oubli du mot de passe.',
-                                style: bodyStyle,
-                              )
-                            : Text.rich(
-                                TextSpan(
-                                  children: [
-                                    const TextSpan(
-                                      text:
-                                          'Confirmez votre e-mail : ouvrez '
-                                          'le lien envoyé à ',
-                                    ),
-                                    TextSpan(
-                                      text: email,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const TextSpan(text: '.'),
-                                  ],
-                                ),
-                                style: bodyStyle,
-                              ),
-                      ),
-                      if (_sending)
-                        const Padding(
-                          padding: EdgeInsets.all(AppSpacing.md),
-                          child: AppLoadingIndicator.small(),
-                        )
-                      else
-                        TextButton(
-                          onPressed: email == null
-                              ? () => showAccountEmailSheet(context)
-                              : () => _resend(email),
-                          child: Text(email == null ? 'Ajouter' : 'Renvoyer'),
-                        ),
-                    ],
+                  ExcludeSemantics(
+                    child: Icon(
+                      AppIcons.envelope,
+                      size: 24,
+                      color: colors.selectedBorder,
+                    ),
                   ),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    children: [
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.textSecondary,
-                          padding: EdgeInsets.zero,
-                        ),
-                        onPressed: () =>
-                            ref.read(emailReminderProvider.notifier).snooze(),
-                        child: const Text('Plus tard'),
-                      ),
-                      if (email != null)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.textSecondary,
-                          ),
-                          onPressed: () => showAccountEmailSheet(
-                            context,
-                            currentEmail: email,
-                          ),
-                          child: const Text('Corriger l’adresse'),
-                        ),
-                    ],
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(
+                    child: Text(
+                      email == null
+                          ? 'Ajoutez un e-mail pour récupérer votre compte en '
+                                'cas d’oubli du mot de passe.'
+                          : 'Confirmez votre e-mail : ouvrez le lien envoyé à '
+                                '$email.',
+                      style: style,
+                    ),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: AppSpacing.s12),
+              Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  Expanded(
+                    child: PrimaryButton(
+                      label: email == null ? 'Ajouter' : 'Renvoyer',
+                      isLoading: _sending,
+                      onPressed: email == null
+                          ? () => showAccountEmailSheet(context)
+                          : () => _resend(email),
+                    ),
+                  ),
+                  Expanded(
+                    child: SecondaryButton(
+                      label: 'Plus tard',
+                      onPressed: () =>
+                          ref.read(emailReminderProvider.notifier).snooze(),
+                    ),
+                  ),
+                ],
+              ),
+              if (email != null)
+                TextButton(
+                  onPressed: () =>
+                      showAccountEmailSheet(context, currentEmail: email),
+                  child: const Text('Corriger l’adresse'),
+                )
+              else
+                const SizedBox(height: 6),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 

@@ -14,7 +14,7 @@ enum StockFilter {
   /// Tous les produits.
   all,
 
-  /// En rupture ou sous leur seuil (à réapprovisionner).
+  /// Sous leur seuil d'alerte, sans les ruptures.
   lowStock,
 
   /// En rupture uniquement.
@@ -47,21 +47,22 @@ Stream<Product?> stockProduct(Ref ref, String id) {
 /// Filtre, catégorie optionnelle et recherche (nom ou code-barres, insensible
 /// à la casse).
 ///
-/// Les vues « à réapprovisionner » sont triées par stock croissant pour faire
-/// remonter les ruptures ; « tous » garde l'ordre alphabétique.
+/// « Stock bas » et « ruptures » sont triés par stock croissant ; « tous » garde l'ordre alphabétique. Avec
+/// [alertsFirst] (onglet Stock), « tous » commence aussi par les ruptures puis
+/// les stocks bas ; la caisse garde l'ordre alphabétique.
 List<Product> filterStockProducts(
   List<Product> products, {
   required StockFilter filter,
   String query = '',
   String? categoryId,
+  bool alertsFirst = false,
 }) {
   final q = query.trim().toLowerCase();
   final result = products.where((product) {
     final level = product.stockLevel;
     final matchesFilter = switch (filter) {
       StockFilter.all => true,
-      StockFilter.lowStock =>
-        level == StockLevel.low || level == StockLevel.outOfStock,
+      StockFilter.lowStock => level == StockLevel.low,
       StockFilter.outOfStock => level == StockLevel.outOfStock,
     };
     if (!matchesFilter) return false;
@@ -71,14 +72,24 @@ List<Product> filterStockProducts(
         (product.barcode?.toLowerCase().contains(q) ?? false);
   }).toList();
 
-  if (filter != StockFilter.all) {
-    result.sort((a, b) {
-      final byStock = (a.currentStock ?? 0).compareTo(b.currentStock ?? 0);
-      return byStock != 0 ? byStock : a.name.compareTo(b.name);
-    });
+  int byStock(Product a, Product b) {
+    final order = (a.currentStock ?? 0).compareTo(b.currentStock ?? 0);
+    return order != 0 ? order : a.name.compareTo(b.name);
   }
-  return result;
+
+  if (filter != StockFilter.all) return result..sort(byStock);
+  if (!alertsFirst) return result;
+  return [
+    ...result.where(_needsRestock).toList()..sort(byStock),
+    ...result.where((product) => !_needsRestock(product)),
+  ];
 }
+
+/// Rupture, stock bas ou stock négatif (écart d'inventaire).
+bool _needsRestock(Product product) =>
+    (product.currentStock ?? 0) < 0 ||
+    product.stockLevel == StockLevel.outOfStock ||
+    product.stockLevel == StockLevel.low;
 
 /// Gère l'historique paginé des mouvements de stock, d'un produit ou de tous
 /// les produits ([productId] `null`). Données serveur uniquement (en ligne).

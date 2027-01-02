@@ -34,6 +34,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.monotonicClock,
     Future<bool> Function()? isOfflineTooLong,
     this.onPinLocked,
+    this.onPinAccepted,
   }) : isOfflineTooLong = isOfflineTooLong ?? _never;
 
   /// Vérificateurs locaux des PIN de membre, leur barème et le membre en
@@ -51,6 +52,12 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Appelé quand le PIN d'un membre se bloque hors ligne (attente ou
   /// blocage) : événement `pin_locked` (phase 9). Un échec est ignoré.
   final Future<void> Function(String memberId)? onPinLocked;
+
+  /// Appelé quand le serveur vient d'accepter le PIN d'un membre : le choix
+  /// du vendeur doit savoir qu'il en a un. Après une activation, rien
+  /// d'autre ne le lui apprend (`roster_version` n'augmente pas). Un échec
+  /// est ignoré.
+  final Future<void> Function(Member member)? onPinAccepted;
 
   /// Data source distante.
   final AuthRemoteDataSource dataSource;
@@ -89,9 +96,6 @@ class AuthRepositoryImpl implements AuthRepository {
       // Persisté : si l'app est fermée avant la configuration de la boutique,
       // le prochain lancement y revient au lieu de passer au PIN.
       await tokenStorage.saveStoreSetupPending(userId);
-      // Accueil « boutique prête » + tutoriel après le PIN : seulement pour
-      // une inscription, pas pour une connexion sur un nouvel appareil.
-      await tokenStorage.saveWelcomePending(userId);
       return User(
         id: userId,
         phoneNumber: phoneNumber,
@@ -337,6 +341,27 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Member> changePin(String pin, {required String stepUpToken}) async {
+    // Le jeton d'opérateur reste en place : c'est lui que le mot de passe a
+    // confirmé, et un échec ne doit pas fermer la session en cours.
+    final OperatorTokenDto response;
+    try {
+      response = await dataSource.changePin(
+        PinChangeRequestDto(newPin: pin),
+        stepUpToken,
+      );
+    } on DioException catch (e) {
+      throw switch (_networkError(e)) {
+        PinTooWeakException(:final reason) => PinTooWeak(
+          PinWeakness.fromReason(reason),
+        ),
+        final other => other,
+      };
+    }
+    return _openedOnline(response, pin);
+  }
+
+  @override
   Future<void> endOperatorSession() => tokenStorage.clearOperatorToken();
 
   @override
@@ -390,6 +415,11 @@ class AuthRepositoryImpl implements AuthRepository {
       credentialVersion: member.credentialVersion,
     );
     await verifiers.writeLockout(member.id, const PinLockoutState.initial());
+    try {
+      await onPinAccepted?.call(member);
+    } on Object {
+      // Liste locale non bloquante : la session, elle, est bien ouverte.
+    }
     return member;
   }
 
@@ -504,16 +534,6 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> completeStoreSetup() => tokenStorage.clearStoreSetupPending();
-
-  @override
-  Future<bool> isWelcomePending() async {
-    final pendingUserId = await tokenStorage.getWelcomePendingUserId();
-    if (pendingUserId == null) return false;
-    return pendingUserId == await tokenStorage.getUserId();
-  }
-
-  @override
-  Future<void> completeWelcome() => tokenStorage.clearWelcomePending();
 
   @override
   Future<void> refreshTokens() => sessionRefresher.refresh();

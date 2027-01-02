@@ -32,6 +32,8 @@ void main() {
     SyncStatus status = const SyncStatusIdle(),
     int pending = 0,
     bool online = true,
+    Map<String, int> byType = const {},
+    bool isAnimated = false,
   }) async {
     final sync = _Sync(status);
     await tester.pumpWidget(
@@ -39,6 +41,7 @@ void main() {
         overrides: [
           syncOrchestratorProvider.overrideWith(() => sync),
           pendingSyncCountProvider.overrideWith((ref) => Stream.value(pending)),
+          pendingSyncByTypeProvider.overrideWith((ref) => Stream.value(byType)),
           isOnlineProvider.overrideWith((ref) => Stream.value(online)),
         ],
         child: MaterialApp(
@@ -47,13 +50,15 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // L'indicateur d'envoi tourne sans fin.
+    isAnimated
+        ? await tester.pump(const Duration(seconds: 1))
+        : await tester.pumpAndSettle();
     return sync;
   }
 
-  PrimaryButton sendButton(WidgetTester tester) => tester.widget<PrimaryButton>(
-    find.widgetWithText(PrimaryButton, 'Envoyer maintenant'),
-  );
+  SecondaryButton quietButton(WidgetTester tester) =>
+      tester.widget(find.widgetWithText(SecondaryButton, 'Envoyer maintenant'));
 
   testWidgets('tout est envoyé : dernière synchro du jour', (tester) async {
     final now = DateTime.now();
@@ -65,24 +70,66 @@ void main() {
     );
 
     expect(find.text('Tout est envoyé'), findsOneWidget);
-    expect(find.text("Aujourd'hui · 11:35"), findsOneWidget);
-    expect(sendButton(tester).onPressed, isNotNull);
+    expect(find.text('Aujourd’hui, 11:35'), findsOneWidget);
+    expect(find.text('En attente d’envoi'), findsNothing);
+    // Rien à envoyer : possible, mais pas mis en avant.
+    expect(quietButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('en attente : nombre et message rassurant', (tester) async {
     await pumpPage(tester, pending: 3);
 
-    expect(find.text('3 modifications'), findsOneWidget);
-    expect(find.textContaining('rien n’est perdu'), findsOneWidget);
+    expect(find.text('3 modifications en attente'), findsOneWidget);
+    expect(find.textContaining('Rien n’est perdu'), findsOneWidget);
     expect(find.text('Pas encore depuis l’ouverture de l’app'), findsOneWidget);
   });
 
   testWidgets('hors ligne : pas de réseau, envoi impossible', (tester) async {
     await pumpPage(tester, pending: 1, online: false);
 
-    expect(find.text('1 modification'), findsOneWidget);
+    expect(find.text('1 modification en attente'), findsOneWidget);
+    expect(find.textContaining('Pas de réseau.'), findsOneWidget);
+    expect(quietButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('hors ligne, tout est envoyé : le réseau seul est en cause', (
+    tester,
+  ) async {
+    await pumpPage(tester, online: false);
     expect(find.text('Pas de réseau'), findsOneWidget);
-    expect(sendButton(tester).onPressed, isNull);
+    expect(find.textContaining('Tout est envoyé.'), findsOneWidget);
+    expect(quietButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('ce qui attend, par type, au bon nombre', (tester) async {
+    await pumpPage(
+      tester,
+      pending: 6,
+      byType: {'sale': 2, 'cash_movement': 1, 'product': 2, 'nouveau': 1},
+    );
+    for (final (label, count) in [
+      ('Ventes', '2'),
+      ('Mouvement de caisse', '1'),
+      ('Produits', '2'),
+      ('Autre changement', '1'),
+    ]) {
+      final row = tester.widget<DefinitionRow>(
+        find.widgetWithText(DefinitionRow, label),
+      );
+      expect(row.value, count, reason: label);
+    }
+  });
+
+  testWidgets('envoi en cours : le bouton attend', (tester) async {
+    final sync = await pumpPage(
+      tester,
+      pending: 1,
+      status: const SyncStatusSyncing(),
+      isAnimated: true,
+    );
+    expect(find.text('Vous pouvez continuer à vendre.'), findsOneWidget);
+    await tester.tap(find.byType(PrimaryButton));
+    expect(sync.calls, 0);
   });
 
   testWidgets('échec : heure de l’échec et dernière synchro réussie', (
@@ -99,7 +146,7 @@ void main() {
     );
 
     expect(find.text('Envoi échoué à 14:05'), findsOneWidget);
-    expect(find.text('10 nov. · 09:00'), findsOneWidget);
+    expect(find.text('10 nov., 09:00'), findsOneWidget);
   });
 
   testWidgets('échec : la cause est affichée (UX-02)', (tester) async {

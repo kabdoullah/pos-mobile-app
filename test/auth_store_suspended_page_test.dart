@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/theme/app_theme.dart';
+import 'package:mobile/core/icons/app_icons.dart';
 import 'package:mobile/features/auth/presentation/pages/store_suspended_page.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 
@@ -58,7 +59,10 @@ void main() {
     await _pump(tester, contact: '+225 07 00 00 00 00');
 
     expect(find.text('Boutique suspendue'), findsOneWidget);
-    expect(find.textContaining('conservées'), findsOneWidget);
+    expect(
+      find.textContaining('vos données restent sur ce téléphone'),
+      findsOneWidget,
+    );
     expect(find.text('+225 07 00 00 00 00'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -69,22 +73,24 @@ void main() {
     await _pump(tester);
 
     expect(find.text('Boutique suspendue'), findsOneWidget);
-    expect(find.byIcon(Icons.call_outlined), findsNothing);
-    expect(find.byIcon(Icons.mail_outline), findsNothing);
+    expect(find.byIcon(AppIcons.phone), findsNothing);
+    expect(find.byIcon(AppIcons.envelope), findsNothing);
   });
 
   testWidgets('contact email : icône mail, pas de WhatsApp', (tester) async {
     await _pump(tester, contact: 'support@exemple.ci');
 
-    expect(find.byIcon(Icons.mail_outline), findsOneWidget);
-    expect(find.text('WhatsApp'), findsNothing);
+    expect(find.byIcon(AppIcons.envelope), findsOneWidget);
+    expect(find.text('Écrire au support'), findsOneWidget);
+    expect(find.byIcon(AppIcons.whatsappLogo), findsNothing);
   });
 
   testWidgets('contact téléphone : appel et WhatsApp', (tester) async {
     await _pump(tester, contact: '+225 07 00 00 00 00');
 
-    expect(find.byIcon(Icons.call_outlined), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.byIcon(AppIcons.phone), findsOneWidget);
+    expect(find.byIcon(AppIcons.whatsappLogo), findsOneWidget);
+    expect(find.text('Écrire au support'), findsOneWidget);
     expect(find.text('Boutique suspendue'), findsOneWidget);
   });
 
@@ -95,8 +101,9 @@ void main() {
       whatsApp: '+225 07 00 00 00 00',
     );
 
-    expect(find.byIcon(Icons.mail_outline), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.byIcon(AppIcons.envelope), findsOneWidget);
+    expect(find.byIcon(AppIcons.whatsappLogo), findsOneWidget);
+    expect(find.text('Écrire au support'), findsOneWidget);
   });
 
   testWidgets('réessayer : interroge le serveur et affiche le refus', (

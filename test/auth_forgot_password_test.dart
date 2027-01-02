@@ -9,9 +9,8 @@ import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/network/error_mapper.dart';
 import 'package:mobile/core/utils/email_validator.dart';
-import 'package:mobile/core/widgets/app_dialog.dart';
 import 'package:mobile/features/auth/domain/repositories/auth_repository.dart';
-import 'package:mobile/features/auth/presentation/widgets/forgot_password_dialog.dart';
+import 'package:mobile/features/auth/presentation/widgets/forgot_password_sheet.dart';
 import 'package:mobile/features/auth/providers/auth_di_providers.dart';
 
 class _MockRepo extends Mock implements AuthRepository {}
@@ -39,7 +38,7 @@ Future<_MockRepo> _open(WidgetTester tester) async {
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showForgotPasswordDialog(context),
+              onPressed: () => showForgotPasswordSheet(context),
               child: const Text('OUVRIR'),
             ),
           ),
@@ -75,7 +74,7 @@ void main() {
     expect(errorToFrench(_invalidEmail()), 'Adresse email invalide.');
   });
 
-  group('ForgotPasswordDialog', () {
+  group('ForgotPasswordSheet', () {
     testWidgets('champ vide : erreur sous le champ, rien n\'est envoyé', (
       tester,
     ) async {
@@ -83,7 +82,7 @@ void main() {
       await _send(tester, '');
 
       expect(find.text('Saisissez votre adresse email.'), findsOneWidget);
-      expect(find.byType(AppDialog), findsOneWidget);
+      expect(find.byType(ForgotPasswordSheet), findsOneWidget);
       verifyNever(() => repo.sendPasswordReset(any()));
     });
 
@@ -108,11 +107,16 @@ void main() {
       await _send(tester, _email);
 
       expect(find.text('Envoi…'), findsOneWidget);
-      expect(find.byType(AppDialog), findsOneWidget);
-      final cancel = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Annuler'),
+      expect(find.byType(ForgotPasswordSheet), findsOneWidget);
+      expect(
+        tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+        isNull,
       );
-      expect(cancel.onPressed, isNull);
+      // Ni le retour du téléphone, ni un appui à côté.
+      await tester.binding.handlePopRoute();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(ForgotPasswordSheet), findsOneWidget);
 
       pending.complete();
       await tester.pumpAndSettle();
@@ -135,9 +139,9 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Fermer'));
+      await tester.tap(find.byTooltip('Fermer'));
       await tester.pumpAndSettle();
-      expect(find.byType(AppDialog), findsNothing);
+      expect(find.byType(ForgotPasswordSheet), findsNothing);
     });
 
     testWidgets('adresse refusée par le serveur : message traduit sous le '
@@ -150,7 +154,7 @@ void main() {
 
       expect(find.text('Adresse email invalide.'), findsOneWidget);
       expect(find.text('Une erreur est survenue.'), findsNothing);
-      expect(find.byType(AppDialog), findsOneWidget);
+      expect(find.byType(ForgotPasswordSheet), findsOneWidget);
 
       // Corriger l'adresse efface le refus.
       await tester.enterText(find.byType(TextField), 'x@y.zz');
@@ -168,7 +172,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(ConnectionException.offlineMessage), findsOneWidget);
-      expect(find.byType(AppDialog), findsOneWidget);
+      expect(find.byType(ForgotPasswordSheet), findsOneWidget);
     });
   });
 }

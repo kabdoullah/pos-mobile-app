@@ -49,7 +49,7 @@ void main() {
     await _pump(tester, isInitial: true);
     expect(find.text('Stock de départ'), findsOneWidget);
     expect(find.text('Modification du produit'), findsNothing);
-    expect(find.text('+ 24'), findsOneWidget);
+    expect(find.text('+\u00A024'), findsOneWidget);
   });
 
   testWidgets('vraie modification, ou serveur plus ancien : libellé actuel', (

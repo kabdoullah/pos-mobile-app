@@ -59,7 +59,7 @@ final class SaleSubmissionProvider
   }
 }
 
-String _$saleSubmissionHash() => r'dfe0ad6df4e70897cf76382c71221c26b292b7e0';
+String _$saleSubmissionHash() => r'd6e56e42638dd6cb0d93eb5053bfdde1ca339e5d';
 
 /// Encaisse le panier courant avec le brouillon de paiement de la caisse.
 ///

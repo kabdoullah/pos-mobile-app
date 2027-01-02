@@ -14,7 +14,7 @@ Backend : dépôt `pos-mobile` (FastAPI + PostgreSQL), déployé sur `https://ma
 | `inventory` | Onglet Stock, ajustements manuels, historique des mouvements (en ligne uniquement) |
 | `returns` | Retours clients d'une vente synchronisée, remboursement, reçu de retour (ADR-0010) |
 | `printing` | Imprimante thermique Bluetooth ESC/POS 58 mm |
-| `home`, `onboarding`, `settings` | Tableau de bord, tutoriel, paramètres |
+| `home`, `onboarding`, `settings` | Tableau de bord, visites guidées, paramètres |
 
 La synchronisation hors ligne vit dans `lib/core/sync/` : file d'événements pour les ventes et retours, flag `dirty` pour le catalogue, pull au démarrage et au retour du réseau (ADR-0003, ADR-0008).
 
@@ -53,6 +53,7 @@ lib/
     ├── providers/              Injection de dépendances
     └── presentation/           Pages, widgets, providers d'état
 test/                           Tests à plat : <feature>_<concept>_test.dart
+integration_test/               Journée type jouée de bout en bout, serveur simulé
 ```
 
 Règles de dépendances entre couches : `lib/features/README.md`. Détails et invariants : `CLAUDE.md`, `docs/architecture.md`.
@@ -89,6 +90,8 @@ make clean         # vide les caches
 Avant chaque commit : `make format && make analyze`. La CI lance `flutter analyze --fatal-infos` : un simple « info » la fait échouer. Les messages de commit suivent Conventional Commits (hook pre-commit).
 
 Un seul test : `flutter test test/inventory_stock_adjustment_test.dart` ou `flutter test --plain-name "rolls over"`.
+
+Parcours complet d'une journée (ouverture, ventes, retour, clôture), sur un simulateur ou un téléphone : `flutter test integration_test/daily_journey_test.dart -d <appareil>`. Le serveur y est simulé : aucune donnée ne sort.
 
 ## Release Android (Play Store)
 

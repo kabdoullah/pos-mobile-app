@@ -11,7 +11,7 @@ import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/catalog/domain/entities/product.dart';
 import 'package:mobile/features/sales/presentation/providers/sale_catalog_layout_provider.dart';
 import 'package:mobile/features/sales/presentation/widgets/product_browser.dart';
-import 'package:mobile/features/sales/presentation/widgets/sale_product_grid.dart';
+import 'package:mobile/features/sales/presentation/widgets/sale_product_tile.dart';
 
 Product product(
   String name, {
@@ -37,12 +37,18 @@ final catalog = [
   product('Savon', stock: 3, minStock: 5, price: '300'),
 ];
 
+/// Prix affiché, « FCFA » lié au montant.
+String price(String amount) =>
+    keepCurrencyWithAmount(formatFcfa(Decimal.parse(amount)));
+
 /// Appels reçus par le catalogue.
 class Calls {
   final adds = <String>[];
   final edits = <String>[];
   int retries = 0;
+  final decreases = <String>[];
   int addProduct = 0;
+  int scans = 0;
 }
 
 Future<Calls> pump(
@@ -53,6 +59,7 @@ Future<Calls> pump(
   String? categoryId,
   Map<String, int> cartQuantities = const {},
   SaleCatalogLayout layout = SaleCatalogLayout.list,
+  bool canAddProduct = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -64,20 +71,17 @@ Future<Calls> pump(
       child: MaterialApp(
         theme: theme ?? AppTheme.light(),
         home: Scaffold(
-          body: CustomScrollView(
-            slivers: [
-              ProductBrowser(
-                products: products,
-                categoryId: categoryId,
-                cartQuantities: cartQuantities,
-                layout: layout,
-                onAdd: (p) => calls.adds.add(p.id),
-                onDecrease: (_) {},
-                onEditQuantity: (p) => calls.edits.add(p.id),
-                onRetry: () => calls.retries++,
-                onAddProduct: () => calls.addProduct++,
-              ),
-            ],
+          body: ProductBrowser(
+            products: products,
+            categoryId: categoryId,
+            cartQuantities: cartQuantities,
+            layout: layout,
+            onAdd: (p) => calls.adds.add(p.id),
+            onDecrease: (p) => calls.decreases.add(p.id),
+            onEditQuantity: (p) => calls.edits.add(p.id),
+            onRetry: () => calls.retries++,
+            onScan: () => calls.scans++,
+            onAddProduct: canAddProduct ? () => calls.addProduct++ : null,
           ),
         ),
       ),
@@ -88,13 +92,14 @@ Future<Calls> pump(
   return calls;
 }
 
-/// Colonnes de la grille ; 1 quand le catalogue est affiché en liste.
+/// Tuiles sur la première rangée.
 int columnCount(WidgetTester tester) {
-  final grids = find.byType(SliverGrid);
-  if (grids.evaluate().isEmpty) return 1;
-  final grid = tester.widget<SliverGrid>(grids);
-  return (grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
-      .crossAxisCount;
+  final tiles = find.byType(SaleProductTile);
+  final top = tester.getTopLeft(tiles.first).dy;
+  return [
+    for (final (i, _) in tiles.evaluate().indexed)
+      if (tester.getTopLeft(tiles.at(i)).dy == top) i,
+  ].length;
 }
 
 void main() {
@@ -110,12 +115,9 @@ void main() {
       await pump(tester, AsyncData(catalog), theme: theme);
       expect(tester.takeException(), isNull);
       expect(find.text('Coca-Cola 33cl'), findsOneWidget);
-      expect(
-        find.textContaining(formatFcfa(Decimal.parse('2000'))),
-        findsOneWidget,
-      );
+      expect(find.textContaining(price('2000')), findsOneWidget);
       expect(find.textContaining('24'), findsNothing);
-      expect(find.textContaining('Stock bas · 3'), findsOneWidget);
+      expect(find.textContaining('Reste\u00A03'), findsOneWidget);
       expect(find.textContaining('Rupture'), findsOneWidget);
       // Le prix d'achat n'apparaît jamais en caisse.
       expect(find.textContaining('1 234'), findsNothing);
@@ -137,7 +139,7 @@ void main() {
     tester,
   ) async {
     final calls = await pump(tester, AsyncData(catalog));
-    await tester.tap(find.byTooltip('Ajouter Fanta'));
+    expect(find.byTooltip('Ajouter Fanta'), findsNothing);
     await tester.tap(find.text('Fanta'));
     await tester.longPress(find.text('Fanta'));
     expect(calls.adds, isEmpty);
@@ -149,6 +151,17 @@ void main() {
     expect(find.text('Aucun produit pour l’instant'), findsOneWidget);
     await tester.tap(find.text('Créer un produit'));
     expect(calls.addProduct, 1);
+    await tester.tap(find.text('Scanner un code-barres'));
+    expect(calls.scans, 1);
+  });
+
+  testWidgets('catalogue vide, sans le droit de créer : aucun bouton', (
+    tester,
+  ) async {
+    await pump(tester, const AsyncData(<Product>[]), canAddProduct: false);
+    expect(find.text('Le catalogue de la boutique est vide.'), findsOneWidget);
+    expect(find.text('Créer un produit'), findsNothing);
+    expect(find.text('Scanner un code-barres'), findsNothing);
   });
 
   testWidgets('chargement : squelettes, pas de gros indicateur', (
@@ -182,17 +195,13 @@ void main() {
           theme: AppTheme.light(),
           home: Scaffold(
             body: Consumer(
-              builder: (context, ref, _) => CustomScrollView(
-                slivers: [
-                  ProductBrowser(
-                    products: ref.watch(products),
-                    onAdd: (_) {},
-                    onDecrease: (_) {},
-                    onEditQuantity: (_) {},
-                    onRetry: () {},
-                    onAddProduct: () {},
-                  ),
-                ],
+              builder: (context, ref, _) => ProductBrowser(
+                products: ref.watch(products),
+                onAdd: (_) {},
+                onDecrease: (_) {},
+                onEditQuantity: (_) {},
+                onRetry: () {},
+                onAddProduct: () {},
               ),
             ),
           ),
@@ -228,18 +237,6 @@ void main() {
     expect(find.byTooltip('Ajouter Coca-Cola 33cl'), findsNothing);
   });
 
-  testWidgets('liste sur téléphone, grille sur tablette', (tester) async {
-    await pump(tester, AsyncData(catalog));
-    expect(columnCount(tester), 1);
-
-    await pump(tester, AsyncData(catalog), size: const Size(600, 900));
-    expect(columnCount(tester), 1);
-
-    await pump(tester, AsyncData(catalog), size: const Size(1024, 768));
-    expect(columnCount(tester), 3);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('grande police : pas de débordement', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -252,32 +249,35 @@ void main() {
   group('grille', () {
     const grid = SaleCatalogLayout.grid;
 
-    testWidgets('3 colonnes sur téléphone, plus sur tablette', (tester) async {
+    testWidgets('2 colonnes sur téléphone, plus sur tablette', (tester) async {
       await pump(tester, AsyncData(catalog), layout: grid);
-      expect(columnCount(tester), 3);
+      expect(columnCount(tester), 2);
       expect(find.byType(SaleProductTile), findsNWidgets(4));
 
       await pump(
         tester,
         AsyncData(catalog),
         layout: grid,
-        size: const Size(1024, 768),
+        size: const Size(800, 768),
       );
-      expect(columnCount(tester), greaterThan(3));
+      expect(columnCount(tester), 4);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('prix sans FCFA ; rupture à la place du prix', (tester) async {
+    testWidgets('prix en FCFA ; « Reste 3 », « Rupture », jamais le reste', (
+      tester,
+    ) async {
       await pump(tester, AsyncData(catalog), layout: grid);
-      expect(find.text(formatAmount(Decimal.parse('2000'))), findsOneWidget);
-      expect(find.textContaining('FCFA'), findsNothing);
+      expect(find.text(price('2000')), findsOneWidget);
+      expect(find.text('Reste 3'), findsOneWidget);
       expect(find.text('Rupture'), findsOneWidget);
-      expect(find.text(formatAmount(Decimal.parse('1500'))), findsNothing);
+      expect(find.text('Ajouter'), findsNWidgets(3));
+      expect(find.textContaining('24'), findsNothing);
       // Le prix d'achat n'apparaît jamais en caisse.
       expect(find.textContaining('1 234'), findsNothing);
     });
 
-    testWidgets('toucher ajoute, appui long et pastille ouvrent la quantité', (
+    testWidgets('toucher ajoute ; appui long et chiffre ouvrent la quantité', (
       tester,
     ) async {
       final calls = await pump(
@@ -289,23 +289,29 @@ void main() {
       await tester.tap(find.text('Coca-Cola 33cl'));
       await tester.longPress(find.text('Savon'));
       await tester.tap(find.text('3'));
-      expect(calls.adds, ['Coca-Cola 33cl']);
+      await tester.tap(find.byTooltip('Diminuer'));
+      await tester.tap(find.byTooltip('Augmenter'));
+      expect(calls.adds, ['Coca-Cola 33cl', 'Pain']);
       expect(calls.edits, ['Savon', 'Pain']);
-      // Pas de « − » sur la tuile : la correction passe par la quantité.
-      expect(find.byType(QuantityStepper), findsNothing);
+      expect(calls.decreases, ['Pain']);
     });
 
-    testWidgets('sans photo : pictogramme image de 40 dp sur chaque tuile', (
-      tester,
-    ) async {
+    testWidgets('lecteur d’écran : nom, prix et état du stock', (tester) async {
+      final semantics = tester.ensureSemantics();
       await pump(tester, AsyncData(catalog), layout: grid);
-      final icons = find.descendant(
-        of: find.byType(SaleProductTile),
-        matching: find.byType(StrokeIcon),
+      expect(
+        find.bySemanticsLabel(
+          'Savon, ${formatFcfa(Decimal.parse('300'))}, reste 3',
+        ),
+        findsOneWidget,
       );
-      expect(icons, findsNWidgets(catalog.length));
-      expect(tester.widget<StrokeIcon>(icons.first).size, 40);
-      expect(tester.widget<StrokeIcon>(icons.first).icon, DesignIcon.image);
+      expect(
+        find.bySemanticsLabel(
+          'Fanta, ${formatFcfa(Decimal.parse('1500'))}, en rupture',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
     });
 
     testWidgets('rupture : tuile inactive', (tester) async {
@@ -316,20 +322,18 @@ void main() {
       expect(calls.edits, isEmpty);
     });
 
-    testWidgets('pastille : zone tactile d’au moins 44 dp', (tester) async {
+    testWidgets('−, quantité et + : au moins 44 de haut', (tester) async {
       await pump(
         tester,
         AsyncData(catalog),
         layout: grid,
         cartQuantities: const {'Pain': 3},
       );
-      final badge = find.ancestor(
-        of: find.text('3'),
-        matching: find.byType(GestureDetector),
-      );
-      final size = tester.getSize(badge.first);
-      expect(size.width, greaterThanOrEqualTo(44));
-      expect(size.height, greaterThanOrEqualTo(44));
+      for (final tooltip in ['Diminuer', 'Augmenter']) {
+        final size = tester.getSize(find.byTooltip(tooltip));
+        expect(size.width, greaterThanOrEqualTo(44));
+        expect(size.height, greaterThanOrEqualTo(44));
+      }
     });
 
     testWidgets('grande police : pas de débordement, thème sombre', (

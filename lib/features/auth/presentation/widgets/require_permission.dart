@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/entities/permission.dart';
 import '../providers/permissions_provider.dart';
@@ -32,21 +35,28 @@ class RequirePermission extends ConsumerWidget {
 }
 
 /// Onglet ou page dont le rôle de l'opérateur n'accorde pas l'accès.
+/// « Retour » seulement s'il y a une page dessous : un onglet n'en a pas.
 class NoAccessView extends StatelessWidget {
   /// Crée la vue.
   const NoAccessView({super.key});
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Center(
-        child: EmptyState(
-          icon: Icons.lock_outline,
-          title: 'Accès réservé',
-          message:
-              'Votre rôle ne donne pas accès à cet écran. '
-              'Demandez au propriétaire.',
-        ),
+      child: EmptyState(
+        icon: AppIcons.lockSimple,
+        title: 'Accès réservé',
+        message:
+            'Votre rôle ne donne pas accès à cet écran. '
+            'Demandez au propriétaire.',
+        moreActions: [
+          if (Navigator.of(context).canPop())
+            SecondaryButton(
+              label: 'Retour',
+              height: 56,
+              onPressed: () => unawaited(Navigator.of(context).maybePop()),
+            ),
+        ],
       ),
     ),
   );

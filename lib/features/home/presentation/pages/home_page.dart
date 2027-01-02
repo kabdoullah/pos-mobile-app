@@ -1,430 +1,349 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show BoxParentData, RenderShiftedBox;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/providers/connectivity_provider.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/main_shell.dart';
 import '../../../../core/sync/sync_orchestrator.dart';
 import '../../../../core/sync/sync_providers.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
-import '../../../auth/providers/store_provider.dart';
-import '../../../cash_register/domain/entities/cash_session.dart';
-import '../../../cash_register/presentation/cash_session_labels.dart';
-import '../../../cash_register/presentation/providers/cash_register_providers.dart';
-import '../../../cash_register/presentation/pages/open_cash_session_page.dart';
-import '../../../onboarding/presentation/providers/welcome_provider.dart';
-import '../providers/home_providers.dart';
-import '../widgets/account_email_banner.dart';
-import '../widgets/first_steps_section.dart';
-import '../widgets/low_stock_section.dart';
-import '../widgets/recent_sales_section.dart';
-import '../widgets/today_summary.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
 import '../../../auth/presentation/widgets/require_permission.dart';
-import '../../../activity/presentation/providers/activity_providers.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../auth/providers/store_provider.dart';
+import '../../../cash_register/presentation/pages/open_cash_session_page.dart';
+import '../../../cash_register/presentation/providers/cash_register_providers.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
+import '../../../onboarding/domain/entities/tour.dart';
+import '../../../onboarding/presentation/widgets/tour_launcher.dart';
+import '../providers/home_providers.dart';
+import '../widgets/account_email_banner.dart';
+import '../widgets/cash_box.dart';
+import '../widgets/low_stock_section.dart';
+import '../widgets/new_store_view.dart';
 import '../widgets/operator_chip.dart';
+import '../widgets/recent_sales_section.dart';
+import '../widgets/today_summary.dart';
 
-/// Accueil. Caisse fermée ou journée sans vente : l'état de la caisse et son
-/// action en tête, puis les chiffres. Caisse ouverte avec des ventes : le
-/// chiffre d'affaires en tête et la caisse en bloc compact dessous. Puis les
-/// alertes de stock et les dernières ventes, en listes plates. La vente se fait depuis
-/// l'onglet « Vendre » : pas de bouton en double ici.
+/// Accueil : le chiffre du jour, l'action du moment, puis la caisse et le
+/// stock. Le caissier n'y voit que ses ventes (TD-6).
+///
+/// Trois mises en page selon la place : une colonne sur téléphone, deux sur
+/// tablette, deux plus serrées sur un téléphone en paysage.
 class HomePage extends ConsumerWidget {
   /// Crée l'accueil.
   const HomePage({super.key});
 
+  /// Espace entre deux blocs.
+  static const _gap = AppSpacing.md;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Juste après l'inscription : « boutique prête » puis tutoriel, une fois
-    // (WelcomePage efface le drapeau avant de se fermer).
-    ref.listen(welcomePendingProvider, (previous, next) {
-      if (next.value == true && previous?.value != true) {
-        unawaited(context.push(Routes.welcome));
-      }
-    });
+    final isNewStore = watchIsNewStore(ref);
+    final window = MediaQuery.sizeOf(context);
+    final short =
+        window.height - MediaQuery.viewPaddingOf(context).vertical <
+        AppRail.compactHeight;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.systemBars(Theme.of(context).brightness),
+      child: TourLauncher(
+        tour: Tour.home,
+        branch: ShellBranch.home,
+        isReady: _isReadyForTour(ref),
+        child: Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide =
+                    constraints.maxWidth >= ResponsiveBreakpoints.medium;
+                if (isNewStore) {
+                  return const Column(
+                    children: [
+                      _Header(),
+                      Expanded(child: NewStoreView()),
+                    ],
+                  );
+                }
+                if (!wide) return _phone();
+                return short
+                    ? _landscape()
+                    : _tablet(context, constraints.maxWidth);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// La visite montre comment vendre et le tiroir : il faut des produits et une
+  /// caisse ouverte, tous deux lus.
+  bool _isReadyForTour(WidgetRef ref) {
+    final products = ref.watch(stockProductsProvider).value;
+    final session = ref.watch(activeCashSessionProvider).value;
+    if (session == null || (products?.isEmpty ?? true)) return false;
+    final summary = ref.watch(cashSummaryProvider(session.id));
+    return summary.hasValue || summary.hasError;
+  }
+
+  Widget _phone() => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _Header(),
+      Expanded(
+        child: _Blocks(
+          children: [
+            _SyncNotice(),
+            _Summary(size: SummarySize.regular),
+            _MainAction(),
+            CashBox(),
+            _BeforeOpening(),
+            _OwnerFigures(),
+            AccountEmailBanner(),
+            _LowStock(),
+            // Sur téléphone, le propriétaire a l'onglet Historique ; le
+            // caissier garde ses dernières ventes sous la main.
+            _RecentSales(ownOnly: true),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _landscape() => const Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Header(showDate: false),
+            Expanded(
+              child: _Blocks(
+                children: [
+                  _SyncNotice(),
+                  _Summary(size: SummarySize.short),
+                  _OwnerFigures(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      SizedBox(
+        width: 330,
+        child: _Blocks(
+          top: 14,
+          children: [
+            _MainAction(),
+            CashBox(),
+            _BeforeOpening(),
+            AccountEmailBanner(),
+            _LowStock(),
+            _RecentSales(ownOnly: true),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _tablet(BuildContext context, double width) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Header(large: true, showOperator: false),
+            Expanded(
+              child: _Blocks(
+                gutter: AppSpacing.s20,
+                children: [
+                  const _SyncNotice(),
+                  _Summary(
+                    size: context.isPortrait
+                        ? SummarySize.tall
+                        : SummarySize.large,
+                  ),
+                  const _MainAction(),
+                  const _BeforeOpening(),
+                  const _OwnerFigures(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const VerticalDivider(width: 1),
+      SizedBox(
+        width: width >= 900 ? 400 : 330,
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s20,
+                AppSpacing.s20,
+                AppSpacing.s12,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  _PendingSync(),
+                  Flexible(child: OperatorChip()),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _Blocks(
+                gutter: AppSpacing.s20,
+                children: [
+                  CashBox(),
+                  AccountEmailBanner(),
+                  _LowStock(),
+                  _RecentSales(compact: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Blocs qui défilent, séparés d'un même espace. Un bloc vide n'en laisse pas.
+class _Blocks extends StatelessWidget {
+  const _Blocks({
+    required this.children,
+    this.top = 0,
+    this.gutter = AppSpacing.md,
+  });
+
+  final List<Widget> children;
+  final double top;
+  final double gutter;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: EdgeInsets.fromLTRB(
+      gutter,
+      top,
+      gutter,
+      AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+    ),
+    children: [for (final child in children) _Block(child: child)],
+  );
+}
+
+/// Ajoute l'espace sous un bloc seulement s'il a une hauteur : les blocs
+/// décident eux-mêmes de se masquer.
+class _Block extends SingleChildRenderObjectWidget {
+  const _Block({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderBlock();
+}
+
+class _RenderBlock extends RenderShiftedBox {
+  _RenderBlock() : super(null);
+
+  @override
+  void performLayout() {
+    final child = this.child!..layout(constraints, parentUsesSize: true);
+    final height = child.size.height;
+    size = constraints.constrain(
+      Size(child.size.width, height == 0 ? 0 : height + HomePage._gap),
+    );
+    (child.parentData! as BoxParentData).offset = Offset.zero;
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final size = child!.getDryLayout(constraints);
+    return constraints.constrain(
+      Size(size.width, size.height == 0 ? 0 : size.height + HomePage._gap),
+    );
+  }
+}
+
+/// Nom de la boutique, date et opérateur.
+class _Header extends ConsumerWidget {
+  const _Header({
+    this.large = false,
+    this.showDate = true,
+    this.showOperator = true,
+  });
+
+  /// Tablette : titre plus grand.
+  final bool large;
+  final bool showDate;
+  final bool showOperator;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
     final storeName = ref.watch(storeConfigProvider).value?.name;
-    final dateLabel = DateFormat(
+    final date = DateFormat(
       'EEEE d MMMM',
       'fr_FR',
     ).format(ref.watch(todayProvider));
-
-    void goTo(ShellBranch branch) =>
-        StatefulNavigationShell.of(context).goBranch(branch.index);
-
-    final guided = watchFirstStepsVisible(ref);
-    final permissions = ref.watch(permissionsProvider);
-    final showNewSale =
-        !permissions.can(AppPermission.salesViewAll) &&
-        permissions.can(AppPermission.salesCreate) &&
-        ref.watch(activeCashSessionProvider).value != null;
-
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: AppSpacing.md,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              storeName == null || storeName.isEmpty ? 'Accueil' : storeName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              toBeginningOfSentenceCase(dateLabel, 'fr_FR'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.metaRegular.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          // Qui tient la caisse ; menu : changer d'utilisateur (TD-5),
-          // verrouiller (R9).
-          const OperatorChip(),
-          const SizedBox(width: AppSpacing.sm),
-          const Padding(
-            padding: EdgeInsets.only(right: AppSpacing.md),
-            child: OfflineStatusIndicator(),
-          ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: large
+          ? const EdgeInsets.fromLTRB(20, 24, 20, AppSpacing.s12)
+          : const EdgeInsets.fromLTRB(16, 4, 16, AppSpacing.sm),
+      child: Row(
         children: [
-          const _SyncFailedAlert(),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const FirstStepsSection(),
-                // Le chiffre d'affaires mène toujours l'écran ; la caisse suit,
-                // en bandeau compact.
-                // Caissier (TD-6) : ses seules ventes du jour.
-                RequirePermission(
-                  permission: AppPermission.salesViewAll,
-                  fallback: RequirePermission(
-                    permission: AppPermission.salesViewOwn,
-                    child: MyDaySummary(leading: !guided),
-                  ),
-                  child: TodaySummary(leading: !guided),
-                ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    0,
-                  ),
-                  child: _CashBox(),
-                ),
-                // Caissier, caisse ouverte : la vente est son geste
-                // principal. Le propriétaire garde l'onglet « Vendre » seul.
-                if (showNewSale)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      0,
-                    ),
-                    child: PrimaryButton(
-                      label: 'Nouvelle vente',
-                      icon: Icons.add_shopping_cart_outlined,
-                      onPressed: () => goTo(ShellBranch.sale),
-                    ),
-                  ),
-                const AccountEmailBanner(),
-                LowStockSection(onSeeStock: () => goTo(ShellBranch.inventory)),
-                // Liste déjà limitée aux ventes du caissier (salesScope).
-                RequirePermission(
-                  permission: AppPermission.salesViewOwn,
-                  child: RecentSalesSection(
-                    onSeeAll: () => goTo(ShellBranch.salesHistory),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Bandeau caisse sous le chiffre d'affaires : ouverte (statut et espèces
-/// sur une ligne, entrée / sortie et clôture en liens) ou fermée (dernier
-/// comptage, bouton d'ouverture).
-class _CashBox extends ConsumerWidget {
-  const _CashBox();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = AppColors.of(context);
-    final meta = AppTypography.metaRegular.copyWith(
-      color: colors.textSecondary,
-      fontFeatures: AppTypography.tabularFigures,
-    );
-    final session = ref.watch(activeCashSessionProvider);
-    final open = session.value;
-
-    final Widget content;
-    if (!session.hasValue && !session.hasError) {
-      content = const Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          SkeletonBox(width: 120, height: 16),
-          SkeletonBox(width: 96, height: 20),
-        ],
-      );
-    } else if (session.hasError) {
-      content = const StatusIndicator(
-        label: 'Caisse indisponible',
-        tone: StatusTone.error,
-      );
-    } else if (open == null) {
-      content = _ClosedContent(meta: meta);
-    } else {
-      content = _OpenContent(session: open, meta: meta);
-    }
-
-    // Tout le bandeau ouvre « Ma caisse » (solde détaillé, historique des
-    // sessions) ; les liens d'action gardent leur propre cible.
-    return AppCard(
-      onTap: () => context.push(Routes.cashRegister),
-      padding: 0,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm + AppSpacing.xs,
-          AppSpacing.xs,
-          AppSpacing.xs,
-        ),
-        child: content,
-      ),
-    );
-  }
-}
-
-class _OpenContent extends ConsumerWidget {
-  const _OpenContent({required this.session, required this.meta});
-
-  final CashSession session;
-  final TextStyle meta;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(cashSummaryProvider(session.id));
-    final values = summary.value;
-    final expected = values?.expectedAmount;
-    final mobile = values?.mobileMoneySales ?? Decimal.zero;
-    final noActivity =
-        values != null &&
-        values.cashSalesCount == 0 &&
-        mobile == Decimal.zero &&
-        values.cashIn == Decimal.zero &&
-        values.cashOut == Decimal.zero;
-    final today = ref.watch(todayProvider);
-    final since = sessionOpenedSinceLabel(session.openedAt, today);
-    // Caisse oubliée la veille : on le dit, et la clôture passe devant.
-    final stale = isOpenedBeforeToday(session.openedAt, today);
-
-    Widget amount(TextStyle style) {
-      if (expected != null) {
-        return Text(
-          formatFcfa(expected),
-          style: style.copyWith(
-            color: expected < Decimal.zero ? AppColors.of(context).error : null,
-          ),
-        );
-      }
-      if (summary.hasError) return Text('Solde indisponible', style: meta);
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: SkeletonBox(width: 120, height: 20),
-      );
-    }
-
-    final link = TextButton.styleFrom(
-      minimumSize: const Size(0, AppSpacing.buttonHeightSm),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-    );
-    final permissions = ref.watch(permissionsProvider);
-    final canClose = permissions.can(AppPermission.cashClose);
-    final canMove = permissions.can(AppPermission.cashMovement);
-    final movementLink = TextButton(
-      onPressed: () => context.push(Routes.cashRegister),
-      style: link,
-      child: const Text('Entrée / sortie'),
-    );
-    Widget closeLink(String label) => TextButton(
-      onPressed: () => context.push(Routes.cashClose),
-      style: link,
-      child: Text(label),
-    );
-    final detail = mobile > Decimal.zero
-        ? 'Mobile money hors tiroir : ${formatFcfa(mobile)}'
-        : noActivity
-        ? 'Fond de caisse, aucune vente'
-        : null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(right: AppSpacing.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: StatusIndicator(
-                  label: stale ? 'Caisse non clôturée' : 'Caisse ouverte',
-                  tone: stale ? StatusTone.warning : StatusTone.success,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Semantics(
-                label: 'Espèces dans le tiroir',
-                child: amount(AppTypography.figureSmall),
-              ),
-            ],
-          ),
-        ),
-        if (_otherOpener(ref) case final opener?)
-          _OpenerLine(memberId: opener, openedAt: session.openedAt, meta: meta),
-        const SizedBox(height: 2),
-        Padding(
-          padding: const EdgeInsets.only(right: AppSpacing.sm),
-          child: Text(
-            detail == null
-                ? 'Espèces dans le tiroir, $since'
-                : 'Espèces dans le tiroir, $since. $detail',
-            style: meta,
-          ),
-        ),
-        // Liens et non boutons : le bandeau reste discret sous le chiffre
-        // d'affaires. La clôture passe devant quand la caisse date de la veille.
-        Wrap(
-          alignment: WrapAlignment.end,
-          children: [
-            if (stale && canClose) closeLink('Clôturer la caisse'),
-            if (canMove) movementLink,
-            if (!stale && canClose) closeLink('Clôturer'),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Membre qui a ouvert la session, s'il n'est pas l'opérateur courant.
-  String? _otherOpener(WidgetRef ref) {
-    final opener = session.openedByMemberId;
-    if (opener == null) return null;
-    final auth = ref.watch(authProvider).value;
-    final me = auth is AuthAuthenticated ? auth.member?.id : null;
-    return opener == me ? null : opener;
-  }
-}
-
-/// « Session d'Abou · ouverte à 8:12 » : on vend dans la caisse d'un autre.
-class _OpenerLine extends ConsumerWidget {
-  const _OpenerLine({
-    required this.memberId,
-    required this.openedAt,
-    required this.meta,
-  });
-
-  final String memberId;
-  final DateTime openedAt;
-  final TextStyle meta;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(memberDisplayNameProvider(memberId)).value;
-    final time = DateFormat('H:mm', 'fr_FR').format(openedAt.toLocal());
-    final owner = name == null
-        ? 'Session d’un autre membre'
-        : RegExp('^[aeiouyàâéèêëîïôûAEIOUYÀÂÉÈÊËÎÏÔÛHh]').hasMatch(name)
-        ? 'Session d’$name'
-        : 'Session de $name';
-    return Padding(
-      padding: const EdgeInsets.only(top: 2, right: AppSpacing.sm),
-      child: Text('$owner · ouverte à $time', style: meta),
-    );
-  }
-}
-
-class _ClosedContent extends ConsumerWidget {
-  const _ClosedContent({required this.meta});
-
-  final TextStyle meta;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(localCashSessionHistoryProvider).value;
-    final last = lastClosedSession(history);
-    final counted = last?.countedAmount;
-    // Premiers pas affichés : ils portent l'action (produit, puis caisse) ;
-    // le bloc ne montre que l'état, pour ne pas la doubler.
-    final guided = watchFirstStepsVisible(ref);
-    // Marge droite et basse : le bandeau laisse sa place aux liens.
-    return Padding(
-      padding: const EdgeInsets.only(
-        right: AppSpacing.sm,
-        bottom: AppSpacing.sm,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const StatusIndicator(
-                label: 'Caisse fermée',
-                tone: StatusTone.neutral,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              if (last != null)
-                Expanded(
+                Semantics(
+                  header: true,
                   child: Text(
-                    'clôturée ${closureLabel(last.closedAt!)}',
-                    textAlign: TextAlign.end,
+                    storeName == null || storeName.isEmpty
+                        ? 'Accueil'
+                        : storeName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: meta,
+                    style:
+                        (large
+                                ? AppTypography.stepTitle
+                                : AppTypography.screenTitle)
+                            .copyWith(color: colors.textPrimary),
                   ),
                 ),
-            ],
-          ),
-          if (counted != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(child: Text('Dernier comptage', style: meta)),
-                Text(formatFcfa(counted), style: AppTypography.figureSmall),
+                if (showDate)
+                  Text(
+                    toBeginningOfSentenceCase(date, 'fr_FR'),
+                    style: AppTypography.metaRegular.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
               ],
             ),
-          ],
-          if (!guided &&
-              ref.watch(permissionsProvider).can(AppPermission.cashOpen)) ...[
-            const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-            PrimaryButton(
-              label: 'Ouvrir la caisse',
-              onPressed: () => showOpenCashSession(context),
-            ),
+          ),
+          if (showOperator) ...[
+            const SizedBox(width: AppSpacing.sm),
+            const _PendingSync(),
+            // Qui tient la caisse ; menu : changer d'utilisateur (TD-5),
+            // verrouiller (R9).
+            const OperatorChip(),
           ],
         ],
       ),
@@ -432,81 +351,201 @@ class _ClosedContent extends ConsumerWidget {
   }
 }
 
-/// « aujourd'hui à 19:30 », « hier à 19:30 » ou « le 3 novembre à 19:30 ».
-String closureLabel(DateTime closedAt, {DateTime? now}) {
-  final local = closedAt.toLocal();
-  final today = now ?? DateTime.now();
-  final day = DateTime(local.year, local.month, local.day);
-  final days = DateTime(
-    today.year,
-    today.month,
-    today.day,
-  ).difference(day).inDays;
-  final time = DateFormat.Hm('fr_FR').format(local);
-  return switch (days) {
-    0 => 'aujourd’hui à $time',
-    1 => 'hier à $time',
-    _ => 'le ${DateFormat('d MMMM', 'fr_FR').format(local)} à $time',
-  };
+/// Chiffre du jour : celui de la boutique, ou celui du caissier (TD-6).
+class _Summary extends StatelessWidget {
+  const _Summary({required this.size});
+
+  final SummarySize size;
+
+  @override
+  Widget build(BuildContext context) => RequirePermission(
+    permission: AppPermission.salesViewAll,
+    fallback: RequirePermission(
+      permission: AppPermission.salesViewOwn,
+      child: MyDaySummary(size: size),
+    ),
+    child: TodaySummary(size: size),
+  );
 }
 
-/// Message bloquant (seul aplat de couleur) : des envois ont échoué ; ils
-/// sont gardés sur le téléphone.
-class _SyncFailedAlert extends ConsumerWidget {
-  const _SyncFailedAlert();
+/// Bénéfice, ventes et panier moyen : jamais montrés à un caissier.
+class _OwnerFigures extends StatelessWidget {
+  const _OwnerFigures();
+
+  @override
+  Widget build(BuildContext context) => const RequirePermission(
+    permission: AppPermission.salesViewAll,
+    child: DayFigures(),
+  );
+}
+
+/// Le bouton du moment : ouvrir la caisse quand elle est fermée, vendre sinon.
+class _MainAction extends ConsumerWidget {
+  const _MainAction();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(syncOrchestratorProvider);
-    final pending = ref.watch(pendingSyncCountProvider).value ?? 0;
-    if (status is! SyncStatusError || pending == 0) {
+    final permissions = ref.watch(permissionsProvider);
+    if (_isClosed(ref)) {
+      if (!permissions.can(AppPermission.cashOpen)) {
+        return const SizedBox.shrink();
+      }
+      return PrimaryButton(
+        label: 'Ouvrir la caisse',
+        icon: AppIcons.money,
+        height: AppSpacing.buttonHeight,
+        onPressed: () => showOpenCashSession(context),
+      );
+    }
+    if (!permissions.can(AppPermission.salesCreate)) {
       return const SizedBox.shrink();
     }
-    final colors = AppColors.of(context);
-    final style = AppTypography.body.copyWith(
-      height: 1.4,
-      color: colors.onErrorSubtle,
+    return TourTarget(
+      stop: TourStop.newSale,
+      child: PrimaryButton(
+        label: 'Nouvelle vente',
+        icon: AppIcons.plus,
+        height: AppSpacing.buttonHeight,
+        onPressed: () => StatefulNavigationShell.of(
+          context,
+        ).goBranch(ShellBranch.sale.index),
+      ),
     );
-    return ColoredBox(
-      color: colors.errorSubtle,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.xs + 2,
-          AppSpacing.xs + 2,
-          AppSpacing.xs + 2,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: pending == 1
-                          ? '1 envoi en échec. '
-                          : '$pending envois en échec. ',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const TextSpan(text: 'Ils sont gardés sur ce téléphone.'),
-                  ],
-                ),
-                style: style,
-              ),
+  }
+}
+
+/// Vrai si la caisse est lue et fermée ; faux tant qu'on ne sait pas.
+bool _isClosed(WidgetRef ref) {
+  final session = ref.watch(activeCashSessionProvider);
+  return session.hasValue && session.value == null;
+}
+
+/// Pourquoi compter le tiroir, avant la première vente du jour.
+class _BeforeOpening extends ConsumerWidget {
+  const _BeforeOpening();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sales = ref.watch(dailySummaryProvider).value?.saleCount;
+    final canOpen = ref.watch(permissionsProvider).can(AppPermission.cashOpen);
+    if (!_isClosed(ref) || sales != 0 || !canOpen) {
+      return const SizedBox.shrink();
+    }
+    return Text(
+      'Comptez l’argent du tiroir avant la première vente. Vous saurez ce '
+      'soir s’il manque quelque chose.',
+      style: AppTypography.body.copyWith(
+        color: AppColors.of(context).textSecondary,
+      ),
+    );
+  }
+}
+
+class _LowStock extends StatelessWidget {
+  const _LowStock();
+
+  @override
+  Widget build(BuildContext context) => LowStockSection(
+    onSeeStock: () => StatefulNavigationShell.of(
+      context,
+    ).goBranch(ShellBranch.inventory.index),
+  );
+}
+
+class _RecentSales extends ConsumerWidget {
+  const _RecentSales({this.ownOnly = false, this.compact = false});
+
+  /// Seulement pour un opérateur limité à ses propres ventes.
+  final bool ownOnly;
+
+  /// Tablette : un chevron à la place de l'icône.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ownOnly && ref.watch(salesScopeProvider) == null) {
+      return const SizedBox.shrink();
+    }
+    return RequirePermission(
+      permission: AppPermission.salesViewOwn,
+      child: RecentSalesSection(
+        compact: compact,
+        onSeeAll: () => StatefulNavigationShell.of(
+          context,
+        ).goBranch(ShellBranch.salesHistory.index),
+      ),
+    );
+  }
+}
+
+/// Ce qui empêche les ventes de partir : envois refusés, ou pas de réseau.
+/// Dans les deux cas, rien n'est perdu.
+class _SyncNotice extends ConsumerWidget {
+  const _SyncNotice();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final online = ref.watch(isOnlineProvider).value ?? true;
+    final pending = ref.watch(pendingSyncCountProvider).value ?? 0;
+    if (!online) {
+      return NoticeBanner(
+        icon: AppIcons.cloudSlash,
+        title: 'Pas de réseau',
+        message:
+            'Vos ventes sont gardées sur ce téléphone. Elles partiront toutes '
+            'seules au retour de la connexion.'
+            '${pending == 0 ? '' : ' $pending en attente.'}',
+      );
+    }
+    if (ref.watch(syncOrchestratorProvider) is! SyncStatusError ||
+        pending == 0) {
+      return const SizedBox.shrink();
+    }
+    return NoticeBanner(
+      tone: StatusTone.warning,
+      title: pending == 1 ? '1 envoi en échec' : '$pending envois en échec',
+      message: 'Ils sont gardés sur ce téléphone. Rien n’est perdu.',
+      actionLabel: 'Réessayer',
+      actionIcon: AppIcons.arrowsClockwise,
+      onAction: () =>
+          unawaited(ref.read(syncOrchestratorProvider.notifier).syncNow()),
+    );
+  }
+}
+
+/// Icône discrète tant que des opérations restent à envoyer, en ligne et sans
+/// échec (D-10). Les autres cas ont leur bandeau.
+class _PendingSync extends ConsumerWidget {
+  const _PendingSync();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final online = ref.watch(isOnlineProvider).value ?? true;
+    final pending = ref.watch(pendingSyncCountProvider).value ?? 0;
+    final status = ref.watch(syncOrchestratorProvider);
+    if (!online || pending == 0 || status is SyncStatusError) {
+      return const SizedBox.shrink();
+    }
+    final label = status is SyncStatusSyncing
+        ? 'Envoi en cours…'
+        : '$pending en attente';
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: Tooltip(
+        message: label,
+        triggerMode: TooltipTriggerMode.tap,
+        excludeFromSemantics: true,
+        child: Semantics(
+          label: 'Synchronisation : $label',
+          child: SizedBox(
+            width: 28,
+            height: AppSpacing.minTapTarget,
+            child: Icon(
+              AppIcons.arrowsClockwise,
+              size: 22,
+              color: AppColors.of(context).textSecondary,
             ),
-            TextButton(
-              onPressed: () => unawaited(
-                ref.read(syncOrchestratorProvider.notifier).syncNow(),
-              ),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.onErrorSubtle,
-                textStyle: AppTypography.label.copyWith(
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-              child: const Text('Réessayer'),
-            ),
-          ],
+          ),
         ),
       ),
     );

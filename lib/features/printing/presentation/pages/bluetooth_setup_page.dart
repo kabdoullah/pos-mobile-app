@@ -10,20 +10,27 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/responsive/responsive.dart';
+import '../../../../core/router/main_shell.dart';
+import '../../../../core/router/shell_page.dart';
 import '../../../../core/widgets/index.dart';
 import '../../domain/repositories/bluetooth_refusal_repository.dart';
 import '../../domain/repositories/printer_repository.dart';
 import '../../providers/printing_di_providers.dart';
 import '../providers/printer_provider.dart';
 
-/// Page d'appairage et de connexion à une imprimante thermique Bluetooth.
+/// Imprimante thermique Bluetooth : autorisation, liste des imprimantes
+/// appairées au téléphone, connexion, ticket de test.
 ///
-/// La page explique que les imprimantes doivent d'abord être appairées dans les
-/// paramètres système Android, puis liste les appareils appairés pour les
-/// sélectionner et s'y connecter.
+/// L'appairage se fait dans les réglages du téléphone : la page l'explique et
+/// y mène.
 class BluetoothSetupPage extends ConsumerStatefulWidget {
   /// Crée une [BluetoothSetupPage].
-  const BluetoothSetupPage({super.key});
+  const BluetoothSetupPage({this.isPanel = false, super.key});
+
+  /// Affichée à droite des Paramètres (tablette).
+  final bool isPanel;
 
   @override
   ConsumerState<BluetoothSetupPage> createState() => _BluetoothSetupPageState();
@@ -41,13 +48,19 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage>
   bool _requesting = false;
   List<BluetoothInfo> _pairedDevices = [];
   bool _isLoading = false;
-  // ✨ track quel MAC est en cours de connexion — évite le spinner global sur tous les devices
+
+  /// Appareil en cours de connexion : l'indicateur n'est que sur sa ligne.
   String? _connectingMac;
 
-  /// Dernier appareil dont la connexion a échoué (raison et « Réessayer »
-  /// affichées sur sa ligne).
-  String? _failedMac;
+  /// Dernier appareil dont la connexion a échoué, et s'il est l'imprimante
+  /// enregistrée (la seule que l'on peut oublier).
+  ({BluetoothInfo device, bool isSaved})? _failed;
+
   bool _testing = false;
+
+  /// Ticket de test sorti : le lien Bluetooth est rendu après chaque
+  /// impression, l'imprimante n'est donc plus « connectée ».
+  bool _hasTested = false;
 
   @override
   void initState() {
@@ -158,10 +171,9 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage>
   Future<void> _connectToDevice(BluetoothInfo device) async {
     if (ref.read(printerProvider) is PrinterConnecting) return;
 
-    // ✨ mémoriser le MAC pour afficher le spinner uniquement sur cette carte
     setState(() {
       _connectingMac = device.macAdress;
-      _failedMac = null;
+      _hasTested = false;
     });
 
     // Note : BluetoothInfo.macAdress (un seul « d »)
@@ -170,20 +182,17 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage>
         .connect(device.macAdress, device.name);
 
     if (!mounted) return;
-    setState(() => _connectingMac = null);
-
-    final newState = ref.read(printerProvider);
-    if (newState is PrinterConnected) {
-      // On reste sur l'écran : « Imprimer un test » est juste là.
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Imprimante connectée'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    } else if (newState is PrinterError) {
-      setState(() => _failedMac = device.macAdress);
-    }
+    final hasFailed = ref.read(printerProvider) is PrinterError;
+    final saved = hasFailed
+        ? await ref.read(savedPrinterRepositoryProvider).read()
+        : null;
+    if (!mounted) return;
+    setState(() {
+      _connectingMac = null;
+      _failed = hasFailed
+          ? (device: device, isSaved: saved?.mac == device.macAdress)
+          : null;
+    });
   }
 
   Future<void> _printTest() async {
@@ -191,9 +200,7 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage>
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(printerProvider.notifier).printTest();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Ticket de test imprimé')),
-      );
+      if (mounted) setState(() => _hasTested = true);
     } on PrintException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.userMessage)));
     } finally {
@@ -213,306 +220,391 @@ class _BluetoothSetupPageState extends ConsumerState<BluetoothSetupPage>
     );
     if (!confirmed || !mounted) return;
     await ref.read(printerProvider.notifier).forget();
+    if (mounted) {
+      setState(() {
+        _failed = null;
+        _hasTested = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final printerState = ref.watch(printerProvider);
-    final (savedMac, savedName) = switch (printerState) {
-      PrinterConnected(:final mac, :final name) => (mac, name),
+    final margin = ShellPage.marginOf(context, isPanel: widget.isPanel);
+    final printer = ref.watch(printerProvider);
+    final failed = _failed;
+    // Autorisation, aucune imprimante : un seul message, centré.
+    final message = _checkingPermission ? null : _message(printer);
+    // Imprimante à l'écran : la liste, plus bas, n'est pas le sujet.
+    final isChoosing = _ready(printer) == null && failed == null;
+    return ShellPage(
+      branch: ShellBranch.settings,
+      title: 'Imprimante',
+      isPanel: widget.isPanel,
+      actions: [
+        if (!_checkingPermission && _hasPermission && isChoosing)
+          TextButton(
+            onPressed: _isLoading ? null : _loadDevices,
+            child: const Text('Actualiser'),
+          ),
+      ],
+      body: _checkingPermission
+          ? const Center(child: AppLoadingIndicator())
+          : message ??
+                ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    margin,
+                    0,
+                    margin,
+                    AppSpacing.lg,
+                  ),
+                  children: switch (_ready(printer)) {
+                    (:final mac, :final name) => _readyView(mac, name, printer),
+                    null when failed != null => _failedView(failed),
+                    null => _listView(printer),
+                  },
+                ),
+    );
+  }
+
+  /// Imprimante prête : connectée, ou test imprimé à l'instant.
+  ({String mac, String name})? _ready(PrinterState printer) =>
+      switch (printer) {
+        PrinterConnected(:final mac, :final name) => (mac: mac, name: name),
+        PrinterDisconnected(savedMac: final mac?, savedName: final name?)
+            when _hasTested =>
+          (mac: mac, name: name),
+        // Reconnexion du test suivant : l'écran ne change pas entre-temps.
+        PrinterConnecting() when _testing && _lastReady != null => _lastReady,
+        _ => null,
+      };
+
+  /// Dernière imprimante prête, gardée affichée pendant un test.
+  ({String mac, String name})? _lastReady;
+
+  Widget? _message(PrinterState printer) {
+    if (!_hasPermission) {
+      final device = context.isTablet ? 'Votre tablette' : 'Votre téléphone';
+      return switch (_refusal) {
+        null => EmptyState(
+          icon: AppIcons.bluetooth,
+          title: 'Connectez votre imprimante',
+          message:
+              'Ma Caisse utilise le Bluetooth pour parler à l’imprimante. '
+              '$device va vous demander l’autorisation.',
+          actionLabel: 'Autoriser le Bluetooth',
+          onAction: _requestPermission,
+        ),
+        BluetoothRefusal.denied => EmptyState(
+          icon: AppIcons.bluetooth,
+          title: 'Accès Bluetooth refusé',
+          message:
+              'Ma Caisse a besoin du Bluetooth pour parler à l’imprimante.',
+          actionLabel: 'Réessayer',
+          onAction: _requestPermission,
+        ),
+        BluetoothRefusal.blocked => EmptyState(
+          icon: AppIcons.bluetooth,
+          title: 'Accès Bluetooth bloqué',
+          message:
+              'Pour imprimer, autorisez le Bluetooth pour Ma Caisse dans les '
+              'réglages ${_ofDevice()}, puis revenez ici.',
+          actionLabel: 'Ouvrir les réglages',
+          onAction: AppSettings.openAppSettings,
+        ),
+      };
+    }
+    final hasSaved = switch (printer) {
+      PrinterDisconnected(:final savedName) => savedName != null,
+      _ => true,
+    };
+    if (_pairedDevices.isNotEmpty || hasSaved) return null;
+    if (_isLoading) return const Center(child: AppLoadingIndicator());
+    return EmptyState(
+      icon: AppIcons.printer,
+      title: 'Aucune imprimante appairée',
+      message: Platform.isIOS
+          ? 'Allumez l’imprimante Bluetooth et placez-la près '
+                '${_ofDevice()}, puis actualisez.'
+          : 'Allumez l’imprimante, puis appairez-la dans les réglages '
+                'Bluetooth ${_ofDevice()}. Revenez ensuite ici.',
+      actionLabel: 'Ouvrir les réglages Bluetooth',
+      actionIcon: AppIcons.bluetooth,
+      onAction: _openBluetoothSettings,
+    );
+  }
+
+  String _ofDevice() => context.isTablet ? 'de la tablette' : 'du téléphone';
+
+  Future<void> _openBluetoothSettings() =>
+      AppSettings.openAppSettings(type: AppSettingsType.bluetooth);
+
+  List<Widget> _readyView(String mac, String name, PrinterState printer) {
+    _lastReady = (mac: mac, name: name);
+    final isConnected = printer is PrinterConnected;
+    return [
+      NoticeBanner(
+        tone: StatusTone.success,
+        title: isConnected ? '$name est connectée' : 'Ticket de test imprimé',
+        message: 'Vos reçus partiront sur cette imprimante.',
+      ),
+      const SizedBox(height: 14),
+      _PrinterRow(
+        name: name,
+        status: isConnected ? 'Connectée' : 'Enregistrée',
+      ),
+      const SizedBox(height: 14),
+      PrimaryButton(
+        label: 'Imprimer un test',
+        loadingLabel: 'Impression…',
+        icon: AppIcons.printer,
+        height: 58,
+        isLoading: _testing,
+        onPressed: _printTest,
+      ),
+      const SizedBox(height: 14),
+      _forgetLink(name),
+      ..._otherPrinters(mac),
+    ];
+  }
+
+  List<Widget> _failedView(({BluetoothInfo device, bool isSaved}) failed) {
+    final device = failed.device;
+    return [
+      const NoticeBanner(
+        tone: StatusTone.error,
+        title: 'Connexion échouée',
+        message:
+            'Vérifiez qu’elle est allumée, chargée et à moins de quelques '
+            'mètres.',
+      ),
+      const SizedBox(height: 14),
+      _PrinterRow(
+        name: device.name,
+        status: failed.isSaved
+            ? 'Enregistrée, non connectée'
+            : 'Appairée, non connectée',
+      ),
+      const SizedBox(height: 14),
+      PrimaryButton(
+        label: 'Réessayer',
+        loadingLabel: 'Connexion…',
+        icon: AppIcons.arrowsClockwise,
+        height: 58,
+        isLoading: _connectingMac == device.macAdress,
+        onPressed: () => unawaited(_connectToDevice(device)),
+      ),
+      const SizedBox(height: 14),
+      Text(
+        'Vous pouvez continuer à vendre : le reçu pourra être imprimé plus '
+        'tard.',
+        style: AppTypography.body.copyWith(
+          color: AppColors.of(context).textSecondary,
+        ),
+      ),
+      const SizedBox(height: 14),
+      if (failed.isSaved)
+        _forgetLink(device.name)
+      else
+        TextButton(
+          onPressed: () => setState(() => _failed = null),
+          child: const Text('Choisir une autre imprimante'),
+        ),
+      ..._otherPrinters(device.macAdress),
+    ];
+  }
+
+  /// Les autres imprimantes restent à portée quand l'une d'elles occupe
+  /// l'écran.
+  List<Widget> _otherPrinters(String shownMac) {
+    final others = _pairedDevices.where((d) => d.macAdress != shownMac);
+    if (others.isEmpty) return const [];
+    return [
+      const SizedBox(height: AppSpacing.sm),
+      const SectionHeader('Autres imprimantes'),
+      for (final device in others)
+        _deviceRow(device, 'Appairée, non connectée'),
+    ];
+  }
+
+  List<Widget> _listView(PrinterState printer) {
+    final (savedMac, savedName) = switch (printer) {
       PrinterDisconnected(:final savedMac, :final savedName) => (
         savedMac,
         savedName,
       ),
-      PrinterError(:final savedMac) => (savedMac, null),
-      PrinterConnecting() => (null, null),
+      _ => (null, null),
     };
-    final savedListed = _pairedDevices.any((d) => d.macAdress == savedMac);
-    final canRefresh = !_checkingPermission && _hasPermission;
-    final meta = AppTypography.body.copyWith(color: colors.textSecondary);
-
-    final List<Widget> content;
-    if (_checkingPermission) {
-      content = const [
-        SizedBox(height: AppSpacing.xl),
-        Center(child: AppLoadingIndicator()),
-      ];
-    } else if (!_hasPermission) {
-      content = [
-        switch (_refusal) {
-          null => _Message(
-            title: 'Connectez votre imprimante',
-            message:
-                'Ma Caisse utilise le Bluetooth pour parler à '
-                'l’imprimante. Votre téléphone va vous demander '
-                'l’autorisation.',
-            actionLabel: 'Autoriser le Bluetooth',
-            onAction: _requestPermission,
-          ),
-          BluetoothRefusal.denied => _Message(
-            title: 'Accès Bluetooth refusé',
-            message:
-                'Ma Caisse a besoin du Bluetooth pour parler à '
-                'l’imprimante.',
-            actionLabel: 'Réessayer',
-            onAction: _requestPermission,
-          ),
-          BluetoothRefusal.blocked => const _Message(
-            title: 'Accès Bluetooth bloqué',
-            message:
-                'Pour imprimer, autorisez le Bluetooth pour Ma Caisse dans '
-                'les réglages du téléphone, puis revenez ici.',
-            actionLabel: 'Ouvrir les réglages',
-            onAction: AppSettings.openAppSettings,
-          ),
-        },
-      ];
-    } else if (_pairedDevices.isEmpty && savedName == null) {
-      content = [
-        _Message(
-          title: 'Aucune imprimante appairée',
-          message: Platform.isIOS
-              ? 'Allumez l’imprimante Bluetooth et placez-la près du '
-                    'téléphone, puis actualisez.'
-              : 'Allumez l’imprimante, puis appairez-la dans les réglages '
-                    'Bluetooth du téléphone. Revenez ensuite ici.',
-          actionLabel: 'Ouvrir les réglages Bluetooth',
-          onAction: () =>
-              AppSettings.openAppSettings(type: AppSettingsType.bluetooth),
-          secondaryLabel: 'Actualiser',
-          onSecondary: _loadDevices,
-        ),
-      ];
-    } else {
-      content = [
-        if (_isLoading) const LinearProgressIndicator(minHeight: 2),
-        const OverlineHeader('Imprimantes appairées au téléphone'),
-        FlatList(
-          children: [
-            // Imprimante enregistrée mais absente de la liste (iOS, appairage
-            // retiré) : on peut encore la tester ou l'oublier.
-            if (savedName != null && !savedListed)
-              _PrinterRow(
-                name: savedName,
-                status: const StatusIndicator(
-                  label: 'Enregistrée',
-                  tone: StatusTone.neutral,
-                ),
-                actions: [_testButton(), _forgetButton(savedName)],
-              ),
-            for (final device in _pairedDevices)
-              _deviceRow(device, printerState, savedMac),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-            0,
-          ),
-          child: Text(
-            'Une nouvelle imprimante doit d’abord être appairée dans les '
-            'réglages Bluetooth du téléphone.',
-            style: meta,
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            child: TextButton(
-              onPressed: () =>
-                  AppSettings.openAppSettings(type: AppSettingsType.bluetooth),
-              child: const Text('Ouvrir les réglages Bluetooth'),
-            ),
-          ),
-        ),
-      ];
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('Imprimante'),
-        actions: [
-          if (canRefresh)
-            TextButton(
-              onPressed: _isLoading ? null : _loadDevices,
-              child: const Text('Actualiser'),
-            ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
+    final isSavedListed = _pairedDevices.any((d) => d.macAdress == savedMac);
+    final steps = [
+      'Allumez-la et approchez-la ${_ofDevice()}.',
+      'Appairez-la dans les réglages Bluetooth.',
+      'Revenez ici et touchez « Actualiser ».',
+    ];
+    return [
+      SectionHeader(
+        context.isTablet
+            ? 'Imprimantes appairées à la tablette'
+            : 'Imprimantes appairées au téléphone',
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-        children: content,
+      // Imprimante enregistrée mais absente de la liste (iPhone, appairage
+      // retiré) : on peut encore la tester ou l'oublier.
+      if (savedName != null && !isSavedListed)
+        _PrinterRow(
+          name: savedName,
+          status: 'Enregistrée, non connectée',
+          action: _SmallKey(
+            label: 'Tester',
+            isLoading: _testing,
+            onPressed: _printTest,
+          ),
+        ),
+      for (final device in _pairedDevices)
+        _deviceRow(
+          device,
+          device.macAdress == savedMac
+              ? 'Enregistrée, non connectée'
+              : 'Appairée, non connectée',
+        ),
+      if (savedName != null) ...[
+        const SizedBox(height: AppSpacing.sm),
+        _forgetLink(savedName),
+      ],
+      const SizedBox(height: AppSpacing.md),
+      const SectionHeader('Votre imprimante n’apparaît pas ?'),
+      for (final (index, step) in steps.indexed)
+        _Step(number: index + 1, text: step),
+      const SizedBox(height: AppSpacing.md),
+      SecondaryButton(
+        label: 'Ouvrir les réglages Bluetooth',
+        icon: AppIcons.bluetooth,
+        height: 54,
+        onPressed: _openBluetoothSettings,
       ),
-    );
+    ];
   }
 
-  Widget _deviceRow(
-    BluetoothInfo device,
-    PrinterState printerState,
-    String? savedMac,
-  ) {
-    final mac = device.macAdress;
-    final isConnected =
-        printerState is PrinterConnected && printerState.mac == mac;
-    final isConnecting = _connectingMac == mac;
-    final anyConnecting = printerState is PrinterConnecting;
-    final failed = _failedMac == mac;
-    final colors = AppColors.of(context);
-
-    final Widget status;
-    if (isConnected) {
-      status = const StatusIndicator(
-        label: 'Connectée',
-        tone: StatusTone.success,
-      );
-    } else if (failed) {
-      status = const StatusIndicator(
-        label: 'Connexion échouée',
-        tone: StatusTone.error,
-      );
-    } else {
-      status = Text(
-        mac == savedMac
-            ? 'Enregistrée · non connectée'
-            : 'Appairée · non connectée',
-        style: AppTypography.metaRegular.copyWith(color: colors.textSecondary),
-      );
-    }
-
-    return _PrinterRow(
-      name: device.name,
-      status: status,
-      hint: failed
-          ? 'Vérifiez qu’elle est allumée, chargée et à moins de quelques '
-                'mètres.'
-          : null,
-      actions: isConnected
-          ? [_testButton(), _forgetButton(device.name)]
-          : [
-              SecondaryButton(
-                label: failed ? 'Réessayer' : 'Connecter',
-                isLoading: isConnecting,
-                onPressed: anyConnecting
-                    ? null
-                    : () => _connectToDevice(device),
-              ),
-              if (mac == savedMac) _forgetButton(device.name),
-            ],
-    );
-  }
-
-  Widget _testButton() => SecondaryButton(
-    label: 'Imprimer un test',
-    isLoading: _testing,
-    onPressed: _testing ? null : _printTest,
+  Widget _deviceRow(BluetoothInfo device, String status) => _PrinterRow(
+    name: device.name,
+    status: status,
+    action: _SmallKey(
+      label: 'Connecter',
+      isLoading: _connectingMac == device.macAdress,
+      onPressed: _connectingMac != null || _testing
+          ? null
+          : () => unawaited(_connectToDevice(device)),
+    ),
   );
 
-  Widget _forgetButton(String name) => TextButton(
-    onPressed: _testing ? null : () => _forget(name),
-    child: const Text('Oublier'),
+  Widget _forgetLink(String name) => TextButton(
+    style: TextButton.styleFrom(foregroundColor: AppColors.of(context).error),
+    onPressed: _testing || _connectingMac != null ? null : () => _forget(name),
+    child: const Text('Oublier cette imprimante'),
   );
 }
 
-/// Ligne d'une imprimante : nom, état, conseil éventuel, actions.
+/// Une imprimante : nom, état, et au besoin une touche à droite.
 class _PrinterRow extends StatelessWidget {
-  const _PrinterRow({
-    required this.name,
-    required this.status,
-    required this.actions,
-    this.hint,
-  });
+  const _PrinterRow({required this.name, required this.status, this.action});
 
   final String name;
-  final Widget status;
-  final List<Widget> actions;
-  final String? hint;
+  final String status;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => IconRow(
+    leading: const IconTile(AppIcons.printer, size: 44),
+    title: name,
+    subtitle: status,
+    // Seule imprimante à l'écran : ni touche, ni trait sous elle.
+    minHeight: action == null ? 64 : 72,
+    hasDivider: action != null,
+    isStacked: context.hasLargeText,
+    trailing: action,
+  );
+}
+
+/// Petite touche principale, au bout d'une ligne.
+class _SmallKey extends StatelessWidget {
+  const _SmallKey({
+    required this.label,
+    required this.isLoading,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool isLoading;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final hint = this.hint;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(name, style: AppTypography.bodyStrong),
-          const SizedBox(height: 2),
-          status,
-          if (hint != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              hint,
-              style: AppTypography.metaRegular.copyWith(
-                color: colors.textSecondary,
+    final onTap = isLoading ? null : onPressed;
+    return Semantics(
+      // Le mot disparaît derrière l'indicateur : il reste lu.
+      label: isLoading ? '$label, en cours' : null,
+      child: KeySurface(
+        tone: KeyTone.primary,
+        minHeight: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        onTap: onTap,
+        child: isLoading
+            ? AppLoadingIndicator.small(color: colors.textSecondary)
+            : Text(
+                label,
+                style: AppTypography.actionLabel.copyWith(
+                  fontSize: 16,
+                  color: onTap == null ? colors.textSecondary : colors.onAction,
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              for (final (i, action) in actions.indexed) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.sm),
-                if (action is TextButton) action else Expanded(child: action),
-              ],
-            ],
-          ),
-        ],
       ),
     );
   }
 }
 
-/// État sans liste (permission, aucune imprimante) : titre, explication,
-/// action principale et action secondaire éventuelle.
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.title,
-    required this.message,
-    required this.actionLabel,
-    required this.onAction,
-    this.secondaryLabel,
-    this.onSecondary,
-  });
+/// Étape numérotée d'une explication.
+class _Step extends StatelessWidget {
+  const _Step({required this.number, required this.text});
 
-  final String title;
-  final String message;
-  final String actionLabel;
-  final VoidCallback onAction;
-  final String? secondaryLabel;
-  final VoidCallback? onSecondary;
+  final int number;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final secondaryLabel = this.secondaryLabel;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.xl,
-        AppSpacing.md,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: AppTypography.heading),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            message,
-            style: AppTypography.body.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          PrimaryButton(label: actionLabel, onPressed: onAction),
-          if (secondaryLabel != null)
-            TextButton(onPressed: onSecondary, child: Text(secondaryLabel)),
-        ],
+    return MergeSemantics(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          spacing: AppSpacing.s12,
+          children: [
+            Container(
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.actionSubtle,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '$number',
+                style: AppTypography.weight(
+                  AppTypography.label,
+                  800,
+                ).copyWith(color: colors.textPrimary),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                text,
+                style: AppTypography.weight(
+                  AppTypography.body,
+                  600,
+                ).copyWith(color: colors.textPrimary),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

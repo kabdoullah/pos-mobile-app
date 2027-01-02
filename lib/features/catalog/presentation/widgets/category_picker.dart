@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../domain/entities/category.dart';
 import '../providers/category_providers.dart';
-import 'category_name_dialog.dart';
+import 'category_sheet.dart';
 
 /// Valeur interne de l'entrée « Nouvelle catégorie… ».
 const _newCategory = '__new__';
@@ -40,35 +42,23 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
 
   Future<void> _createAndSelect() async {
     setState(() => _resets++);
-    final name = await showCategoryNameDialog(
-      context,
-      title: 'Nouvelle catégorie',
-      confirmLabel: 'Créer',
-    );
-    if (name == null) return;
-    try {
-      final category = await ref
-          .read(categoryEditorProvider.notifier)
-          .create(name);
-      widget.onChanged(category.id);
-    } on CategoryNameTakenException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    }
+    final id = await createCategory(context, ref);
+    if (id != null && mounted) widget.onChanged(id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
     final categories =
         ref.watch(categoriesProvider).value ?? const <Category>[];
-    // Catégorie supprimée entre-temps : on affiche « Sans catégorie ».
+    // Catégorie supprimée entre-temps : on affiche « Aucune ».
     final value = widget.value;
     final selected = categories.any((c) => c.id == value) ? value : null;
-    final itemStyle = AppTypography.body.copyWith(color: cs.onSurface);
+    final itemStyle = AppTypography.body.copyWith(color: colors.textPrimary);
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -76,9 +66,12 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
       children: [
         Text(
           'Catégorie',
-          style: AppTypography.meta.copyWith(color: cs.onSurface),
+          style: AppTypography.weight(
+            AppTypography.meta,
+            700,
+          ).copyWith(color: colors.textPrimary),
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: 6),
         // DropdownMenu (Material 3) : menu ancré à la largeur du champ, au
         // lieu du menu de DropdownButton qui déborde du bord de l'écran.
         DropdownMenu<String?>(
@@ -88,37 +81,44 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
           initialSelection: selected,
           expandedInsets: EdgeInsets.zero,
           requestFocusOnTap: false,
-          textStyle: itemStyle,
+          textStyle: AppTypography.weight(
+            AppTypography.body,
+            600,
+          ).copyWith(color: colors.textPrimary),
+          trailingIcon: const Icon(AppIcons.caretDown, size: 20),
+          selectedTrailingIcon: const Icon(AppIcons.caretUp, size: 20),
           menuHeight: 360,
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: cs.surfaceContainerHighest,
-            constraints: const BoxConstraints.tightFor(height: 56),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
+            fillColor: colors.surface,
+            isDense: true,
+            constraints: const BoxConstraints(
+              minHeight: AppSpacing.inputHeight,
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-              borderSide: BorderSide(color: cs.outline),
+            contentPadding: const EdgeInsets.only(
+              left: 14,
+              top: 14,
+              bottom: 14,
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-              borderSide: BorderSide(color: cs.primary),
+            suffixIconConstraints: const BoxConstraints(
+              maxWidth: 40,
+              maxHeight: AppSpacing.minTapTarget,
             ),
+            enabledBorder: border(colors.borderStrong, 1.5),
+            focusedBorder: border(colors.textPrimary, 2),
           ),
           menuStyle: MenuStyle(
-            backgroundColor: WidgetStatePropertyAll(cs.surface),
+            backgroundColor: WidgetStatePropertyAll(colors.surface),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
               ),
             ),
           ),
           dropdownMenuEntries: [
             DropdownMenuEntry<String?>(
               value: null,
-              label: 'Sans catégorie',
+              label: 'Aucune',
               style: MenuItemButton.styleFrom(textStyle: itemStyle),
             ),
             for (final category in categories)
@@ -131,8 +131,8 @@ class _CategoryPickerState extends ConsumerState<CategoryPicker> {
               value: _newCategory,
               label: '+ Nouvelle catégorie…',
               style: MenuItemButton.styleFrom(
-                foregroundColor: cs.primary,
-                textStyle: itemStyle.copyWith(fontWeight: FontWeight.w600),
+                foregroundColor: colors.actionText,
+                textStyle: AppTypography.weight(itemStyle, 700),
               ),
             ),
           ],

@@ -13,7 +13,10 @@ import 'package:mobile/core/sync/sync_providers.dart';
 import 'package:mobile/core/sync/sync_queue_repository.dart';
 import 'package:mobile/features/auth/domain/entities/user.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
+import 'package:mobile/features/cash_register/providers/cash_register_di_providers.dart';
 import 'package:mobile/features/settings/presentation/pages/settings_page.dart';
+
+import 'team_screens_harness.dart' show TeamCash;
 
 class _Authenticated extends Auth {
   @override
@@ -44,6 +47,9 @@ void main() {
     required SyncStatus result,
     required int pending,
   }) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     FlutterSecureStorage.setMockInitialValues({});
     final queue = _MockQueue();
     when(queue.pendingCount).thenAnswer((_) async => pending);
@@ -54,6 +60,9 @@ void main() {
           syncOrchestratorProvider.overrideWith(() => _Sync(result)),
           isOnlineProvider.overrideWith((ref) => Stream.value(true)),
           syncQueueRepositoryProvider.overrideWithValue(queue),
+          cashRegisterRepositoryProvider.overrideWithValue(
+            TeamCash(hasPending: true),
+          ),
           // Compteur affiché en retard sur la file, comme sur le téléphone
           // juste après une synchro : les ventes en cours d'envoi viennent
           // d'être remises en attente.
@@ -63,9 +72,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Relancer'), 200);
+    // Déconnexion refusée tant que la caisse n'est pas envoyée : c'est elle
+    // qui propose l'envoi.
+    await tester.scrollUntilVisible(find.text('Se déconnecter'), 200);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Relancer'));
+    await tester.tap(find.text('Se déconnecter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Synchroniser maintenant'));
     await tester.pumpAndSettle();
   }
 

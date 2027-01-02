@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:mobile/core/icons/app_icons.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/providers/connectivity_provider.dart';
 import 'package:mobile/core/storage/cash_count_mode_storage.dart';
@@ -40,7 +41,7 @@ const bill5000 = Denomination(DenominationType.bill, 5000);
 const coin250 = Denomination(DenominationType.coin, 250);
 
 void main() {
-  group('CashCountForm', () {
+  group('CashCountSection', () {
     Future<ValueNotifier<CashCount>> pumpForm(
       WidgetTester tester, {
       ThemeData? theme,
@@ -57,9 +58,15 @@ void main() {
             body: ValueListenableBuilder<CashCount>(
               valueListenable: count,
               builder: (_, value, _) => SingleChildScrollView(
-                child: CashCountForm(
-                  count: value,
-                  onChanged: (next) => count.value = next,
+                child: Column(
+                  children: [
+                    for (final isBill in [true, false])
+                      CashCountSection(
+                        isBill: isBill,
+                        count: value,
+                        onChanged: (next) => count.value = next,
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -92,17 +99,17 @@ void main() {
       expect(count.value.quantityOf(coin250), 4);
       expect(count.value.billsTotal, d('10000'));
       expect(count.value.coinsTotal, d('1000'));
-      expect(find.text(formatFcfa(d('1000'))), findsOneWidget);
+      expect(find.bySemanticsLabel(formatFcfa(d('1000'))), findsOneWidget);
     });
 
     testWidgets('« − » désactivé à zéro : jamais de quantité négative', (
       tester,
     ) async {
       final count = await pumpForm(tester);
-      final minus = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.remove).first,
+      final minus = tester.widget<KeySurface>(
+        find.widgetWithIcon(KeySurface, AppIcons.minus).first,
       );
-      expect(minus.onPressed, isNull);
+      expect(minus.onTap, isNull);
       expect(count.value.quantityOf(bill10000), 0);
     });
 
@@ -204,12 +211,11 @@ void main() {
 
       await tester.tap(find.textContaining('Reprendre le dernier comptage'));
       await tester.pumpAndSettle();
-      expect(find.text('Fond de caisse · 3 billets'), findsOneWidget);
 
       await tester.tap(
         find.widgetWithText(
           PrimaryButton,
-          'Ouvrir avec ${formatFcfa(d('25000'))}',
+          keepCurrencyWithAmount('Ouvrir avec ${formatFcfa(d('25000'))}'),
         ),
       );
       await tester.pumpAndSettle();

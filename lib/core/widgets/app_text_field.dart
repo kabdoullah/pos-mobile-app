@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../icons/app_icons.dart';
 
 /// Champ de saisie accessible avec libellé permanent.
 ///
@@ -20,6 +24,7 @@ class AppTextField extends StatefulWidget {
     this.errorText,
     this.prefixIcon,
     this.suffixIcon,
+    this.suffixAction,
     this.inputFormatters,
     this.onChanged,
     this.maxLines = 1,
@@ -30,13 +35,23 @@ class AppTextField extends StatefulWidget {
     this.helper,
     this.autofocus = false,
     this.maxLength,
+    this.counterFrom = 0,
     this.textCapitalization = TextCapitalization.none,
     this.suffixText,
     this.large = false,
     this.readOnly = false,
     this.focusNode,
+    this.visibleBelow = 0,
     super.key,
   });
+
+  /// Hauteur à garder visible sous le champ pendant la saisie : un résultat qui
+  /// dépend du texte ne doit pas rester caché derrière le clavier.
+  final double visibleBelow;
+
+  /// Nombre de caractères à partir duquel « 412/500 » s'affiche, si
+  /// [maxLength] est fixé : avant, il n'apprend rien.
+  final int counterFrom;
 
   /// Nœud de focus fourni par l'appelant (enchaîner les champs avec
   /// « Suivant ») ; sinon le champ crée et libère le sien.
@@ -65,6 +80,10 @@ class AppTextField extends StatefulWidget {
 
   /// Icône affichée à la fin du champ.
   final IconData? suffixIcon;
+
+  /// Bouton à la fin du champ (scanner) ; prime sur [suffixIcon] et
+  /// [suffixText].
+  final Widget? suffixAction;
 
   /// Formateurs de saisie appliqués au champ (ex.
   /// [FilteringTextInputFormatter.digitsOnly]).
@@ -104,7 +123,7 @@ class AppTextField extends StatefulWidget {
   /// Texte fixe affiché à la fin du champ (ex. unité : « FCFA », « % »).
   final String? suffixText;
 
-  /// Champ montant mis en avant (montant reçu) : 64 dp, chiffres 28/600
+  /// Champ montant mis en avant (montant reçu) : 60 de haut, grands chiffres
   /// tabulaires.
   final bool large;
 
@@ -139,10 +158,52 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
-    final borderColor = hasError ? cs.error : cs.outline;
-    final activeBorderColor = hasError ? cs.error : cs.primary;
+    final colors = AppColors.of(context);
+    final errorText = widget.errorText;
+    final hasError = errorText != null && errorText.isNotEmpty;
+    final suffixText = widget.suffixText;
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusKey),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    final resting = hasError
+        ? border(colors.error, 2)
+        : border(colors.borderStrong, 1.5);
+    final focused = border(hasError ? colors.error : colors.textPrimary, 2);
+    final style = widget.large
+        ? AppTypography.figureInput
+        : AppTypography.weight(AppTypography.body, 600).copyWith(fontSize: 18);
+
+    final suffix =
+        widget.suffixAction ??
+        (widget.obscureText
+            ? IconButton(
+                tooltip: _isObscured
+                    ? 'Afficher le mot de passe'
+                    : 'Masquer le mot de passe',
+                icon: Icon(
+                  _isObscured ? AppIcons.eye : AppIcons.eyeSlash,
+                  size: 24,
+                  color: colors.textPrimary,
+                ),
+                onPressed: () => setState(() => _isObscured = !_isObscured),
+              )
+            : widget.suffixIcon != null
+            ? Icon(widget.suffixIcon, color: colors.textSecondary)
+            : suffixText == null
+            ? null
+            // En icône plutôt qu'en `suffixText` : Material cache ce
+            // dernier tant que le champ est vide.
+            : Padding(
+                padding: const EdgeInsets.only(left: AppSpacing.sm, right: 14),
+                child: Text(
+                  suffixText,
+                  style: AppTypography.weight(
+                    AppTypography.meta,
+                    700,
+                  ).copyWith(color: colors.textPrimary),
+                ),
+              ));
 
     // mainAxisSize.min : sans lui, le champ s'étire sur toute la hauteur
     // d'une boîte de dialogue.
@@ -152,96 +213,93 @@ class _AppTextFieldState extends State<AppTextField> {
       children: [
         Text(
           widget.label,
-          style: AppTypography.meta.copyWith(color: cs.onSurface),
+          style: AppTypography.weight(
+            AppTypography.meta,
+            700,
+          ).copyWith(color: colors.textPrimary),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        SizedBox(
-          // Hauteur fixe sans compteur : il s'affiche sous le champ.
-          height: widget.maxLines == 1 && widget.maxLength == null
-              ? (widget.large ? 64 : 56)
-              : null,
-          child: TextField(
-            // Toucher ailleurs ferme le clavier.
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            autofocus: widget.autofocus,
-            readOnly: widget.readOnly,
-            maxLength: widget.maxLength,
-            textCapitalization: widget.textCapitalization,
-            controller: widget.controller,
-            focusNode: _focusNode,
-            obscureText: _isObscured,
-            keyboardType: widget.keyboardType,
-            maxLines: widget.maxLines,
-            minLines: widget.minLines,
-            inputFormatters: widget.inputFormatters,
-            onChanged: widget.onChanged,
-            textInputAction: widget.textInputAction,
-            onSubmitted: widget.onSubmitted,
-            autofillHints: widget.autofillHints,
-            style: widget.large
-                ? AppTypography.figureInput.copyWith(
-                    color: cs.onSurface,
-                    fontFeatures: AppTypography.tabularFigures,
-                  )
-                : AppTypography.body.copyWith(color: cs.onSurface),
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              suffixText: widget.suffixText,
-              hintStyle: AppTypography.body.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-              prefixIcon: widget.prefixIcon != null
-                  ? Icon(widget.prefixIcon, color: cs.onSurfaceVariant)
-                  : null,
-              suffixIcon: widget.obscureText
-                  ? IconButton(
-                      tooltip: _isObscured
-                          ? 'Afficher le mot de passe'
-                          : 'Masquer le mot de passe',
-                      icon: Icon(
-                        _isObscured
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      onPressed: () =>
-                          setState(() => _isObscured = !_isObscured),
-                    )
-                  : (widget.suffixIcon != null
-                        ? Icon(widget.suffixIcon, color: cs.onSurfaceVariant)
-                        : null),
-              filled: true,
-              fillColor: widget.readOnly ? cs.surfaceContainerHigh : cs.surface,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                borderSide: BorderSide(color: borderColor),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                borderSide: BorderSide(color: borderColor),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                // Focus v2 : 2 dp action (ou erreur).
-                borderSide: BorderSide(color: activeBorderColor, width: 2),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                borderSide: BorderSide(color: cs.error),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-                borderSide: BorderSide(color: cs.error, width: 2),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
+        const SizedBox(height: 6),
+        TextField(
+          // Toucher ailleurs ferme le clavier.
+          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+          autofocus: widget.autofocus,
+          readOnly: widget.readOnly,
+          maxLength: widget.maxLength,
+          buildCounter: widget.counterFrom == 0
+              ? null
+              : (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) => currentLength < widget.counterFrom
+                    ? null
+                    : Text('$currentLength/$maxLength'),
+          textCapitalization: widget.textCapitalization,
+          controller: widget.controller,
+          focusNode: _focusNode,
+          scrollPadding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            math.max(20, widget.visibleBelow),
+          ),
+          obscureText: _isObscured,
+          keyboardType: widget.keyboardType,
+          maxLines: widget.maxLines,
+          minLines: widget.minLines,
+          inputFormatters: widget.inputFormatters,
+          onChanged: widget.onChanged,
+          textInputAction: widget.textInputAction,
+          onSubmitted: widget.onSubmitted,
+          autofillHints: widget.autofillHints,
+          style: style.copyWith(
+            color: colors.textPrimary,
+            fontFeatures: widget.large ? AppTypography.tabularFigures : null,
+          ),
+          decoration: InputDecoration(
+            isDense: true,
+            // Hauteur minimale, pas fixe : le texte agrandi n'est pas coupé.
+            constraints: BoxConstraints(
+              minHeight: widget.large
+                  ? AppSpacing.amountFieldHeight
+                  : AppSpacing.inputHeight,
             ),
+            hintText: widget.hint,
+            hintStyle: style.copyWith(color: colors.textSecondary),
+            prefixIcon: widget.prefixIcon != null
+                ? Icon(widget.prefixIcon, color: colors.textSecondary)
+                : null,
+            suffixIcon: suffix == null
+                ? null
+                // « Suivant » passe au champ suivant, pas au bouton du champ.
+                : Focus(
+                    canRequestFocus: false,
+                    descendantsAreTraversable: false,
+                    child: suffix,
+                  ),
+            suffixIconConstraints:
+                suffixText != null &&
+                    widget.suffixIcon == null &&
+                    !widget.obscureText
+                ? const BoxConstraints()
+                : null,
+            filled: true,
+            fillColor: widget.readOnly ? colors.surfaceSunken : colors.surface,
+            border: resting,
+            enabledBorder: resting,
+            focusedBorder: focused,
+            contentPadding: widget.large
+                // 60 de haut ; la bordure ajoute 4 sur les côtés.
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 14.4)
+                : const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: AppSpacing.s12,
+                  ),
           ),
         ),
         if (hasError) ...[
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: 6),
           // Icône + texte : l'erreur ne repose pas que sur la couleur.
           Semantics(
             liveRegion: true,
@@ -249,20 +307,20 @@ class _AppTextFieldState extends State<AppTextField> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ExcludeSemantics(
-                  child: Icon(Icons.error_outline, size: 16, color: cs.error),
+                  child: Icon(AppIcons.warning, size: 18, color: colors.error),
                 ),
-                const SizedBox(width: AppSpacing.xs),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    widget.errorText!,
-                    style: AppTypography.meta.copyWith(color: cs.error),
+                    errorText,
+                    style: AppTypography.meta.copyWith(color: colors.error),
                   ),
                 ),
               ],
             ),
           ),
         ] else if (widget.helper != null) ...[
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: 6),
           widget.helper!,
         ],
       ],

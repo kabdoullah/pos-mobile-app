@@ -13,6 +13,15 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerMonotonicClock(engineBridge)
+    registerNativeTabBar(engineBridge)
+  }
+
+  private func registerNativeTabBar(_ engineBridge: FlutterImplicitEngineBridge) {
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NativeTabBar") else {
+      return
+    }
+    registrar.register(
+      NativeTabBarFactory(registrar: registrar), withId: NativeTabBarFactory.viewType)
   }
 
   // Horloge monotone (barème du PIN, limite de 12 h) : temps écoulé depuis le

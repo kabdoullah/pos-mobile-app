@@ -43,6 +43,9 @@ sealed class Sale with _$Sale {
     /// Montant de la remise globale tel qu'enregistré à la vente.
     required Decimal discountAmount,
 
+    /// Part payée en mobile money (paiement mixte) ; `null` si non renseignée.
+    Decimal? mobileMoneyAmount,
+
     /// Membre auteur de la vente (figé à la création), null pour une vente
     /// d'avant l'attribution.
     String? performedByMemberId,

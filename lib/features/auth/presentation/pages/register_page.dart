@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/email_validator.dart';
 import '../../../../core/utils/phone_formatter.dart';
@@ -135,43 +134,52 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final authValue = ref.watch(authProvider);
     final isLoading = authValue.isLoading;
     final error = authValue.error;
     // Une erreur rattachée à un champ s'affiche sous ce champ, pas en bandeau.
     final errorMessage = error is RegisterFieldError ? null : error?.toString();
 
+    // Une erreur affichée se corrige avant de continuer. Tant que rien n'est
+    // signalé, « Continuer » reste actif et montre ce qui manque.
+    final hasFieldError =
+        (_phoneError ?? _emailError ?? _passwordError ?? _confirmError) != null;
+    void backToLogin() => context.go(Routes.emailLogin);
+
     return PopScope(
       // Retour système : vers la connexion plutôt que quitter l'app.
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !isLoading) context.go(Routes.emailLogin);
+        if (!didPop && !isLoading) backToLogin();
       },
-      child: AuthScaffold(
-        child: AutofillGroup(
+      child: AutofillGroup(
+        child: AuthScaffold(
+          backLabel: 'Retour à la connexion',
+          onBack: isLoading ? null : backToLogin,
+          footer: PrimaryButton(
+            label: 'Continuer',
+            loadingLabel: 'Création du compte…',
+            height: AppSpacing.buttonHeight,
+            onPressed: hasFieldError ? null : _register,
+            isLoading: isLoading,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const RegistrationStepper(currentStep: 1),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: 18),
               const AuthHeader(
                 title: 'Créer votre compte',
                 subtitle: 'Commençons par vos informations de connexion.',
               ),
-              const SizedBox(height: AppSpacing.lg),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 200),
-                child: errorMessage != null
-                    ? Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                        child: AuthBanner(
-                          title: 'Inscription impossible',
-                          message: errorMessage,
-                        ),
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
+              const SizedBox(height: 18),
+              if (errorMessage != null) ...[
+                AuthBanner(
+                  title: 'Inscription impossible',
+                  message: errorMessage,
+                ),
+                const SizedBox(height: 18),
+              ],
               AppTextField(
                 label: 'Téléphone',
                 hint: '07 00 00 00 00',
@@ -179,88 +187,51 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 keyboardType: TextInputType.phone,
                 inputFormatters: const [SpacedPhoneFormatter()],
                 errorText: _phoneError,
-                prefixIcon: Icons.phone_outlined,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.telephoneNumber],
                 onChanged: (_) => _onEdited(),
-                helper: _phoneValid
-                    ? const ValidationHint(label: 'Numéro valide', isMet: true)
-                    : null,
+                helper: _phoneValid ? const FieldHint('Numéro valide') : null,
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 18),
               AppTextField(
-                label: 'E-mail',
+                label: 'Adresse e-mail',
                 hint: 'Ex. : boutique@gmail.com',
-                // Sous le champ (maquette) : l'indice coupait la phrase.
-                helper: Text(
+                helper: const FieldHint(
                   'Pour récupérer votre mot de passe en cas d’oubli.',
-                  style: AppTypography.meta.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
                 ),
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 errorText: _emailError,
-                prefixIcon: Icons.email_outlined,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
                 onChanged: (_) => _onEdited(),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 18),
               AppTextField(
                 label: 'Mot de passe',
                 controller: _passwordController,
                 obscureText: true,
                 errorText: _passwordError,
-                prefixIcon: Icons.lock_outlined,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.newPassword],
                 onChanged: (_) => _onEdited(),
-                helper: ValidationHint(
-                  label: _passwordValid
+                helper: FieldHint(
+                  _passwordValid
                       ? 'Longueur minimale atteinte'
                       : 'Au moins $_minPasswordLength caractères',
-                  isMet: _passwordValid,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 18),
               AppTextField(
                 label: 'Confirmer le mot de passe',
                 controller: _confirmPasswordController,
                 obscureText: true,
                 errorText: _confirmError,
-                prefixIcon: Icons.lock_outlined,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.newPassword],
                 onChanged: (_) => _onEdited(),
                 onSubmitted: (_) => _register(),
-                helper: _passwordsMatch
-                    ? const ValidationHint(
-                        label: 'Les deux mots de passe sont identiques',
-                        isMet: true,
-                      )
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              PrimaryButton(
-                label: 'Continuer',
-                loadingLabel: 'Création du compte…',
-                onPressed: _register,
-                isLoading: isLoading,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                'J’ai déjà un compte',
-                textAlign: TextAlign.center,
-                style: AppTypography.body.copyWith(color: cs.onSurfaceVariant),
-              ),
-              Center(
-                child: TextButton(
-                  onPressed: isLoading
-                      ? null
-                      : () => context.go(Routes.emailLogin),
-                  child: const Text('Se connecter'),
-                ),
+                helper: _passwordsMatch ? const FieldHint('Identiques') : null,
               ),
             ],
           ),

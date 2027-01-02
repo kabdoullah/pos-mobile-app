@@ -14,8 +14,6 @@ import '../../features/auth/presentation/pages/phone_login_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/store_setup_page.dart';
 import '../../features/auth/presentation/pages/store_suspended_page.dart';
-import '../../features/onboarding/presentation/pages/tutorial_page.dart';
-import '../../features/onboarding/presentation/pages/welcome_page.dart';
 import '../../features/auth/domain/entities/permission.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/providers/permissions_provider.dart';
@@ -42,6 +40,9 @@ import '../../features/sales/presentation/pages/sales_history_page.dart';
 import '../../features/returns/presentation/pages/sale_return_page.dart';
 import '../../features/sales/presentation/pages/sale_detail_page.dart';
 import '../../features/sales/domain/entities/sale.dart';
+import '../../features/settings/presentation/pages/account_page.dart';
+import '../../features/settings/presentation/pages/change_pin_page.dart';
+import '../../features/settings/presentation/pages/receipt_settings_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/settings/presentation/pages/rejected_operations_page.dart';
 import '../../features/settings/presentation/pages/sync_status_page.dart';
@@ -84,12 +85,6 @@ abstract class Routes {
   /// Écran de configuration de la boutique.
   static const String storeSetup = '/store-setup';
 
-  /// Tutoriel d'onboarding.
-  static const String tutorial = '/tutorial';
-
-  /// « Votre boutique est prête » : après le PIN d'une inscription.
-  static const String welcome = '/welcome';
-
   /// Boutique suspendue par la plateforme : l'app y reste bloquée.
   static const String storeSuspended = '/store-suspended';
 
@@ -111,6 +106,15 @@ abstract class Routes {
 
   /// Création d'un produit.
   static const String productNew = '/catalog/new';
+
+  /// Création d'un produit avec [name] déjà écrit (recherche sans résultat).
+  static String productNewNamed(String name) => Uri(
+    path: productNew,
+    queryParameters: {newProductNameParameter: name},
+  ).toString();
+
+  /// Paramètre de [productNewNamed].
+  static const String newProductNameParameter = 'nom';
 
   /// Gestion des catégories (ouverte depuis l'onglet Stock).
   static const String categories = '/catalog/categories';
@@ -136,8 +140,8 @@ abstract class Routes {
   /// Onglet Vendre : catalogue, recherche et panier en cours.
   static const String newSale = '/sales/new';
 
-  /// Écran Encaisser : articles, remise, paiement et validation. Se ferme avec
-  /// la vente enregistrée (`CompletedSale`), ou `null` si on revient.
+  /// Fin de vente sur téléphone : Encaisser, puis « Vente enregistrée » à la
+  /// même place. Se ferme sans résultat.
   static const String saleCheckout = '/sales/checkout';
 
   /// Scanner de vente plein écran, en continu. Se ferme avec un
@@ -149,6 +153,18 @@ abstract class Routes {
 
   /// Retour d'articles d'une vente (extra : la [Sale]).
   static const String saleReturn = '/sales/return';
+
+  /// « Mon magasin » (nom, adresse, informations fiscales).
+  static const String storeSettings = '/settings/store';
+
+  /// « Reçus » (logo, pied de page, aperçu).
+  static const String receiptSettings = '/settings/receipts';
+
+  /// « Mon compte » (téléphone, e-mail, nom du vendeur).
+  static const String account = '/settings/account';
+
+  /// « Modifier le PIN », depuis « Mon compte ».
+  static const String changePin = '/settings/account/pin';
 
   /// Configuration de l'imprimante Bluetooth.
   static const String bluetoothSetup = '/settings/printer';
@@ -262,8 +278,9 @@ const _routePermissions = <String, AppPermission>{
   Routes.categories: AppPermission.catalogEdit,
   Routes.productImport: AppPermission.catalogEdit,
   Routes.productDetail: AppPermission.catalogView,
-  Routes.stockMovements: AppPermission.catalogView,
-  Routes.productStockHistory: AppPermission.catalogView,
+  // Le serveur exige `stock.adjust` pour lire les mouvements.
+  Routes.stockMovements: AppPermission.stockAdjust,
+  Routes.productStockHistory: AppPermission.stockAdjust,
   Routes.barcodeScanner: AppPermission.catalogView,
   Routes.saleCheckout: AppPermission.salesCreate,
   Routes.saleScanner: AppPermission.salesCreate,
@@ -272,6 +289,10 @@ const _routePermissions = <String, AppPermission>{
   Routes.cashHistory: AppPermission.cashView,
   Routes.cashSessionDetail: AppPermission.cashView,
   Routes.cashClose: AppPermission.cashClose,
+  Routes.storeSettings: AppPermission.storeSettings,
+  Routes.receiptSettings: AppPermission.storeSettings,
+  Routes.account: AppPermission.accountManage,
+  Routes.changePin: AppPermission.accountManage,
   Routes.subscription: AppPermission.subscriptionManage,
   Routes.subscriptionPayment: AppPermission.subscriptionManage,
   Routes.devices: AppPermission.devicesRevoke,
@@ -353,16 +374,6 @@ GoRouter appRouter(Ref ref) {
         path: Routes.storeSetup,
         pageBuilder: (context, state) =>
             PageTransitions.fade(context, state, const StoreSetupPage()),
-      ),
-      GoRoute(
-        path: Routes.tutorial,
-        pageBuilder: (context, state) =>
-            PageTransitions.fade(context, state, const TutorialPage()),
-      ),
-      GoRoute(
-        path: Routes.welcome,
-        pageBuilder: (context, state) =>
-            PageTransitions.fade(context, state, const WelcomePage()),
       ),
 
       // ==========================================
@@ -453,6 +464,8 @@ GoRouter appRouter(Ref ref) {
         // extra : code-barres scanné en caisse, pré-rempli dans le formulaire.
         builder: (context, state) => ProductFormPage(
           initialBarcode: state.extra is String ? state.extra! as String : null,
+          initialName:
+              state.uri.queryParameters[Routes.newProductNameParameter],
         ),
       ),
       GoRoute(
@@ -468,6 +481,22 @@ GoRouter appRouter(Ref ref) {
         path: Routes.productStockHistory,
         builder: (context, state) =>
             StockHistoryPage(productId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.storeSettings,
+        builder: (context, state) => const StoreSetupPage(isEditMode: true),
+      ),
+      GoRoute(
+        path: Routes.receiptSettings,
+        builder: (context, state) => const ReceiptSettingsPage(),
+      ),
+      GoRoute(
+        path: Routes.account,
+        builder: (context, state) => const AccountPage(),
+      ),
+      GoRoute(
+        path: Routes.changePin,
+        builder: (context, state) => const ChangePinPage(),
       ),
       GoRoute(
         path: Routes.bluetoothSetup,
@@ -518,8 +547,11 @@ GoRouter appRouter(Ref ref) {
       // sinon ces segments seraient pris pour un :id.
       GoRoute(
         path: Routes.productDetail,
-        builder: (context, state) =>
-            ProductDetailPage(productId: state.pathParameters['id']!),
+        // extra : écran d'où l'on vient, dit sur iPhone (« ‹ Stock »).
+        builder: (context, state) => ProductDetailPage(
+          productId: state.pathParameters['id']!,
+          backLabel: state.extra is String ? state.extra! as String : null,
+        ),
       ),
       GoRoute(
         path: Routes.stockMovements,
@@ -559,7 +591,10 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: Routes.cashRegister,
-        builder: (context, state) => const CashRegisterPage(),
+        // extra : écran d'où l'on vient, dit sur iPhone (« ‹ Accueil »).
+        builder: (context, state) => CashRegisterPage(
+          backLabel: state.extra is String ? state.extra! as String : null,
+        ),
       ),
       GoRoute(
         path: Routes.cashClose,

@@ -8,10 +8,8 @@ import '../../../catalog/domain/entities/product.dart';
 import '../../../catalog/providers/catalog_di_providers.dart';
 import '../../../sales/domain/entities/margin_summary.dart';
 import '../../../sales/domain/entities/sale.dart';
-import '../../../sales/domain/entities/sale_item_brief.dart';
 import '../../../sales/domain/repositories/sales_repository.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
-import '../../../auth/providers/auth_di_providers.dart';
 import '../../../sales/providers/sales_di_providers.dart';
 
 part 'home_providers.g.dart';
@@ -46,7 +44,7 @@ Stream<DailyStats> dailySummary(Ref ref) {
 
 /// Diffuse chiffre d'affaires, coût d'achat et marge brute du jour (ADR-0009).
 ///
-/// Alimente « Bénéfice estimé » et « Marge moyenne » de l'accueil.
+/// Alimente « Bénéfice estimé » de l'accueil.
 @riverpod
 Stream<MarginSummary> todayMarginSummary(Ref ref) {
   final today = ref.watch(todayProvider);
@@ -79,20 +77,6 @@ Stream<List<Decimal>> todayHourlySales(Ref ref) {
       .map(salesByHour);
 }
 
-/// Diffuse les articles des ventes du jour, groupés par id de vente — résumé
-/// « Riz ×2, Pain » des dernières ventes de l'accueil.
-@riverpod
-Stream<Map<String, List<SaleItemBrief>>> todaySaleItems(Ref ref) {
-  final today = ref.watch(todayProvider);
-  return ref
-      .watch(salesRepositoryProvider)
-      .watchSaleItemsByDateRange(
-        today,
-        today,
-        performedBy: ref.watch(salesScopeProvider),
-      );
-}
-
 /// Ventes brutes d'hier jusqu'à l'heure de [at] (comparaison « à la même
 /// heure ») : montant et nombre de ventes.
 typedef SameTimeTotal = ({Decimal amount, int count, DateTime at});
@@ -120,32 +104,6 @@ Stream<SameTimeTotal> yesterdayAtSameTime(Ref ref) {
         return (amount: grossTotal(before), count: before.length, at: now);
       });
 }
-
-/// Récapitulatif d'une journée passée : nombre de ventes et montant brut.
-typedef DayRecap = ({int count, Decimal gross});
-
-/// Diffuse le récapitulatif d'hier (journée entière) — bloc « Hier » de
-/// l'accueil tant que la caisse est fermée et qu'aucune vente n'est faite.
-@riverpod
-Stream<DayRecap> yesterdayRecap(Ref ref) {
-  final yesterday = _yesterday(ref.watch(todayProvider));
-  return ref
-      .watch(salesRepositoryProvider)
-      .watchSalesByDateRange(yesterday, yesterday)
-      .map((sales) => (count: sales.length, gross: grossTotal(sales)));
-}
-
-/// Diffuse chiffre d'affaires et marge d'hier (bloc « Hier » de l'accueil).
-@riverpod
-Stream<MarginSummary> yesterdayMarginSummary(Ref ref) {
-  final yesterday = _yesterday(ref.watch(todayProvider));
-  return ref
-      .watch(salesRepositoryProvider)
-      .watchMarginSummary(yesterday, yesterday);
-}
-
-DateTime _yesterday(DateTime today) =>
-    DateTime(today.year, today.month, today.day - 1);
 
 /// Les [sales] passées avant [timeOfDay] (heure locale depuis minuit, bornes
 /// incluses).
@@ -185,8 +143,8 @@ List<Decimal> salesByHour(Iterable<Sale> sales) {
   return totals;
 }
 
-/// Diffuse s'il existe au moins une vente sur l'appareil — dernière étape
-/// des « Premiers pas » de l'accueil.
+/// Diffuse s'il existe au moins une vente sur l'appareil : la boutique n'est
+/// plus toute neuve.
 @riverpod
 Stream<bool> hasAnySale(Ref ref) =>
     ref.watch(salesRepositoryProvider).watchHasSales();
@@ -202,29 +160,3 @@ Stream<List<Product>> homeLowStock(Ref ref) {
 /// les ventes brutes : un retour ne change pas le montant des paniers vendus.
 Decimal? averageBasket(DailyStats stats) =>
     averageOf(stats.totalAmount + stats.refundTotal, stats.saleCount);
-
-/// Part des espèces dans l'encaissé du jour, en pourcentage entier (0–100) ;
-/// `null` si rien n'a été encaissé.
-int? cashSharePercent(DailyStats stats) {
-  final collected = stats.cashTotal + stats.mobileMoneyTotal;
-  if (collected == Decimal.zero) return null;
-  return (stats.cashTotal * Decimal.fromInt(100) / collected).round().toInt();
-}
-
-/// « Premiers pas » masqués par le compte connecté (préférence liée au
-/// compte : gardée à la reconnexion, jamais héritée par un autre compte).
-/// Écrit par la section qui le regarde : pas de risque de libération pendant
-/// l'écriture.
-@riverpod
-class FirstStepsHidden extends _$FirstStepsHidden {
-  @override
-  Future<bool> build() =>
-      ref.read(profileRepositoryProvider).firstStepsHidden();
-
-  /// Masque la section, tout de suite à l'écran puis sur l'appareil.
-  Future<void> hide() async {
-    final repository = ref.read(profileRepositoryProvider);
-    state = const AsyncData(true);
-    await repository.hideFirstSteps();
-  }
-}

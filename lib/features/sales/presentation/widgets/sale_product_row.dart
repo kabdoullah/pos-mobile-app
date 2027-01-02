@@ -1,21 +1,29 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
+import '../../../../core/utils/measure_label.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../catalog/domain/entities/product.dart';
 import '../../../catalog/presentation/widgets/product_thumbnail.dart';
+import 'sale_catalog_view.dart';
+import 'sale_product_tile.dart';
 
-/// Côté de la vignette d'une ligne produit.
-const double saleProductThumbSize = 40;
+const double _thumbSize = 46;
+const double _gap = AppSpacing.s12;
+const double _verticalPadding = 7;
+const double _addWidth = 44;
+const double _stepperWidth = 44 + 34 + 44;
 
 /// Ligne produit de l'écran Vendre (catalogue et résultats de recherche).
 ///
-/// Toute la ligne ajoute une unité. Au panier : trait gauche 3 dp couleur
-/// action et stepper à droite (toucher le chiffre ouvre la saisie détaillée).
-/// Le stock n'est mentionné que s'il est bas ou épuisé. Le prix d'achat n'est
-/// jamais affiché en caisse (ADR-0009).
+/// Toute la ligne ajoute une unité ; l'appui long ouvre la saisie détaillée.
+/// Au panier : −, la quantité et +. Le stock n'est mentionné que s'il est bas
+/// ou épuisé. Le prix d'achat n'est jamais affiché en caisse (ADR-0009).
 class SaleProductRow extends StatelessWidget {
   /// Crée une ligne produit.
   const SaleProductRow({
@@ -24,6 +32,7 @@ class SaleProductRow extends StatelessWidget {
     required this.onAdd,
     required this.onDecrease,
     required this.onEditQuantity,
+    this.isStacked = false,
     super.key,
   });
 
@@ -33,7 +42,8 @@ class SaleProductRow extends StatelessWidget {
   /// Quantité déjà au panier.
   final int inCart;
 
-  /// Ajoute une unité (toute la ligne, ou « + »).
+  /// Ajoute une unité (toute la ligne, ou « + ») ; la page refuse au-delà du
+  /// stock et le dit.
   final VoidCallback onAdd;
 
   /// Retire une unité (à 1 : retire la ligne).
@@ -42,155 +52,164 @@ class SaleProductRow extends StatelessWidget {
   /// Ouvre la saisie détaillée de la quantité (appui long, chiffre).
   final VoidCallback onEditQuantity;
 
+  /// Texte agrandi sur un petit écran : les touches passent sous le nom.
+  final bool isStacked;
+
+  /// Place du nom dans une ligne de [width].
+  static double textWidthFor(
+    double width, {
+    required Product product,
+    required int inCart,
+    required bool isStacked,
+  }) {
+    final text = width - _thumbSize - _gap;
+    if (isStacked || isOutOfStockForSale(product, inCart)) return text;
+    return text - _gap - (inCart > 0 ? _stepperWidth : _addWidth);
+  }
+
+  /// Hauteur de la ligne de [product], dont le texte tient sur [textWidth].
+  static double heightFor(
+    BuildContext context,
+    Product product,
+    double textWidth, {
+    required bool isStacked,
+  }) {
+    final colors = AppColors.of(context);
+    final text =
+        measureText(context, _nameSpan(product, colors), textWidth) +
+        measureText(context, _priceSpan(product, colors), textWidth);
+    final controls = isStacked ? AppSpacing.sm + AppSpacing.minTapTarget : 0;
+    // + 1 : le filet du bas.
+    return math.max(
+      AppSpacing.rowHeight,
+      math.max(_thumbSize, text) + controls + 2 * _verticalPadding + 1,
+    );
+  }
+
+  /// « Reste N » ou « Rupture », seulement quand c'est utile.
+  static String? stockNoteOf(Product product) => switch (product.stockLevel) {
+    StockLevel.outOfStock => 'Rupture',
+    StockLevel.low => 'Reste ${product.currentStock}',
+    _ => null,
+  };
+
+  static TextSpan _nameSpan(Product product, AppColors colors) => TextSpan(
+    text: keepMeasureTogether(product.name),
+    style: AppTypography.weight(
+      AppTypography.bodyStrong,
+      600,
+    ).copyWith(height: 1.25, color: colors.textPrimary),
+  );
+
+  static TextSpan _priceSpan(Product product, AppColors colors) {
+    final style = AppTypography.weight(AppTypography.bodyStrong, 800).copyWith(
+      height: 1.25,
+      color: colors.textPrimary,
+      fontFeatures: AppTypography.tabularFigures,
+    );
+    final note = stockNoteOf(product);
+    return TextSpan(
+      style: style,
+      children: [
+        amountSpan(product.sellingPrice, style),
+        if (note != null)
+          TextSpan(
+            // Espaces insécables après la première : « Reste 4 » reste entier.
+            text: '   ${note.replaceAll(' ', '\u00A0')}',
+            style: AppTypography.weight(style, 700).copyWith(
+              color: product.stockLevel == StockLevel.outOfStock
+                  ? colors.error
+                  : colors.warning,
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final stock = product.currentStock;
-    final outOfStock = stock != null && stock <= 0 && inCart == 0;
-    final atLimit = stock != null && inCart >= stock;
+    final outOfStock = isOutOfStockForSale(product, inCart);
 
-    return Material(
-      color: colors.surface,
-      child: InkWell(
-        onTap: outOfStock ? null : onAdd,
-        onLongPress: outOfStock ? null : onEditQuantity,
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  children: [
-                    Opacity(
-                      opacity: outOfStock ? 0.5 : 1,
-                      child: ProductThumbnail(
-                        product: product,
-                        size: saleProductThumbSize,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            product.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.bodyStrong.copyWith(
-                              height: 1.3,
-                              color: outOfStock
-                                  ? colors.textSecondary
-                                  : colors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          _Meta(product: product),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    if (inCart > 0)
-                      QuantityStepper(
-                        quantity: inCart,
-                        removeTooltip: 'Retirer ${product.name}',
-                        onDecrease: onDecrease,
-                        onIncrease: atLimit ? null : onAdd,
-                        onValueTap: onEditQuantity,
-                      )
-                    else
-                      _AddButton(
-                        tooltip: 'Ajouter ${product.name}',
-                        onPressed: outOfStock ? null : onAdd,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            // Trait « au panier », apparu en 120 ms.
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
-                width: inCart > 0 ? 3 : 0,
-                color: colors.action,
-              ),
-            ),
-          ],
+    final controls = outOfStock
+        ? null
+        : inCart > 0
+        ? QuantityStepper(
+            quantity: inCart,
+            removeTooltip: 'Retirer ${product.name}',
+            onDecrease: onDecrease,
+            onIncrease: onAdd,
+            onValueTap: onEditQuantity,
+          )
+        : _AddKey(tooltip: 'Ajouter ${product.name}', onPressed: onAdd);
+
+    final description = Row(
+      children: [
+        ProductThumbnail(product: product, size: _thumbSize),
+        const SizedBox(width: _gap),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text.rich(_nameSpan(product, colors)),
+              Text.rich(_priceSpan(product, colors)),
+            ],
+          ),
+        ),
+        if (!isStacked && controls != null) ...[
+          const SizedBox(width: _gap),
+          controls,
+        ],
+      ],
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.border)),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: outOfStock ? null : onAdd,
+          onLongPress: outOfStock ? null : onEditQuantity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: _verticalPadding),
+            child: isStacked && controls != null
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: AppSpacing.sm,
+                    children: [description, controls],
+                  )
+                : description,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Prix, puis « Stock bas · N » ou « Rupture » seulement quand c'est utile.
-class _Meta extends StatelessWidget {
-  const _Meta({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final status = switch (product.stockLevel) {
-      StockLevel.outOfStock => ('Rupture', colors.error),
-      StockLevel.low => ('Stock bas · ${product.currentStock}', colors.warning),
-      _ => null,
-    };
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: formatFcfa(product.sellingPrice)),
-          if (status != null) ...[
-            const TextSpan(text: ' · '),
-            TextSpan(
-              text: status.$1,
-              style: TextStyle(color: status.$2),
-            ),
-          ],
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTypography.metaRegular.copyWith(
-        color: colors.textSecondary,
-        fontFeatures: AppTypography.tabularFigures,
-      ),
-    );
-  }
-}
-
-/// Bouton « + » carré 48 dp, bordé.
-class _AddButton extends StatelessWidget {
-  const _AddButton({required this.tooltip, required this.onPressed});
+/// Touche « + » de 44.
+class _AddKey extends StatelessWidget {
+  const _AddKey({required this.tooltip, required this.onPressed});
 
   final String tooltip;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: const Icon(Icons.add, size: 20),
-      style: IconButton.styleFrom(
-        foregroundColor: colors.textPrimary,
-        disabledForegroundColor: colors.textDisabled,
-        backgroundColor: colors.surface,
-        fixedSize: const Size.square(AppSpacing.iconButtonSize),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-          side: BorderSide(color: colors.border),
-        ),
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: KeySurface(
+      edge: 3,
+      radius: AppSpacing.radiusFilter,
+      minWidth: AppSpacing.minTapTarget,
+      onTap: onPressed,
+      child: Icon(
+        AppIcons.plus,
+        size: 20,
+        color: AppColors.of(context).textPrimary,
       ),
-    );
-  }
+    ),
+  );
 }

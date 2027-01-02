@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,9 +8,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/network/error_mapper.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/main_shell.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
+import '../../../../core/widgets/split_view.dart';
 import '../../../activity/presentation/providers/activity_providers.dart';
 import '../../../auth/domain/entities/permission.dart';
 import '../../../auth/presentation/providers/permissions_provider.dart';
@@ -19,21 +25,16 @@ import '../member_flows.dart';
 import '../member_labels.dart';
 import '../providers/members_providers.dart';
 import '../widgets/member_detail_view.dart';
-import '../widgets/member_filters.dart';
 import '../widgets/member_row.dart';
 import '../widgets/team_shortcuts.dart';
 
-/// Nombre de membres à partir duquel la recherche et les filtres
-/// apparaissent : en dessous, la liste se lit d'un coup d'œil.
+/// Nombre de membres à partir duquel la recherche apparaît : en dessous, la
+/// liste se lit d'un coup d'œil.
 const teamSearchThreshold = 6;
 
-/// Largeur à partir de laquelle la fiche s'affiche à côté de la liste.
-const _wideLayoutWidth = 600.0;
-
-/// « Équipe » (propriétaire, `members.manage`) : opérations à vérifier,
-/// raccourcis vers l'activité et les appareils, puis les membres avec leurs
-/// ventes du jour sur ce téléphone. Sur tablette, la fiche du membre choisi
-/// s'affiche à droite.
+/// « Équipe » (propriétaire, `members.manage`) : l'activité, les appareils,
+/// puis les membres avec leurs ventes du jour sur ce téléphone. Sur tablette et
+/// téléphone en paysage, la fiche du membre choisi s'affiche à droite.
 class TeamPage extends ConsumerStatefulWidget {
   /// Crée l'écran.
   const TeamPage({super.key});
@@ -44,8 +45,14 @@ class TeamPage extends ConsumerStatefulWidget {
 
 class _TeamPageState extends ConsumerState<TeamPage> {
   final _search = TextEditingController();
-  var _filter = MemberFilter.all;
+  MemberFilter _filter = MemberFilter.all;
+
+  /// Membre choisi ; `null` = le premier de la liste.
   String? _selectedId;
+
+  /// Une écriture est en cours dans la fiche affichée à côté : changer de
+  /// membre la fermerait, et un code d'activation serait perdu.
+  bool _isWriting = false;
 
   @override
   void dispose() {
@@ -60,138 +67,11 @@ class _TeamPageState extends ConsumerState<TeamPage> {
     return ref.refresh(storeMembersProvider.future);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: const Text('Équipe')),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= _wideLayoutWidth;
-          // Le bouton d'ajout reste fixé sous la liste : sur tablette, sous
-          // la colonne de la liste seulement, pas sous la fiche.
-          final list = Column(
-            children: [
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: _buildList(context, wide: wide),
-                ),
-              ),
-              const _AddMemberFooter(),
-            ],
-          );
-          if (!wide) return list;
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: 400, child: list),
-              VerticalDivider(width: 1, color: AppColors.of(context).border),
-              Expanded(child: _buildSidePanel(context)),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  void _add() => unawaited(addMember(context, ref));
 
-  Widget _buildList(BuildContext context, {required bool wide}) {
-    final colors = AppColors.of(context);
-    final members = ref.watch(storeMembersProvider);
-    final showAmount = ref
-        .watch(permissionsProvider)
-        .can(AppPermission.salesViewAll);
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      children: [
-        const ReviewBanner(),
-        const TeamShortcuts(),
-        const OverlineHeader('Employés'),
-        ...members.when(
-          loading: () => [
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
-              child: Center(child: AppLoadingIndicator()),
-            ),
-          ],
-          error: (e, _) => [
-            EmptyState(
-              icon: Icons.cloud_off_outlined,
-              title: 'Impossible de charger les employés',
-              message: errorToFrench(e),
-              actionLabel: 'Réessayer',
-              onAction: () => ref.invalidate(storeMembersProvider),
-            ),
-          ],
-          data: (members) => [
-            if (showAmount)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  0,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                ),
-                child: Text(
-                  'Montants : ventes du jour enregistrées sur ce téléphone.',
-                  style: AppTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-            if (members.length >= teamSearchThreshold) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                ),
-                child: AppSearchBar(
-                  controller: _search,
-                  hintText: 'Rechercher un employé',
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              MemberFilterBar(
-                selected: _filter,
-                counts: {
-                  for (final f in MemberFilter.values)
-                    f: members.where(f.accepts).length,
-                },
-                onChanged: (f) => setState(() => _filter = f),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            _MemberListBody(
-              members: _visible(members),
-              showAmount: showAmount,
-              selectedId: wide ? _selectedId : null,
-              onOpen: (member) => _open(member, wide: wide),
-              filterKey: '${_filter.name}|${_search.text}',
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Membres retenus par le filtre et la recherche (nom, sans tenir compte
-  /// de la casse). Sous le seuil, tous.
-  List<StoreMember> _visible(List<StoreMember> members) {
-    if (members.length < teamSearchThreshold) return members;
-    final query = _search.text.trim().toLowerCase();
-    return [
-      for (final m in members)
-        if (_filter.accepts(m) &&
-            (query.isEmpty || m.displayName.toLowerCase().contains(query)))
-          m,
-    ];
-  }
-
-  void _open(StoreMember member, {required bool wide}) {
-    if (wide) {
-      setState(() => _selectedId = member.id);
+  void _open(StoreMember member, {required bool isSplit}) {
+    if (isSplit) {
+      if (!_isWriting) setState(() => _selectedId = member.id);
       return;
     }
     unawaited(
@@ -204,106 +84,235 @@ class _TeamPageState extends ConsumerState<TeamPage> {
     );
   }
 
-  Widget _buildSidePanel(BuildContext context) {
-    final colors = AppColors.of(context);
-    final members = ref.watch(storeMembersProvider).value ?? const [];
-    final member = members.where((m) => m.id == _selectedId).firstOrNull;
-    if (member == null) {
-      return Center(
-        child: Text(
-          'Choisissez un employé',
-          style: AppTypography.body.copyWith(color: colors.textSecondary),
-        ),
-      );
-    }
-    return MemberDetailView(key: ValueKey(member.id), member: member);
-  }
-}
-
-/// Pied fixé en bas de la liste : « Ajouter un employé », toujours visible,
-/// séparé de la liste par un filet.
-class _AddMemberFooter extends ConsumerWidget {
-  const _AddMemberFooter();
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = AppColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            12,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          child: PrimaryButton(
-            label: 'Ajouter un employé',
-            icon: Icons.person_add_alt_1_outlined,
-            onPressed: () => addMember(context, ref),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lignes des membres ; un changement de filtre ou de recherche recompose
-/// la liste par un fondu de 150 ms.
-class _MemberListBody extends StatelessWidget {
-  const _MemberListBody({
-    required this.members,
-    required this.showAmount,
-    required this.selectedId,
-    required this.onOpen,
-    required this.filterKey,
-  });
-
-  final List<StoreMember> members;
-  final bool showAmount;
-  final String? selectedId;
-  final ValueChanged<StoreMember> onOpen;
-  final String filterKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final Widget child = members.isEmpty
-        ? Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Text(
-              'Aucun employé ne correspond.',
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(
-                color: AppColors.of(context).textSecondary,
-              ),
+  Widget build(BuildContext context) => ShellFrame(
+    branch: ShellBranch.settings,
+    confirmLeave: () async => !_isWriting,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final isSplit = width >= ResponsiveBreakpoints.medium;
+        final isShort = isShortWindow(context);
+        final margin = isSplit && !isShort ? AppSpacing.s20 : AppSpacing.md;
+        // Téléphone en paysage : la barre du bas prendrait la place de la
+        // liste, le bouton monte dans l'en-tête.
+        final actions = [
+          if (isShort)
+            IconButton(
+              tooltip: 'Ajouter un employé',
+              onPressed: _add,
+              icon: const Icon(AppIcons.plus),
             ),
-          )
-        : Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: AppListGroup(
-              dividerIndent: 0,
-              children: [
-                for (final m in members)
-                  MemberRow(
-                    member: m,
-                    showAmount: showAmount,
-                    selected: m.id == selectedId,
-                    onTap: () => onOpen(m),
+        ];
+        return Scaffold(
+          appBar: isSplit
+              ? null
+              : PageAppBar(title: 'Équipe', actions: actions),
+          body: SafeArea(
+            bottom: false,
+            child: SplitView(
+              listWidth: math.min(430, width * 0.45),
+              list: (context, {required isSplit}) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isSplit)
+                    PanelHeader(
+                      title: 'Équipe',
+                      isCompact: isShort,
+                      titleStyle: isShort ? null : AppTypography.tabTitleWide,
+                      leading: isShort ? const PanelBackKey() : null,
+                      actions: actions,
+                    ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: _list(context, isSplit: isSplit, margin: margin),
+                    ),
                   ),
-              ],
+                  if (!isShort)
+                    BottomActionBar(
+                      margin: margin,
+                      child: PrimaryButton(
+                        label: 'Ajouter un employé',
+                        icon: AppIcons.plus,
+                        height: AppSpacing.buttonHeight,
+                        isProminent: true,
+                        onPressed: _add,
+                      ),
+                    ),
+                ],
+              ),
+              detail: (context) => _detail(context, isShort: isShort),
             ),
-          );
-    return AnimatedSwitcher(
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 150),
-      child: KeyedSubtree(key: ValueKey(filterKey), child: child),
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _list(
+    BuildContext context, {
+    required bool isSplit,
+    required double margin,
+  }) {
+    final members = ref.watch(storeMembersProvider);
+    final showAmount = ref
+        .watch(permissionsProvider)
+        .can(AppPermission.salesViewAll);
+    final inset = EdgeInsets.symmetric(horizontal: margin);
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      children: [
+        Padding(padding: inset, child: const ReviewBanner()),
+        Padding(padding: inset, child: const TeamShortcuts()),
+        const SizedBox(height: 14),
+        Padding(padding: inset, child: const SectionHeader('Employés')),
+        ...members.when(
+          // Une relecture garde la liste affichée.
+          skipLoadingOnRefresh: true,
+          loading: () => [
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: inset.copyWith(top: AppSpacing.sm),
+                child: const SkeletonBox(height: 60),
+              ),
+          ],
+          error: (e, _) => [
+            EmptyState(
+              icon: AppIcons.cloudSlash,
+              title: 'Impossible de charger les employés',
+              message: errorToFrench(e),
+              actionLabel: 'Réessayer',
+              onAction: () => ref.invalidate(storeMembersProvider),
+            ),
+          ],
+          data: (members) => _members(
+            context,
+            members,
+            isSplit: isSplit,
+            showAmount: showAmount,
+            margin: margin,
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _members(
+    BuildContext context,
+    List<StoreMember> members, {
+    required bool isSplit,
+    required bool showAmount,
+    required double margin,
+  }) {
+    final colors = AppColors.of(context);
+    final inset = EdgeInsets.symmetric(horizontal: margin);
+    final filter = _activeFilter(members);
+    final visible = _visible(members);
+    final selectedId = isSplit ? _shown(members)?.id : null;
+    return [
+      if (members.length >= teamSearchThreshold)
+        Padding(
+          padding: inset.copyWith(bottom: AppSpacing.xs),
+          child: AppSearchBar(
+            controller: _search,
+            hintText: 'Rechercher un employé',
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+      // Le propriétaire seul : rien à filtrer.
+      if (members.length > 1)
+        FilterKeys<MemberFilter>(
+          margin: margin,
+          filters: [
+            for (final f in MemberFilter.values)
+              if (members.where(f.accepts).length case final count
+                  when count > 0)
+                (value: f, label: '${f.label} $count'),
+          ],
+          selected: filter,
+          onSelected: (f) => setState(() => _filter = f),
+        ),
+      if (visible.isEmpty)
+        Padding(
+          padding: inset.copyWith(top: AppSpacing.md, bottom: AppSpacing.md),
+          child: Text(
+            'Aucun employé ne correspond.',
+            style: AppTypography.body.copyWith(color: colors.textSecondary),
+          ),
+        ),
+      for (final member in visible)
+        MemberRow(
+          key: ValueKey(member.id),
+          member: member,
+          showAmount: showAmount,
+          margin: margin,
+          isSelected: member.id == selectedId,
+          onTap: () => _open(member, isSplit: isSplit),
+        ),
+      if (showAmount)
+        Padding(
+          padding: inset.copyWith(top: 14),
+          child: Text(
+            salesSourceNote(context),
+            style: AppTypography.metaRegular.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  /// Filtre choisi, ou tous si plus personne n'y entre (dernier employé en
+  /// attente activé).
+  MemberFilter _activeFilter(List<StoreMember> members) =>
+      members.any(_filter.accepts) ? _filter : MemberFilter.all;
+
+  /// Membres retenus par le filtre et la recherche (nom, sans tenir compte de
+  /// la casse).
+  List<StoreMember> _visible(List<StoreMember> members) {
+    final filter = _activeFilter(members);
+    final query = members.length < teamSearchThreshold
+        ? ''
+        : _search.text.trim().toLowerCase();
+    return [
+      for (final m in members)
+        if (filter.accepts(m) && m.displayName.toLowerCase().contains(query)) m,
+    ];
+  }
+
+  /// Membre montré à droite : celui qu'on a choisi, sinon le premier de la
+  /// liste.
+  StoreMember? _shown(List<StoreMember> members) =>
+      members.where((m) => m.id == _selectedId).firstOrNull ??
+      _visible(members).firstOrNull ??
+      members.firstOrNull;
+
+  Widget _detail(BuildContext context, {required bool isShort}) {
+    final member = _shown(ref.watch(storeMembersProvider).value ?? const []);
+    if (member == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(title: member.displayName, isCompact: isShort),
+        Expanded(
+          child: MemberDetailView(
+            // Un autre membre se lit depuis le début.
+            key: ValueKey(member.id),
+            member: member,
+            margin: isShort ? AppSpacing.md : AppSpacing.s20,
+            onWriting: (isWriting) => _isWriting = isWriting,
+          ),
+        ),
+      ],
     );
   }
 }
+
+/// D'où viennent les montants : le serveur seul connaît les ventes des autres
+/// appareils.
+String salesSourceNote(BuildContext context) =>
+    'Montants : ventes du jour enregistrées sur '
+    '${context.isTablet ? 'cette tablette' : 'ce téléphone'}.';

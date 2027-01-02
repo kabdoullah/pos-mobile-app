@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_spacing.dart';
+import '../icons/app_icons.dart';
 
 /// Barre de recherche commune (caisse, stock, ventes) : loupe, bouton
 /// « Effacer » dès qu'un texte est saisi, et [actions] optionnelles à droite
@@ -14,6 +15,7 @@ class AppSearchBar extends StatelessWidget {
     this.focusNode,
     this.keyboardType,
     this.actions = const [],
+    this.height = AppSpacing.searchHeight,
     super.key,
   });
 
@@ -35,6 +37,9 @@ class AppSearchBar extends StatelessWidget {
   /// Boutons supplémentaires après « Effacer ».
   final List<Widget> actions;
 
+  /// Hauteur du champ.
+  final double height;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -48,18 +53,22 @@ class AppSearchBar extends StatelessWidget {
       textInputAction: TextInputAction.search,
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: WidgetStatePropertyAll(cs.surfaceContainerHigh),
-      // v2 : champ en creux r8, sans bordure ni pilule.
+      // Champ en creux, sans contour ni pilule.
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
         ),
       ),
       side: const WidgetStatePropertyAll(BorderSide.none),
-      constraints: const BoxConstraints(minHeight: AppSpacing.inputHeight),
+      constraints: BoxConstraints(minHeight: height),
       padding: const WidgetStatePropertyAll(
-        EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
+        EdgeInsets.only(left: AppSpacing.s12, right: 6),
       ),
-      leading: Icon(Icons.search, color: cs.onSurfaceVariant),
+      leading: Icon(
+        AppIcons.magnifyingGlass,
+        size: 20,
+        color: cs.onSurfaceVariant,
+      ),
       trailing: [
         ListenableBuilder(
           listenable: controller,
@@ -67,7 +76,7 @@ class AppSearchBar extends StatelessWidget {
               ? const SizedBox.shrink()
               : IconButton(
                   tooltip: 'Effacer',
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(AppIcons.x),
                   onPressed: () {
                     controller.clear();
                     onChanged('');

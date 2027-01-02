@@ -1,9 +1,12 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import 'auth_layout.dart';
 import 'pin_numpad.dart';
+import 'profile_avatar.dart';
 
 /// « Bonjour » avant 18 h, « Bonsoir » ensuite, suivi du prénom s'il est
 /// connu : « Bonsoir, Koffi ».
@@ -12,70 +15,54 @@ String unlockGreeting(DateTime now, [String? name]) {
   return name == null ? word : '$word, $name';
 }
 
-/// Hauteur sous laquelle la mise en page large (≥ 600 dp, téléphone en
-/// paysage) place le clavier à droite de l'accueil et des points : empilés,
-/// ils ne tiennent pas sans défilement.
-const double landscapePinHeight = 560;
+/// Téléphone en paysage : l'accueil et les points passent à gauche, le clavier
+/// à droite. Empilés, ils ne tiennent pas sans défilement.
+bool isLandscapePin(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width >= 600 && size.height < 560;
+}
 
-/// True en mise en page large sur un écran bas (téléphone en paysage).
-bool isLandscapePin(BuildContext context, {required bool wide}) =>
-    wide && MediaQuery.sizeOf(context).height < landscapePinHeight;
-
-/// Zone du code de l'écran de connexion : accueil et consigne, points,
-/// message, puis clavier, groupés en bas pour garder le pouce sur le
-/// clavier. Partagée par la saisie du PIN, l'activation et les profils
-/// indisponibles.
-class CodeEntryPanel extends StatelessWidget {
-  /// Crée la zone du code.
-  const CodeEntryPanel({
-    required this.title,
-    required this.length,
-    required this.filledCount,
+/// Écran d'un code à taper : accueil, points (ou bandeau), clavier.
+///
+/// Partagé par la saisie du PIN, sa création, l'activation d'un employé et les
+/// profils indisponibles. L'état et les règles restent dans l'écran appelant.
+class CodeEntryView extends StatelessWidget {
+  /// Crée l'écran.
+  const CodeEntryView({
+    required this.header,
     required this.onDigit,
     required this.onBackspace,
-    this.subtitle,
-    this.tone = PinTone.normal,
-    this.pulsing = false,
-    this.shakeTrigger = 0,
-    this.messageTitle,
-    this.messageDetail,
+    this.code,
+    this.message,
     this.messageTone = PinTone.error,
+    this.shakeTrigger = 0,
+    this.notice,
     this.keypadEnabled = true,
     this.replacement,
-    this.links = const [],
-    this.wide = false,
+    this.footer,
+    this.headerOnTop = false,
+    this.backLabel,
+    this.onBack,
     super.key,
   });
 
-  /// Accueil (« Bonsoir, Koffi ») ; change par fondu croisé (160 ms).
-  final String title;
+  /// Accueil (« Bonsoir, Koffi ») ou titre de l'étape.
+  final Widget header;
 
-  /// Consigne (« Saisissez votre code PIN à 6 chiffres »).
-  final String? subtitle;
+  /// Avancement de la saisie : [PinDots] ou [CodeCells].
+  final Widget? code;
 
-  /// Nombre de chiffres attendus.
-  final int length;
+  /// Phrase sous [code].
+  final String? message;
 
-  /// Chiffres saisis.
-  final int filledCount;
+  /// Couleur de [message].
+  final PinTone messageTone;
 
-  /// Couleur des points.
-  final PinTone tone;
-
-  /// Vérification en cours.
-  final bool pulsing;
-
-  /// Compteur des refus : chaque nouvelle valeur secoue les points.
+  /// Compteur des refus : chaque nouvelle valeur secoue [code].
   final int shakeTrigger;
 
-  /// Message sous les points (titre en gras).
-  final String? messageTitle;
-
-  /// Message sous les points (détail).
-  final String? messageDetail;
-
-  /// Couleur du message.
-  final PinTone messageTone;
+  /// Bandeau à la place de [code], quand il n'y a rien à taper pour l'instant.
+  final Widget? notice;
 
   /// Touche de chiffre.
   final ValueChanged<String> onDigit;
@@ -83,123 +70,148 @@ class CodeEntryPanel extends StatelessWidget {
   /// Touche « Effacer ».
   final VoidCallback onBackspace;
 
-  /// False : clavier atténué et inactif (vérification, blocage, profil
-  /// indisponible).
+  /// False : clavier sans relief et inactif (blocage, profil indisponible).
   final bool keypadEnabled;
 
   /// Remplace le clavier quand il n'y a plus rien à taper (code bloqué).
   final Widget? replacement;
 
-  /// Liens sous le clavier (« Code PIN oublié ? »).
-  final List<Widget> links;
+  /// Lien ou explication sous le clavier.
+  final Widget? footer;
 
-  /// Tablette : clavier de largeur fixe, touches plus hautes.
-  final bool wide;
+  /// Téléphone en portrait : [header] est un titre de page et reste en haut ;
+  /// false = un accueil, centré avec les points au-dessus du clavier.
+  final bool headerOnTop;
+
+  /// Voir [AuthScaffold.backLabel].
+  final String? backLabel;
+
+  /// Voir [AuthScaffold.onBack].
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final subtitle = this.subtitle;
-    final replacement = this.replacement;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 160);
-    final landscape = isLandscapePin(context, wide: wide);
-    final header = AnimatedSwitcher(
-      duration: duration,
-      child: Column(
-        key: ValueKey('$title|$subtitle'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: (wide ? AppTypography.screenTitle : AppTypography.heading)
-                  .copyWith(color: colors.textPrimary),
-            ),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(color: colors.textSecondary),
-            ),
-          ],
-        ],
-      ),
-    );
-    final dots = PinShake(
-      trigger: shakeTrigger,
-      child: PinDots(
-        filledCount: filledCount,
-        length: length,
-        tone: tone,
-        pulsing: pulsing,
-      ),
-    );
-    final message = PinMessage(
-      title: messageTitle,
-      detail: messageDetail,
-      tone: messageTone,
-    );
-    final Widget keypad = replacement != null
-        ? Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: replacement,
-          )
-        : ConstrainedBox(
-            // Tablette : 3 touches de 96 px et leurs espacements.
-            constraints: BoxConstraints(
-              maxWidth: wide ? 3 * 96 + 6 * AppSpacing.xs : double.infinity,
-            ),
-            child: PinNumpad(
-              onDigit: onDigit,
-              onBackspace: onBackspace,
-              enabled: keypadEnabled,
-              keyHeight: landscape ? 52 : (wide ? 64 : null),
-            ),
-          );
-    // Grande police : les liens passent à la ligne au lieu de déborder.
-    final linkRow = links.isEmpty
-        ? null
-        : Wrap(alignment: WrapAlignment.center, children: links);
-
-    if (landscape) {
-      // Paysage : accueil, points et liens à gauche, clavier à droite.
-      return Row(
-        children: [
-          Expanded(
-            child: Column(
+    final landscape = isLandscapePin(context);
+    final short = isShortPinScreen(context);
+    final code = this.code;
+    final message = this.message;
+    final footer = this.footer;
+    final status = ConstrainedBox(
+      // Hauteur réservée : un message ne déplace pas le clavier.
+      constraints: BoxConstraints(minHeight: short ? 60 : 76),
+      child: Center(
+        heightFactor: 1,
+        child:
+            notice ??
+            Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                header,
-                const SizedBox(height: AppSpacing.md),
-                dots,
-                const SizedBox(height: AppSpacing.sm),
-                message,
-                ?linkRow,
+                if (code != null) PinShake(trigger: shakeTrigger, child: code),
+                if (message != null) ...[
+                  const SizedBox(height: 10),
+                  PinMessage(message, tone: messageTone),
+                ],
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: keypad),
-        ],
-      );
-    }
+      ),
+    );
+    final keypad =
+        replacement ??
+        PinNumpad(
+          onDigit: onDigit,
+          onBackspace: onBackspace,
+          enabled: keypadEnabled,
+          keyHeight: landscape ? 52 : null,
+        );
+    final gap = SizedBox(height: short ? AppSpacing.s12 : AppSpacing.s20);
+    final wide = MediaQuery.sizeOf(context).width >= 600;
+
+    return AuthScaffold(
+      resizeToAvoidBottomInset: false,
+      backLabel: backLabel,
+      onBack: onBack,
+      maxWidth: landscape ? 780 : 480,
+      // Tablette : au milieu. Téléphone : clavier en bas, sous le pouce, et la
+      // hauteur libre répartie au-dessus.
+      centered: wide,
+      fillHeight: !wide,
+      child: landscape
+          ? Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      header,
+                      gap,
+                      status,
+                      if (footer != null) ...[gap, footer],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(child: keypad),
+              ],
+            )
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (headerOnTop) ...[
+                  header,
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: gap.height!),
+                    child: status,
+                  ),
+                ] else ...[
+                  const SizedBox.shrink(),
+                  Column(children: [header, gap, status, gap]),
+                ],
+                Column(
+                  children: [
+                    keypad,
+                    if (footer != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      footer,
+                    ],
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Accueil d'un profil : avatar et « Bonjour, Awa », centrés.
+class ProfileGreeting extends StatelessWidget {
+  /// Crée l'accueil ; [name] nul (ancien PIN sans profil) : pas d'avatar.
+  const ProfileGreeting({required this.name, super.key});
+
+  /// Prénom du membre.
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = this.name;
+    final compact = isShortPinScreen(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        header,
-        const SizedBox(height: AppSpacing.md),
-        dots,
-        const SizedBox(height: AppSpacing.sm),
-        message,
-        const SizedBox(height: AppSpacing.sm),
-        keypad,
-        ?linkRow,
+        if (name != null) ...[
+          ExcludeSemantics(
+            child: ProfileAvatar(name: name, size: compact ? 48 : 64),
+          ),
+          SizedBox(height: compact ? AppSpacing.sm : 10),
+        ],
+        Semantics(
+          header: true,
+          child: Text(
+            unlockGreeting(clock.now(), name),
+            textAlign: TextAlign.center,
+            style: AppTypography.tabTitle.copyWith(
+              color: AppColors.of(context).textPrimary,
+            ),
+          ),
+        ),
       ],
     );
   }

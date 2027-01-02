@@ -5,22 +5,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/network/error_mapper.dart';
 import '../../../../core/providers/connectivity_provider.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/main_shell.dart';
+import '../../../../core/router/shell_page.dart';
+import '../../../../core/widgets/app_navigation.dart';
 import '../../../../core/widgets/index.dart';
 import '../../../members/providers/members_di_providers.dart';
 import '../../../sales/presentation/pages/date_range_filter_sheet.dart';
+import '../../../sales/presentation/providers/sales_period.dart';
 import '../../../sales/providers/sales_di_providers.dart';
 import '../../domain/entities/activity_item.dart';
 import '../activity_labels.dart';
 import '../providers/activity_providers.dart';
-import '../widgets/activity_timeline.dart';
+import '../widgets/activity_row.dart';
+import '../widgets/member_choice_sheet.dart';
 
-/// Pastilles de nature. « À vérifier » ne filtre pas côté serveur
+/// Filtres de nature. « À vérifier » ne filtre pas côté serveur
 /// (`GET /activity` ne le permet pas) : toutes les natures sont demandées
 /// et seules les lignes marquées sont gardées.
 enum _KindFilter {
@@ -44,7 +49,8 @@ enum _KindFilter {
 
 /// « Activité » (propriétaire, gérant ; `activity.view`, formule
 /// Business) : ventes, retours, caisse, stock et événements de la boutique,
-/// filtrés par membre, période et nature. Ouverte depuis un employé
+/// filtrés par nature, période et membre ; aujourd'hui à l'ouverture. Ouverte
+/// depuis un employé
 /// ([memberId]), le membre est fixé. En ligne uniquement.
 class ActivityPage extends ConsumerStatefulWidget {
   /// Crée la page.
@@ -68,10 +74,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     super.initState();
     final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
-    _range = DateTimeRange(
-      start: today.subtract(const Duration(days: 6)),
-      end: today,
-    );
+    _range = DateTimeRange(start: today, end: today);
     _memberId = widget.memberId;
   }
 
@@ -84,9 +87,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   );
 
   Future<void> _pickPeriod() async {
-    final picked = await showModalBottomSheet<DateTimeRange>(
+    final picked = await showAppSheet<DateTimeRange>(
       context: context,
-      isScrollControlled: true,
       builder: (_) => DateRangeFilterSheet(initialRange: _range),
     );
     if (picked != null && mounted) setState(() => _range = picked);
@@ -95,27 +97,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   Future<void> _pickMember() async {
     final members = await ref.read(membersRepositoryProvider).localMembers();
     if (!mounted) return;
-    final picked = await showModalBottomSheet<({String? id})>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => _ChoiceSheet<({String? id})>(
-        title: 'Membre',
-        choices: [
-          (
-            label: 'Toute l’équipe',
-            value: (id: null),
-            selected: _memberId == null,
-          ),
-          for (final member in members)
-            (
-              label: member.isActive
-                  ? member.displayName
-                  : '${member.displayName} (désactivé)',
-              value: (id: member.id),
-              selected: member.id == _memberId,
-            ),
-        ],
-      ),
+    final picked = await showMemberChoiceSheet(
+      context,
+      members: members,
+      selectedId: _memberId,
     );
     if (picked != null && mounted) setState(() => _memberId = picked.id);
   }
@@ -134,172 +119,172 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final review = loaded == null
         ? null
         : reviewCount(loaded.items, more: loaded.nextCursor != null);
-    return AppScaffold(
+    return ShellPage(
+      branch: ShellBranch.settings,
       title: fixed != null && memberName != null
           ? 'Activité de $memberName'
           : 'Activité',
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Hors ligne : filtres estompés et inactifs.
-          IgnorePointer(
-            ignoring: offline,
-            child: Opacity(
-              opacity: offline ? 0.45 : 1,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                      AppSpacing.md,
-                      0,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _FilterButton(
-                            label: periodLabel(_range),
-                            semanticsLabel: 'Période : ${periodLabel(_range)}',
-                            onTap: _pickPeriod,
-                          ),
-                        ),
-                        if (fixed == null) ...[
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: _FilterButton(
-                              label: memberName ?? 'Toute l’équipe',
-                              semanticsLabel:
-                                  'Membre : ${memberName ?? 'toute l’équipe'}',
-                              onTap: _pickMember,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (!offline)
-                    _KindChips(
-                      selected: _kind,
-                      reviewCount: review,
-                      onSelected: (kind) => setState(() => _kind = kind),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (offline) const SizedBox(height: 12),
-          Divider(height: 1, color: AppColors.of(context).border),
-          Expanded(
-            child: offline
-                ? _OfflineState(
-                    onRetry: () => ref
-                      ..invalidate(isOnlineProvider)
-                      ..invalidate(activityFeedProvider(query)),
-                  )
-                : switch (feed) {
+      body: offline
+          ? EmptyState(
+              icon: AppIcons.cloudSlash,
+              title: 'Activité disponible en ligne',
+              message:
+                  'Le journal est gardé sur le serveur. Reconnectez le '
+                  'téléphone pour le consulter. Les ventes continuent d’être '
+                  'enregistrées.',
+              moreActions: [
+                SecondaryButton(
+                  label: 'Réessayer',
+                  icon: AppIcons.arrowsClockwise,
+                  height: 56,
+                  onPressed: () => ref
+                    ..invalidate(isOnlineProvider)
+                    ..invalidate(activityFeedProvider(query)),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _filters(context, memberName: memberName, review: review),
+                Expanded(
+                  child: switch (feed) {
                     AsyncData(:final value) => _Feed(
                       query: query,
                       list: value,
                       reviewOnly: _kind == _KindFilter.review,
                     ),
                     AsyncError(:final error) => EmptyState(
-                      icon: Icons.error_outline,
+                      icon: AppIcons.warning,
                       title: 'Chargement impossible',
                       message: errorToFrench(error),
                       actionLabel: 'Réessayer',
                       onAction: () =>
                           ref.invalidate(activityFeedProvider(query)),
                     ),
-                    _ => const Center(child: AppLoadingIndicator()),
+                    _ => const _LoadingFeed(),
                   },
+                ),
+              ],
+            ),
+    );
+  }
+
+  /// Nature, puis période et membre ; sur une seule rangée quand la fenêtre est
+  /// basse, pour laisser la place au journal.
+  Widget _filters(
+    BuildContext context, {
+    required String? memberName,
+    required String? review,
+  }) {
+    final isShort = isShortWindow(context);
+    final kinds = FilterKeys<_KindFilter>(
+      filters: [
+        for (final kind in _KindFilter.values)
+          (
+            value: kind,
+            label: kind == _KindFilter.review && review != null
+                ? '${kind.label} $review'
+                : kind.label,
           ),
-        ],
+      ],
+      selected: _kind,
+      onSelected: (kind) => setState(() => _kind = kind),
+    );
+    final now = clock.now();
+    final scope = [
+      _ScopeKey(
+        name: 'Période',
+        label: periodLabel(_range),
+        isActive:
+            !DateUtils.isSameDay(_range.start, now) ||
+            !DateUtils.isSameDay(_range.end, now),
+        onTap: _pickPeriod,
       ),
+      if (widget.memberId == null)
+        _ScopeKey(
+          name: 'Membre',
+          label: memberName ?? 'Toute l’équipe',
+          isActive: _memberId != null,
+          onTap: _pickMember,
+        ),
+    ];
+    if (isShort) {
+      return Row(
+        children: [
+          const SizedBox(width: AppSpacing.md),
+          for (final key in scope) ...[
+            Flexible(child: key),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          Expanded(flex: 2, child: kinds),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        kinds,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.md,
+            AppSpacing.xs,
+          ),
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: scope,
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Rangée de pastilles de nature (onglets). « À vérifier » en ambre, avec
-/// le nombre de lignes marquées parmi celles chargées.
-class _KindChips extends StatelessWidget {
-  const _KindChips({
-    required this.selected,
-    required this.reviewCount,
-    required this.onSelected,
+/// Période ou membre choisi : ouvre une feuille ; cerclé quand il restreint le
+/// journal.
+class _ScopeKey extends StatelessWidget {
+  const _ScopeKey({
+    required this.name,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
   });
 
-  final _KindFilter selected;
-  final String? reviewCount;
-  final ValueChanged<_KindFilter> onSelected;
+  final String name;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 12,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      label: name,
+      child: QuickChoiceButton(
+        label: label,
+        isSelected: isActive,
+        onTap: onTap,
       ),
-      child: Row(
-        children: [
-          for (final kind in _KindFilter.values) ...[
-            if (kind != _KindFilter.values.first)
-              const SizedBox(width: AppSpacing.sm),
-            Builder(
-              builder: (context) {
-                final on = kind == selected;
-                final warn = kind == _KindFilter.review;
-                final count = reviewCount;
-                final label = warn && count != null
-                    ? '${kind.label} · $count'
-                    : kind.label;
-                final background = on
-                    ? (warn ? colors.warning : colors.textPrimary)
-                    : (warn ? colors.warningSubtle : colors.surface);
-                final foreground = on
-                    ? colors.surface
-                    : (warn ? colors.warning : colors.textPrimary);
-                final border = on
-                    ? background
-                    : (warn ? colors.warningSubtle : colors.border);
-                final radius = BorderRadius.circular(18);
-                return Semantics(
-                  selected: on,
-                  button: true,
-                  child: Material(
-                    color: background,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: radius,
-                      side: BorderSide(color: border),
-                    ),
-                    child: InkWell(
-                      borderRadius: radius,
-                      onTap: () => onSelected(kind),
-                      child: Container(
-                        height: 36,
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          label,
-                          style: AppTypography.meta.copyWith(color: foreground),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }
 
-/// Frise des lignes chargées, regroupées par jour.
+class _LoadingFeed extends StatelessWidget {
+  const _LoadingFeed();
+
+  @override
+  Widget build(BuildContext context) => ListView.separated(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(AppSpacing.md),
+    itemCount: 5,
+    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+    itemBuilder: (_, _) => const SkeletonBox(height: 54),
+  );
+}
+
+/// Lignes chargées, regroupées par jour.
 class _Feed extends ConsumerWidget {
   const _Feed({
     required this.query,
@@ -323,12 +308,12 @@ class _Feed extends ConsumerWidget {
     if (items.isEmpty && !more) {
       return reviewOnly
           ? const EmptyState(
-              icon: Icons.task_alt,
+              icon: AppIcons.check,
               title: 'Rien à vérifier',
               message: 'Aucune opération à vérifier sur cette période.',
             )
           : const EmptyState(
-              icon: Icons.history,
+              icon: AppIcons.clock,
               title: 'Aucune activité',
               message: 'Rien sur cette période avec ces filtres.',
             );
@@ -337,183 +322,28 @@ class _Feed extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(activityFeedProvider(query).future),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.md,
-          0,
+          AppSpacing.xs,
           AppSpacing.md,
-          AppSpacing.lg,
+          AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Text(
                 'Rien à vérifier sur les lignes chargées.',
-                textAlign: TextAlign.center,
-                style: AppTypography.body.copyWith(
-                  color: AppColors.of(context).textSecondary,
-                ),
+                style: AppTypography.body,
               ),
             ),
           for (final day in days) ...[
-            ActivityDayHeader(day: day),
-            for (final item in day.items) _ActivityRow(item: item),
+            SectionHeader(day.label),
+            for (final item in day.items) _FeedRow(item: item),
+            const SizedBox(height: 14),
           ],
-          if (more) ...[
-            const SizedBox(height: AppSpacing.md),
-            _LoadMoreButton(query: query),
-          ],
+          if (more) _LoadMoreButton(query: query),
         ],
-      ),
-    );
-  }
-}
-
-/// Hors ligne : le journal est sur le serveur.
-class _OfflineState extends StatelessWidget {
-  const _OfflineState({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(32, AppSpacing.lg, 32, 80),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: colors.surfaceSunken,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.cloud_off_outlined,
-                size: 30,
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Semantics(
-              header: true,
-              child: Text(
-                'Activité disponible en ligne',
-                textAlign: TextAlign.center,
-                style: AppTypography.heading.copyWith(
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Le journal est gardé sur le serveur. Reconnectez le téléphone '
-              'pour le consulter. Les ventes continuent d’être enregistrées.',
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: 20),
-            SecondaryButton(label: 'Réessayer', onPressed: onRetry),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Filtre de la barre : libellé de la valeur choisie, ouvre une feuille.
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({
-    required this.label,
-    required this.semanticsLabel,
-    required this.onTap,
-  });
-
-  final String label;
-  final String semanticsLabel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final radius = BorderRadius.circular(AppSpacing.radiusControl);
-    return Semantics(
-      button: true,
-      label: semanticsLabel,
-      excludeSemantics: true,
-      child: Material(
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: colors.border),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.meta,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Icon(Icons.expand_more, color: colors.textSecondary),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Feuille à choix unique.
-class _ChoiceSheet<T> extends StatelessWidget {
-  const _ChoiceSheet({required this.title, required this.choices});
-
-  final String title;
-  final List<({String label, T value, bool selected})> choices;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Semantics(
-                header: true,
-                child: Text(title, style: AppTypography.sectionTitle),
-              ),
-            ),
-            for (final choice in choices)
-              ListTile(
-                title: Text(choice.label),
-                selected: choice.selected,
-                trailing: choice.selected
-                    ? Icon(Icons.check, color: colors.action)
-                    : null,
-                onTap: () => Navigator.of(context).pop(choice.value),
-              ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
       ),
     );
   }
@@ -546,13 +376,15 @@ class _LoadMoreButtonState extends ConsumerState<_LoadMoreButton> {
   }
 
   @override
-  Widget build(BuildContext context) => _loading
-      ? const Center(child: AppLoadingIndicator.small())
-      : SecondaryButton(label: 'Voir plus', onPressed: _loadMore);
+  Widget build(BuildContext context) => SecondaryButton(
+    label: 'Voir plus',
+    isLoading: _loading,
+    onPressed: _loadMore,
+  );
 }
 
-class _ActivityRow extends ConsumerWidget {
-  const _ActivityRow({required this.item});
+class _FeedRow extends ConsumerWidget {
+  const _FeedRow({required this.item});
 
   final ActivityItem item;
 
@@ -585,7 +417,7 @@ class _ActivityRow extends ConsumerWidget {
       : ref.watch(memberDisplayNameProvider(memberId)).value;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ActivityTimelineRow(
+  Widget build(BuildContext context, WidgetRef ref) => ActivityRow(
     item: item,
     people: activityPeople(
       item,

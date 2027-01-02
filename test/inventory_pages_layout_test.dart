@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:mobile/app/theme/app_theme.dart';
+import 'package:mobile/core/widgets/index.dart';
 import 'package:mobile/features/auth/domain/entities/permission.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/catalog/domain/entities/category.dart';
@@ -21,6 +22,7 @@ import 'package:mobile/features/inventory/presentation/pages/product_detail_page
 import 'package:mobile/features/inventory/presentation/pages/stock_overview_page.dart';
 import 'package:mobile/features/inventory/providers/inventory_di_providers.dart';
 import 'permission_fixtures.dart';
+import 'under_bar_harness.dart';
 
 /// Évite l'initialisation de la vraie authentification (via la synchro).
 class _NoAuth extends Auth {
@@ -223,12 +225,11 @@ void main() {
         permissions: cashier,
       );
       expect(find.text('Nouveau produit'), findsNothing);
-
-      await tester.tap(find.byTooltip("Plus d'options"));
-      await tester.pumpAndSettle();
-      expect(find.text('Mouvements de stock'), findsOneWidget);
       expect(find.text('Catégories'), findsNothing);
-      expect(find.text('Importer des produits'), findsNothing);
+      expect(find.text('Ajuster'), findsNothing);
+
+      // Ni mouvements ni import : le menu serait vide.
+      expect(find.byTooltip('Plus d’options'), findsNothing);
     });
 
     testWidgets('catalogue vide : aucune invitation à créer', (tester) async {
@@ -259,4 +260,20 @@ void main() {
       expect(find.textContaining('Ajuster le stock'), findsNothing);
     });
   });
+
+  testWidgets(
+    'Stock sous la barre d’iPhone : fin de liste et bouton visibles',
+    (tester) async {
+      await pump(tester, const StockOverviewPage(), theme: AppTheme.light());
+      await expectEndsAboveTabBar(tester, find.byType(CustomScrollView));
+      expect(
+        tester
+            .getBottomLeft(
+              find.widgetWithText(PrimaryButton, 'Nouveau produit'),
+            )
+            .dy,
+        lessThanOrEqualTo(640 - iosTabBarHeight),
+      );
+    },
+  );
 }

@@ -15,7 +15,6 @@ import 'package:mobile/features/auth/presentation/providers/auth_providers.dart'
 import 'package:mobile/features/auth/providers/store_provider.dart';
 import 'package:mobile/features/catalog/presentation/pages/product_form_page.dart';
 import 'package:mobile/features/catalog/presentation/pages/product_import_page.dart';
-import 'package:mobile/features/onboarding/presentation/pages/tutorial_page.dart';
 
 class _Unauthenticated extends Auth {
   @override
@@ -39,7 +38,6 @@ void main() {
     ('création du PIN', const PinSetupPage()),
     ('saisie du PIN', const OperatorUnlockPage()),
     ('configuration boutique', const StoreSetupPage()),
-    ('tutoriel', const TutorialPage()),
     ('nouveau produit', const ProductFormPage(initialBarcode: '5449000000996')),
     ('import de produits', const ProductImportPage()),
   ];
