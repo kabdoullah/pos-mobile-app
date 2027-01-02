@@ -19,7 +19,7 @@ Des traces d'erreur s'affichent pendant les tests (réseau absent, stockage non 
 
 | Support | Source | Fiabilité |
 |---|---|---|
-| iPhone, clair et sombre | [`captures-avant/`](captures-avant/) : 6 planches, 43 écrans | Rendu des vrais écrans 1.9.0 avec les données des tests, hors simulateur : ni barre d'état, ni barre d'onglets |
+| iPhone, clair et sombre | `captures-avant/` (retiré du dépôt, commit `f8df662`) : 6 planches, 43 écrans | Rendu des vrais écrans 1.9.0 avec les données des tests, hors simulateur : ni barre d'état, ni barre d'onglets |
 | iPad 13" en portrait | `store-assets/screenshots/ios/ipad-13/brutes/` | Vraies captures de la 1.9.0 |
 | iPhone, App Store | `store-assets/screenshots/ios/` | Version 1.7.0 : dépassées, à ne pas utiliser |
 | Android | Aucune | Aucun appareil Android disponible pendant la P0 |

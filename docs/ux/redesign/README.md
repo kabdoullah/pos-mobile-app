@@ -11,7 +11,6 @@ Mise en œuvre du « Design définitif » dans l'app Flutter, phase par phase, a
 | [SCREEN-MAPPING](SCREEN-MAPPING.md) | Les 240 maquettes et l'écran du code correspondant |
 | [DECISIONS-TRACKING](DECISIONS-TRACKING.md) | Les 50 décisions et leur statut |
 | [REGRESSION-TESTS](REGRESSION-TESTS.md) | État des tests, règles à protéger, parcours à rejouer |
-| [captures-avant](captures-avant/) | L'interface de la 1.9.0 |
 
 ## Références
 
