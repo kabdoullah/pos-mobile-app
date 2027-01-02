@@ -61,7 +61,7 @@ Dans `store-assets/screenshots/ios/` :
 |---|---|---|
 | `0*.png`, `appstore-*.png` | 1320 × 2868 | iPhone grand écran (6,9") |
 | `6.3/*.png` | 1206 × 2622 | iPhone with Dynamic Island (medium display) |
-| `ipad-13/appstore-ipad-*.png` | 2064 × 2752 | iPad 13" (obligatoire) ; captures sans cadre dans `ipad-13/brutes/` |
+| `ipad-13/appstore-ipad-*.png` | 2752 × 2064 (paysage) | iPad 13" (obligatoire) ; captures sans cadre dans `ipad-13/brutes/` |
 | `appstore-icone-1024.png` | 1024 × 1024 | Icône |
 
 Un fichier déposé dans le mauvais emplacement donne « File dimensions are invalid ». Les captures de l'app se prennent sur le simulateur iPhone Pro Max (`xcrun simctl io <id> screenshot`), et se redimensionnent en 6,3" avec `sips -z 2622 1206`.
